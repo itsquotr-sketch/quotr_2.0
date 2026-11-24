@@ -98,9 +98,9 @@ check(
 
 console.log("\n--- BRAND ---\n");
 check(
-  "sidebar uses official wordmark in a light chip",
+  "sidebar uses official wordmark directly on the light paper sidebar (UI v5)",
   sidebar.includes('variant="wordmark"') &&
-    sidebar.includes("bg-white") &&
+    sidebar.includes("bg-sidebar") &&
     /h-\[22px\]/.test(sidebar) &&
     !sidebar.includes("object-fill") &&
     /w-56/.test(sidebar)
@@ -206,9 +206,11 @@ check(
     dash.includes("Start your first job")
 );
 check(
-  "New project remains prominent",
-  dash.includes("<NewProjectDialog intent={isEmpty ? \"first-job\" : \"default\"} />") &&
-    projectList.includes("New project")
+  "New job remains prominent (shell action + empty states, no duplicate header button)",
+  dash.includes('<NewProjectDialog intent="first-job" />') &&
+    !dash.includes("actions={") &&
+    projectList.includes("New job") &&
+    read("components/app-sidebar.tsx").includes("data-sidebar-new-job")
 );
 check(
   "calibration prompt remains compact",

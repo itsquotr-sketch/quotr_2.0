@@ -31,7 +31,7 @@ export function NotificationBell({ variant = "header" }: NotificationBellProps) 
         className={cn(
           "relative inline-flex items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]",
           isSidebar
-            ? "size-11 text-white/70 hover:bg-white/[0.06] hover:text-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#141311]"
+            ? "size-11 text-sidebar-foreground hover:bg-muted hover:text-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
             : "size-9 text-foreground hover:bg-muted"
         )}
         aria-label={

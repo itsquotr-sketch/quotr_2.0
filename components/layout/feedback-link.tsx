@@ -36,7 +36,7 @@ export function FeedbackLink({
       onClick={handleClick}
       className={cn(
         variant === "sidebar-footer"
-          ? "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-white/55 outline-none transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141311] print:hidden"
+          ? "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-sidebar-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar print:hidden"
           : variant === "sidebar"
             ? "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             : "flex items-center gap-2",

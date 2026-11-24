@@ -31,13 +31,13 @@ export function MobileNav() {
       <div className="grid w-full min-w-0 grid-cols-5 items-stretch pb-[env(safe-area-inset-bottom)]">
         <NavLink
           href="/app/dashboard"
-          label="Dashboard"
+          label="Today"
           icon={LayoutDashboard}
           active={isDashboardRoute(pathname)}
         />
         <NavLink
           href="/app/projects"
-          label="Projects"
+          label="Jobs"
           icon={Briefcase}
           active={isProjectsRoute(pathname)}
         />
@@ -48,7 +48,7 @@ export function MobileNav() {
                 trigger={
                   <button
                     type="button"
-                    aria-label="New project"
+                    aria-label="New job"
                     aria-current={newCurrent ? "page" : undefined}
                     data-mobile-new-project
                     className={cn(
@@ -70,10 +70,10 @@ export function MobileNav() {
               )}
               aria-hidden
             >
-              New
+              New job
             </span>
           ) : (
-            <span className="sr-only">New project unavailable</span>
+            <span className="sr-only">New job unavailable</span>
           )}
         </div>
         <NavLink

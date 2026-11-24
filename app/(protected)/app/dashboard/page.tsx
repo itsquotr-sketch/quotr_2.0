@@ -43,7 +43,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">
       <PageHeader
-        title="Dashboard"
+        title="Today"
         description={
           isEmpty ? (
             "Start with what you know. Plans aren't required."
@@ -53,11 +53,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         }
         wrapDescription
         hideActionsOnMobile
-        actions={
-          canCreateProject ? (
-            <NewProjectDialog intent={isEmpty ? "first-job" : "default"} />
-          ) : null
-        }
       />
       <PageContainer innerClassName="py-4 max-md:py-3 max-md:pb-4">
         <DashboardOnboardingHandoff

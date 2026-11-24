@@ -177,7 +177,7 @@ export function DashboardProjectList({
             canCreateProject &&
             initialFilter === "active" &&
             !initialSearch.trim() ? (
-              <NewProjectDialog trigger={<Button size="touch">New project</Button>} />
+              <NewProjectDialog trigger={<Button size="touch">New job</Button>} />
             ) : undefined
           }
         />

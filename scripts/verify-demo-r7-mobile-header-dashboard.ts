@@ -42,9 +42,9 @@ check(
     appShell.includes("AccountMenu")
 );
 check(
-  "2 page header can still hide chrome, Dashboard keeps its title",
+  "2 page header can still hide chrome, Today keeps its title",
   pageHeader.includes('className="sr-only md:hidden"') &&
-    dashboard.includes('title="Dashboard"')
+    dashboard.includes('title="Today"')
 );
 check(
   "3 profile/avatar in shared mobile top header",
@@ -75,9 +75,9 @@ check(
       projectList.includes("hidden md:-mx-0 md:block"))
 );
 check(
-  "8 New project CTA remains (mobile list + desktop header)",
-  projectList.includes("New project") &&
-    dashboard.includes("NewProjectDialog")
+  "8 New job CTA remains (empty states; the shell owns the main New job action)",
+  projectList.includes("New job") &&
+    dashboard.includes('<NewProjectDialog intent="first-job" />')
 );
 check(
   "9 project register remains on Projects and the dashboard keeps a capped list",

@@ -52,12 +52,13 @@ const onboarding = read("components/setup/OnboardingFrame.tsx");
 console.log("=== Dashboard and shell IA ===\n");
 
 check(
-  "desktop primary order is Dashboard, Projects, Analytics, Contacts, Rates",
-  sidebar.indexOf('href: "/app/dashboard"') < sidebar.indexOf('href: "/app/projects"') &&
-    sidebar.indexOf('href: "/app/projects"') < sidebar.indexOf('href: "/app/analytics"') &&
+  "desktop primary order is Today, Jobs, Rates, Analytics, Contacts (UI v5)",
+  sidebar.indexOf('href: "/app/dashboard", label: "Today"') > -1 &&
+    sidebar.indexOf('href: "/app/dashboard"') < sidebar.indexOf('href: "/app/projects", label: "Jobs"') &&
+    sidebar.indexOf('href: "/app/projects"') < sidebar.indexOf('href: "/app/rates"') &&
+    sidebar.indexOf('href: "/app/rates"') < sidebar.indexOf('href: "/app/analytics"') &&
     sidebar.indexOf('href: "/app/analytics"') < sidebar.indexOf('href: "/app/contacts"') &&
-    sidebar.indexOf('href: "/app/contacts"') < sidebar.indexOf('href: "/app/rates"') &&
-    sidebar.indexOf("Organisation") > sidebar.indexOf('href: "/app/rates"')
+    sidebar.indexOf('label="Business"') > sidebar.indexOf('href: "/app/contacts"')
 );
 check(
   "organisation nav is Company then Team, and Setup is not a primary item",
@@ -72,7 +73,7 @@ check(
     sidebar.includes("whitespace-nowrap")
 );
 check(
-  "bottom navigation is Dashboard, Projects, New, Rates, and Menu",
+  "bottom navigation is Today, Jobs, New job, Rates, and More",
   mobileNav.indexOf('href="/app/dashboard"') <
     mobileNav.indexOf('href="/app/projects"') &&
     mobileNav.indexOf('href="/app/projects"') <
@@ -81,7 +82,9 @@ check(
       mobileNav.indexOf('href="/app/rates"') &&
     mobileNav.indexOf('href="/app/rates"') < mobileNav.indexOf("<MobileMenuSheet") &&
     mobileNav.includes('data-mobile-nav="five"') &&
-    mobileNav.includes('aria-label="New project"') &&
+    mobileNav.includes('aria-label="New job"') &&
+    mobileNav.includes('label="Today"') &&
+    mobileNav.includes('label="Jobs"') &&
     mobileNav.includes("NewProjectDialog") &&
     mobileNav.includes("grid-cols-5") &&
     mobileNav.includes("min-w-0") &&
@@ -105,7 +108,7 @@ check(
     menu.includes("Organisation") &&
     menu.includes("Account") &&
     menu.includes("SheetTitle") &&
-    menu.includes(">Menu<") &&
+    menu.includes(">More<") &&
     menu.includes("setOpen(false)") &&
     menu.includes("overflow-y-auto") &&
     menu.includes('height: "100dvh"') &&
@@ -151,14 +154,17 @@ check(
     read("components/dashboard/DashboardWorkPanel.tsx").includes("Nothing needs attention")
 );
 check(
-  "sidebar matches the prototype width, black surface, and labelled sections",
+  "sidebar matches the v5 width, light paper surface, New job action, and labelled sections",
   sidebar.includes("w-56") &&
-    sidebar.includes("bg-[#141311]") &&
+    sidebar.includes("bg-sidebar") &&
+    !sidebar.includes("bg-[#141311]") &&
+    !sidebar.includes("text-white") &&
+    sidebar.includes("data-sidebar-new-job") &&
+    sidebar.includes("canCreateProject") &&
     sidebar.includes('label="Work"') &&
-    sidebar.includes('label="Organisation"') &&
+    sidebar.includes('label="Business"') &&
     sidebar.includes("whitespace-nowrap") &&
     sidebar.includes('variant="wordmark"') &&
-    sidebar.includes("bg-white") &&
     sidebar.includes("Notifications") &&
     sidebar.includes("FeedbackLink") &&
     sidebar.includes("SidebarAccount")
