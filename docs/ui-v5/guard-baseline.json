@@ -1,0 +1,135 @@
+{
+  "recordedAt": "2026-11-24T22:59:35.864Z",
+  "base": "origin/release/website-estimating-stage-1",
+  "lint": {
+    "components/assistant/AssistantShell.tsx::react-hooks/set-state-in-effect": 2,
+    "components/assistant/AssistantShell.tsx::react-hooks/preserve-manual-memoization": 1,
+    "components/assistant/clarify/ClarifyPanel.tsx::react-hooks/set-state-in-effect": 1,
+    "components/assistant/job-plan/JobPlanWorkAreaCard.tsx::react-hooks/set-state-in-effect": 1,
+    "components/auth/SignupForm.tsx::react-hooks/refs": 15,
+    "components/projects/EditProjectDialog.tsx::react-hooks/refs": 3,
+    "components/projects/section-pending.tsx::react-hooks/globals": 2,
+    "scripts/lib/stub-server-only.cjs::@typescript-eslint/no-require-imports": 1
+  },
+  "scripts": {
+    "verify-batch-2b3b-golden-commercial-engine": [],
+    "verify-batch-2b4-shadow-parity": [],
+    "verify-batch-2b8-quote-adoption": [],
+    "verify-batch-2b9-client-financial-authority": [],
+    "verify-batch-2b10-final-commercial-authority": [],
+    "verify-quote-safety": [],
+    "verify-quote-display-v1c-final-close": [
+      "FAIL preview remains through 054"
+    ],
+    "verify-pricing-sell-authority-provenance": [
+      "FAIL manually edited recalibration patch does not carry money"
+    ],
+    "verify-ux-premium-01": [],
+    "verify-ux-premium-01-r2": [],
+    "verify-ux-premium-01-r3": [],
+    "verify-polish-01": [],
+    "verify-polish-02": [
+      "FAIL  Pricing heading does not repeat the project title",
+      "FAIL  completed setup renders compact summary + Edit",
+      "FAIL  first-run setup is not collapsed"
+    ],
+    "verify-polish-03": [
+      "FAIL  owner-approved Quotr benchmark is $9.80 / bag",
+      "FAIL  benchmark used when company rate absent"
+    ],
+    "verify-polish-03b": [
+      "FAIL  054 DNA catalogue seed is data-only"
+    ],
+    "verify-ux-dashboard-shell": [
+      "FAIL  mobile menu is fixed to the viewport and restores focus"
+    ],
+    "verify-demo-r7-mobile-header-dashboard": [],
+    "verify-stage-3-1c2a-r2-account-menu-trigger": [
+      "FAIL items use onClick",
+      "FAIL logout server action wired"
+    ],
+    "verify-demo-r6-mobile-dashboard-legacy-rates": [],
+    "verify-ux-01f1a-project-header": [],
+    "verify-ux-01f2b-project-progression": [],
+    "verify-ux-01b-workflow-strip": [
+      "FAIL 13 quote and variation money stay on their existing screens"
+    ],
+    "verify-ux-01c-estimate-overview": [],
+    "verify-ux-01d-work-area-breakdown": [
+      "FAIL 7 no new query or server action is introduced"
+    ],
+    "verify-ux-01e-estimate-takeoffs": [
+      "FAIL 9 mobile presentation does not require a wide page table"
+    ],
+    "verify-ux-01e1-line-identity": [],
+    "verify-ux-01e2-mobile-takeoff": [
+      "FAIL 12 no new query, route or server action"
+    ],
+    "verify-recovery-5b-builder-review": [
+      "FAIL  13 sell authority unchanged as projection",
+      "FAIL  23 substructure is package OR detailed children, never both",
+      "FAIL  50 review projection does not change engine money"
+    ],
+    "verify-recovery-5b-r2-contextual-editing": [
+      "FAIL  16 Supported scope catalogue: notIncluded gated behind Edit, notConfirmed visible in normal view (R3)"
+    ],
+    "verify-recovery-5b-r3-estimate-experience": [],
+    "verify-stage-3-1b7g-assistant-density-sticky-estimate": [
+      "FAIL  recommended sell is primary typography",
+      "FAIL  estimate range present",
+      "FAIL  cost / margin / GP commercial metrics retained",
+      "FAIL  concise status statement present",
+      "FAIL  status presentation ready / attention",
+      "FAIL  active stage elevation retained"
+    ],
+    "verify-ux-02a-pricing-workspace": [
+      "FAIL  1 commercial figures use the existing view model"
+    ],
+    "verify-ux-02b-pricing-lines": [],
+    "verify-ux-02c-pricing-review": [],
+    "verify-commercial-ux-01": [],
+    "verify-pricing-ownership": [],
+    "verify-ux-03a-quote-workspace": [],
+    "verify-ux-03b-quote-finalise": [],
+    "verify-ux-03c-quote-finalise": [
+      "FAIL  date fields share one structure and Finalise is one surface"
+    ],
+    "verify-quote-display-v1": [
+      "FAIL preview remains through 054"
+    ],
+    "verify-quote-delivery-01": [
+      "FAIL 042 delivery architecture remains; later billing/membership migrations are additive"
+    ],
+    "verify-quote-acceptance-01": [
+      "FAIL 044 acceptance remains; later billing/membership migrations follow additively"
+    ],
+    "verify-variations-04-final-closure": [],
+    "verify-variations-v1-r1-work-areas-and-response-ux": [],
+    "verify-variations-03a-r2-2-editor-layout": [],
+    "verify-rfq-01": [],
+    "verify-rfq-schedule-01": [],
+    "verify-rfq-pricing-01": [],
+    "verify-rates-materials-ui-01": [
+      "FAIL  derived plasterboard labelled as derived",
+      "FAIL  approved 10mm 2400 Standard is direct benchmark"
+    ],
+    "verify-rates-productivity-ui-01": [
+      "FAIL  cornice Quotr benchmark 0.20 person-hours/lm",
+      "FAIL  cornice company override is the effective source"
+    ],
+    "verify-rates-presentation-closeout": [
+      "FAIL pile description does not claim hole excavation is included"
+    ],
+    "verify-ux-01j-rates-calibration": [],
+    "verify-analytics-01": [],
+    "verify-ux-01j4-company-team": [],
+    "verify-branding-p0-company-logo": []
+  },
+  "crashed": {
+    "verify-ux-premium-01": true,
+    "verify-ux-premium-01-r2": true,
+    "verify-ux-premium-01-r3": true,
+    "verify-recovery-5b-r3-estimate-experience": true,
+    "verify-variations-03a-r2-2-editor-layout": true
+  }
+}
