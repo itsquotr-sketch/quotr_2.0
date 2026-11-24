@@ -44,8 +44,8 @@ const COMMERCIAL = [
 ];
 const PHASES = {
   foundation: ["verify-ux-premium-01", "verify-ux-premium-01-r2", "verify-ux-premium-01-r3", "verify-polish-01", "verify-polish-02", "verify-polish-03", "verify-polish-03b"],
-  shell: ["verify-ux-dashboard-shell", "verify-demo-r7-mobile-header-dashboard", "verify-stage-3-1c2a-r2-account-menu-trigger"],
-  today: ["verify-ux-dashboard-shell", "verify-demo-r6-mobile-dashboard-legacy-rates"],
+  shell: ["verify-ux-dashboard-shell", "verify-demo-r7-mobile-header-dashboard", "verify-stage-3-1c2a-r2-account-menu-trigger", "verify-polish-03", "verify-polish-03b"],
+  today: ["verify-ux-dashboard-shell", "verify-demo-r6-mobile-dashboard-legacy-rates", "verify-demo-r7-mobile-header-dashboard", "verify-polish-03", "verify-polish-03b"],
   "job-frame": ["verify-ux-01f1a-project-header", "verify-ux-01f2b-project-progression", "verify-ux-01b-workflow-strip"],
   estimate: ["verify-ux-01c-estimate-overview", "verify-ux-01d-work-area-breakdown", "verify-ux-01e-estimate-takeoffs", "verify-ux-01e1-line-identity", "verify-ux-01e2-mobile-takeoff", "verify-recovery-5b-builder-review", "verify-recovery-5b-r2-contextual-editing", "verify-recovery-5b-r3-estimate-experience", "verify-stage-3-1b7g-assistant-density-sticky-estimate"],
   price: ["verify-ux-02a-pricing-workspace", "verify-ux-02b-pricing-lines", "verify-ux-02c-pricing-review", "verify-commercial-ux-01", "verify-pricing-ownership"],

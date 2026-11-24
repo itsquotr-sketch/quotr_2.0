@@ -107,6 +107,11 @@
   --sidebar-accent-foreground: #242723;
   --sidebar-border: rgb(36 39 35 / 0.12);
   --sidebar-ring: #9a4100;
+  /* UI v5 Phase 3: Today pipeline tints */
+  --tint-lead: #f7f6f1;
+  --tint-pricing: #eef3f7;
+  --tint-sent: #fff3e8;
+  --tint-won: #eef5ed;
   --brand-orange: #ff790a;
   --brand-orange-muted: rgb(255 121 10 / 0.14);
   --app-surface: #f3f1ea;

@@ -48,7 +48,7 @@ check(
 );
 check(
   "1b overview cards keep a 44px target",
-  /min-h-11/.test(statusRow) && /px-3/.test(statusRow)
+  /min-h-11/.test(statusRow) && /px-[34]/.test(statusRow)
 );
 check(
   "1c overview count stays prominent",

@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { DashboardActiveProjects } from "@/components/dashboard/DashboardActiveProjects";
-import { DashboardHeaderSubtitle } from "@/components/dashboard/DashboardOrgLine";
-import { DashboardWorkPanel } from "@/components/dashboard/DashboardWorkPanel";
+import {
+  DashboardActivityPanel,
+  DashboardUpNext,
+  DashboardWorkPanel,
+} from "@/components/dashboard/DashboardWorkPanel";
+import { TodaySummary } from "@/components/dashboard/TodaySummary";
 import { PageContainer } from "@/components/layout/page-containers";
 import { PageHeader } from "@/components/layout/page-header";
 import { DashboardSummaryCards } from "@/components/projects/DashboardSummaryCards";
@@ -48,7 +52,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           isEmpty ? (
             "Start with what you know. Plans aren't required."
           ) : (
-            <DashboardHeaderSubtitle />
+            <TodaySummary summary={overview} />
           )
         }
         wrapDescription
@@ -92,15 +96,19 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <div
                 data-dashboard-grid
                 data-dashboard-workspace
-                className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:gap-4"
+                className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-4"
               >
+                <div className="order-1 min-w-0 lg:col-start-1 lg:row-start-1">
+                  <DashboardUpNext attention={attention} />
+                </div>
                 <div
-                  className="order-1 min-w-0 lg:col-start-2 lg:row-start-1"
+                  className="order-2 flex min-w-0 flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-4"
                   data-dashboard-activity
                 >
-                  <DashboardWorkPanel attention={attention} activity={activity} />
+                  <DashboardWorkPanel attention={attention} />
+                  <DashboardActivityPanel activity={activity} />
                 </div>
-                <div className="order-2 min-w-0 lg:col-start-1 lg:row-start-1">
+                <div className="order-3 min-w-0 lg:col-start-1 lg:row-start-2">
                   <DashboardActiveProjects
                     projects={active.projects}
                     total={active.total}

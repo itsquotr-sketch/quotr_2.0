@@ -155,7 +155,7 @@ export function DashboardProjectList({
                 disabled={isPending}
                 onClick={() => updateParams({ filter: option.value })}
                 className={cn(
-                  "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
+                  "inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
                   initialFilter === option.value
                     ? "border-[var(--brand-orange-muted)] bg-[var(--brand-orange-muted)] text-foreground"
                     : "border-border/60 bg-card text-muted-foreground hover:border-border hover:text-foreground"

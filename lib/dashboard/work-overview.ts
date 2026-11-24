@@ -22,7 +22,7 @@ import { isActivePipelineStatus } from "@/lib/projects/status";
  *   filter. The shared pipeline counter still includes those archived rows.
  * wonCount — every won project, including archived. This is all-time accepted
  *   work, matching the shared wonCount and the Projects won filter. The card
- *   says "Accepted projects" and does not describe the archive rule.
+ *   says "Accepted jobs" and does not describe the archive rule.
  *
  * quote_draft and lost stay on the Projects filters. They are not Dashboard cards.
  */
@@ -77,26 +77,26 @@ export type WorkOverviewMeasure = {
 export const WORK_OVERVIEW_MEASURES: readonly WorkOverviewMeasure[] = [
   {
     key: "activeCount",
-    label: "Active work",
-    context: "Current pipeline",
+    label: "Active jobs",
+    context: "In the pipeline",
     href: "/app/projects",
   },
   {
     key: "estimatingPricingCount",
     label: "Estimating & pricing",
-    context: "Work being priced",
+    context: "Being priced",
     href: null,
   },
   {
     key: "quotesSentCount",
     label: "Quotes out",
-    context: "Awaiting client response",
+    context: "Awaiting a reply",
     href: "/app/projects?filter=quote_sent",
   },
   {
     key: "wonCount",
-    label: "Won work",
-    context: "Accepted projects",
+    label: "Won",
+    context: "Accepted jobs",
     href: "/app/projects?filter=won",
   },
 ];

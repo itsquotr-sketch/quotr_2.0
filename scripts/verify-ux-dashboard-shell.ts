@@ -175,18 +175,20 @@ check(
     dash.includes("data-dashboard-grid") &&
     dash.includes("lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]") &&
     dash.indexOf("data-dashboard-kpis") < dash.indexOf("data-dashboard-grid") &&
-    dash.includes("order-2") &&
     dash.includes("order-1") &&
-    !dash.includes("order-3") &&
+    dash.includes("order-2") &&
+    dash.includes("order-3") &&
+    dash.includes("DashboardUpNext") &&
     dash.includes("DashboardWorkPanel") &&
     !dash.includes("<RecentActivityCard") &&
     !dash.includes("<UserMenu") &&
     !dash.includes("DashboardProjectList")
 );
 check(
-  "phone stack is the shared panel, then active projects",
+  "phone stack is Up next, then Also waiting and activity, then active jobs",
   dash.indexOf("order-1") < dash.indexOf("order-2") &&
-    !dash.includes("order-3") &&
+    dash.indexOf("order-2") < dash.indexOf("order-3") &&
+    dash.indexOf("<DashboardUpNext") < dash.indexOf("<DashboardActiveProjects") &&
     read("components/dashboard/RecentActivityCard.tsx").includes(
       "if (visible.length === 0) return null"
     )
@@ -361,15 +363,14 @@ const attention = deriveDashboardAttention({
 
 const panel = read("components/dashboard/DashboardWorkPanel.tsx");
 check(
-  "attention and activity share one accessible tab panel",
-  panel.includes("Tabs.List") &&
-    panel.includes("Tabs.Tab") &&
-    panel.includes("Tabs.Panel") &&
-    panel.includes("keepMounted") &&
-    panel.includes('value="attention"') &&
-    panel.includes('value="activity"') &&
-    panel.includes('aria-label="Needs attention and recent activity"') &&
-    !dash.includes("order-3") &&
+  "Up next is the first attention item; Also waiting keeps the rest in order (UI v5)",
+  panel.includes("export function DashboardUpNext") &&
+    panel.includes("const [top] = attention") &&
+    panel.includes("attention.slice(1)") &&
+    panel.includes('aria-labelledby="dashboard-up-next-heading"') &&
+    panel.includes('aria-labelledby="dashboard-also-waiting-heading"') &&
+    panel.includes('aria-labelledby="dashboard-activity-heading"') &&
+    panel.includes("aria-expanded={expanded}") &&
     !existsSync("components/dashboard/DashboardAttention.tsx")
 );
 check(
@@ -395,11 +396,11 @@ check(
     overviewCounts.quotesSentCount === 1 &&
     overviewCounts.wonCount === 2 &&
     WORK_OVERVIEW_MEASURES.find((item) => item.key === "wonCount")?.context ===
-      "Accepted projects" &&
+      "Accepted jobs" &&
     WORK_OVERVIEW_MEASURES.find((item) => item.key === "quotesSentCount")
       ?.label === "Quotes out" &&
     WORK_OVERVIEW_MEASURES.find((item) => item.key === "activeCount")?.context ===
-      "Current pipeline" &&
+      "In the pipeline" &&
     loader.includes('if (status === "estimating" || status === "estimate_ready")') &&
     read("lib/projects/actions.ts").includes("function getDashboardPipelineSummary")
 );

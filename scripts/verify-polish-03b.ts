@@ -159,21 +159,24 @@ check(
     /lg:grid-cols-\[minmax\(0,2fr\)_minmax\(18rem,1fr\)\]/.test(dash)
 );
 check(
-  "Projects list is the active-work section",
+  "Active jobs list is the active-work section",
   dash.includes("DashboardActiveProjects") &&
-    read("components/dashboard/DashboardActiveProjects.tsx").includes("Active projects") &&
+    read("components/dashboard/DashboardActiveProjects.tsx").includes("Active jobs") &&
     read("components/dashboard/DashboardActiveProjects.tsx").includes("data-dashboard-projects")
 );
 check(
-  "Recent activity sits in the shared working panel",
+  "Recent activity has its own card beside Also waiting (UI v5)",
   dash.includes("data-dashboard-activity") &&
-    dash.includes("DashboardWorkPanel") &&
-    !dash.includes("order-3") &&
-    read("components/dashboard/DashboardWorkPanel.tsx").includes('value="activity"')
+    dash.includes("<DashboardWorkPanel") &&
+    dash.includes("<DashboardActivityPanel") &&
+    read("components/dashboard/DashboardWorkPanel.tsx").includes("data-dashboard-activity-panel")
 );
 check(
-  "mobile stack is the shared panel, then active projects",
-  dash.indexOf("order-1") < dash.indexOf("order-2") && !dash.includes("order-3")
+  "mobile stack is Up next, then Also waiting and activity, then active jobs (UI v5)",
+  dash.indexOf("order-1") < dash.indexOf("order-2") &&
+    dash.indexOf("order-2") < dash.indexOf("order-3") &&
+    dash.indexOf("<DashboardUpNext") < dash.indexOf("<DashboardWorkPanel") &&
+    dash.indexOf("<DashboardWorkPanel") < dash.indexOf("<DashboardActiveProjects")
 );
 check(
   "overview is 2-column on small screens and 4 on desktop",
