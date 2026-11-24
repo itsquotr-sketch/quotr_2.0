@@ -115,7 +115,7 @@ function AttentionList({
                 className={cn(
                   "inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-md px-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]",
                   index === 0
-                    ? "font-medium text-[var(--brand-orange)]"
+                    ? "font-medium text-[var(--brand-ink)]"
                     : "text-foreground"
                 )}
               >

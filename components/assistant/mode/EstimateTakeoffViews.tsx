@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 const actionClassName = "h-11 min-h-11 w-full text-sm lg:w-auto";
 const pricingClassName =
-  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-white hover:bg-[var(--brand-orange)]/90 focus-visible:ring-[var(--brand-orange)] lg:w-auto";
+  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)] focus-visible:ring-[var(--brand-orange)] lg:w-auto";
 const primaryActionClassName = "sm:col-span-2 lg:col-span-1";
 const controlClassName =
   "h-11 min-h-11 w-full min-w-0 rounded-md border border-border bg-card px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]";

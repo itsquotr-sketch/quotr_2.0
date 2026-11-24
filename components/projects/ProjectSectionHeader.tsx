@@ -408,7 +408,7 @@ function Destination({
         className={cn(
           "inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-xs font-medium leading-4",
           current
-            ? "border-[var(--brand-orange)] text-[var(--brand-orange)]"
+            ? "border-[var(--brand-orange)] text-[var(--brand-ink)]"
             : "border-border text-foreground/60",
           locked && "border-border/70 text-foreground/45"
         )}

@@ -53,7 +53,7 @@ export function RatesOverview({ state, onOpenSection }: RatesOverviewProps) {
               Pricing Required
             </dt>
             <dd
-              className="mt-0.5 text-base font-semibold tabular-nums text-[var(--brand-orange)] sm:text-lg"
+              className="mt-0.5 text-base font-semibold tabular-nums text-[var(--brand-ink)] sm:text-lg"
               data-rates-pricing-required={coverage.pricingRequired}
             >
               {coverage.pricingRequired}

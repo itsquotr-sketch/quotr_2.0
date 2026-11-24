@@ -25,7 +25,7 @@ import {
 
 const actionClassName = "h-11 min-h-11 w-full text-sm lg:w-auto";
 const pricingClassName =
-  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-white hover:bg-[var(--brand-orange)]/90 focus-visible:ring-[var(--brand-orange)] lg:w-auto";
+  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)] focus-visible:ring-[var(--brand-orange)] lg:w-auto";
 const primaryActionClassName = "sm:col-span-2 lg:col-span-1";
 
 export type { EstimatePresentationView };

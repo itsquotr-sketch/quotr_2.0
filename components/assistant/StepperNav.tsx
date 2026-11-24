@@ -69,9 +69,9 @@ const stateStyles: Record<StepperStepState, string> = {
 };
 
 const dotStyles: Record<StepperStepState, string> = {
-  complete: "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-white",
+  complete: "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-[var(--on-brand)]",
   active:
-    "border-[var(--brand-orange)] bg-[var(--brand-orange-muted)] text-[var(--brand-orange)] ring-2 ring-[var(--brand-orange)]/20",
+    "border-[var(--brand-orange)] bg-[var(--brand-orange-muted)] text-[var(--brand-ink)] ring-2 ring-[var(--brand-orange)]/20",
   pending: "border-border bg-muted text-muted-foreground",
   attention:
     "border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-600 dark:bg-amber-950 dark:text-amber-200",

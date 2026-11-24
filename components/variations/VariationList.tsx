@@ -410,7 +410,7 @@ function MoneyScan(props: { label: string; value: string; attention?: boolean; p
   return (
     <div className="min-w-0">
       <dt className="text-xs text-muted-foreground">{props.label}</dt>
-      <dd className={`mt-0.5 break-words tabular-nums ${props.prominent ? "text-base font-semibold" : "font-medium"} ${props.attention ? "text-[var(--brand-orange)]" : ""}`}>
+      <dd className={`mt-0.5 break-words tabular-nums ${props.prominent ? "text-base font-semibold" : "font-medium"} ${props.attention ? "text-[var(--brand-ink)]" : ""}`}>
         {props.value}
       </dd>
     </div>

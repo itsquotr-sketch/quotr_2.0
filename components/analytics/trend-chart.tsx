@@ -105,7 +105,7 @@ export function TrendChart({ trend, unavailableReason }: TrendChartProps) {
                       Sent {point.sent}
                       {point.quotedExGst == null ? "" : ` · ${formatPricingMoney(point.quotedExGst)}`}
                     </span>
-                    <span className="block text-[var(--brand-orange)]">
+                    <span className="block text-[var(--brand-ink)]">
                       Accepted {point.accepted}
                       {point.accepted === 0
                         ? " · None"

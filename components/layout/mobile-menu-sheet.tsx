@@ -82,7 +82,7 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
         <Icon
           className={cn(
             "size-4 shrink-0",
-            isActive ? "text-[var(--brand-orange)]" : "text-muted-foreground"
+            isActive ? "text-[var(--brand-ink)]" : "text-muted-foreground"
           )}
           aria-hidden
         />
@@ -97,7 +97,7 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
         ref={triggerRef}
         className={cn(
           triggerClassName,
-          open && "text-[var(--brand-orange)]"
+          open && "text-[var(--brand-ink)]"
         )}
         aria-label="Open menu"
         aria-expanded={open}

@@ -21,10 +21,13 @@
   --sidebar-ring: #9a4100;
 
   /* Actions */
-  --primary: #ff790a;              /* hi-vis orange — one primary action per view */
-  --primary-foreground: #171813;
+  --primary: #242723;              /* ink — selected/strong states (shadcn primary). Actions use --brand-orange */
+  --primary-foreground: #faf9f5;
+  --on-brand: #171813;             /* text on orange: 6.8:1 (white was 2.6:1) */
+  --brand-orange-hover: #eb6000;
+  --brand-ink: #9a4100;            /* orange as TEXT/links: 6.5:1 on cards */
   --brand-orange: #ff790a;
-  --brand-orange-muted: #fff1e6;
+  --brand-orange-muted: rgb(255 121 10 / 0.14);
   --accent: #fff1e6;
   --accent-foreground: #9a4100;    /* links / accent text on light (7:1) */
   --secondary: #f2f0e9;

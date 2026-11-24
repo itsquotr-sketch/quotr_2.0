@@ -113,7 +113,7 @@ export function RateField({
           "min-w-0 text-sm tabular-nums lg:block",
           align === "end" && "text-right",
           attention
-            ? "font-medium text-[var(--brand-orange)]"
+            ? "font-medium text-[var(--brand-ink)]"
             : "text-foreground"
         )}
       >

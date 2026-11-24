@@ -543,7 +543,7 @@ export function CompanySettingsContent({
                     <li>
                       <button
                         type="button"
-                        className="inline-flex min-h-11 items-center rounded-full px-2.5 text-xs font-medium text-[var(--brand-orange)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+                        className="inline-flex min-h-11 items-center rounded-full px-2.5 text-xs font-medium text-[var(--brand-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
                         onClick={() => selectSection("work")}
                       >
                         +{enabledWork.length - 8} more
@@ -1114,7 +1114,7 @@ function OverviewItem({
       <dd
         className={cn(
           "min-w-0 text-right text-sm break-words",
-          attention && "font-medium text-[var(--brand-orange)]"
+          attention && "font-medium text-[var(--brand-ink)]"
         )}
       >
         {value}

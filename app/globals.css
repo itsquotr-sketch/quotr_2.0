@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-dm-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -42,6 +42,18 @@
   --color-brand-orange: var(--brand-orange);
   --color-brand-orange-muted: var(--brand-orange-muted);
   --color-app-surface: var(--app-surface);
+  /* UI v5 semantic tokens */
+  --color-on-brand: var(--on-brand);
+  --color-brand-orange-hover: var(--brand-orange-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-raised: var(--shadow-raised);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -52,28 +64,40 @@
 }
 
 :root {
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* UI v5 — get-quotr.com palette: plywood-cream surfaces, ink text, safety-orange action */
+  --card: #fdfcf9;
+  --card-foreground: #242723;
+  --popover: #ffffff;
+  --popover-foreground: #242723;
+  --primary: #242723;
+  --primary-foreground: #faf9f5;
+  --secondary: #f2f0e9;
+  --secondary-foreground: #242723;
+  --muted: #f2f0e9;
+  --muted-foreground: #5f6858;
+  --accent: #fff1e6;
+  --accent-foreground: #9a4100;
+  --destructive: #b42318;
+  --border: rgb(36 39 35 / 0.12);
+  --input: rgb(36 39 35 / 0.16);
+  --ring: #9a4100;
+  --on-brand: #171813;
+  --brand-orange-hover: #eb6000;
+  --brand-ink: #9a4100;
+  --success: #2f6b3a;
+  --success-soft: #e7f0e6;
+  --warning: #8a5a00;
+  --warning-soft: #fbf1d9;
+  --info: #2f5470;
+  --info-soft: #e6eef4;
+  --shadow-lift: 0 0 0 1px rgb(36 39 35 / 0.07), 0 1px 2px -1px rgb(36 39 35 / 0.08), 0 2px 6px rgb(36 39 35 / 0.04);
+  --shadow-raised: 0 0 0 1px rgb(36 39 35 / 0.08), 0 8px 24px -6px rgb(36 39 35 / 0.18), 0 2px 6px rgb(36 39 35 / 0.06);
   --chart-1: oklch(0.879 0.169 91.605);
   --chart-2: oklch(0.769 0.188 70.08);
   --chart-3: oklch(0.666 0.179 58.318);
   --chart-4: oklch(0.555 0.163 48.998);
   --chart-5: oklch(0.473 0.137 46.201);
-  --radius: 0.45rem;
+  --radius: 0.5rem;
   --sidebar: oklch(0.16 0.008 260);
   --sidebar-foreground: oklch(0.93 0.005 260);
   --sidebar-primary: oklch(0.705 0.213 47.604);
@@ -82,11 +106,11 @@
   --sidebar-accent-foreground: oklch(0.96 0.005 260);
   --sidebar-border: oklch(1 0 0 / 8%);
   --sidebar-ring: oklch(0.705 0.213 47.604 / 40%);
-  --brand-orange: oklch(0.705 0.213 47.604);
-  --brand-orange-muted: oklch(0.705 0.213 47.604 / 0.14);
-  --app-surface: oklch(0.985 0.004 85);
+  --brand-orange: #ff790a;
+  --brand-orange-muted: rgb(255 121 10 / 0.14);
+  --app-surface: #f3f1ea;
   --background: var(--app-surface);
-  --foreground: oklch(0.2 0.01 260);
+  --foreground: #242723;
   --quotr-page-pad: 1rem;
   --quotr-section-gap: 1rem;
   --quotr-card-pad: 1rem;
@@ -155,9 +179,11 @@
   }
   a:focus-visible,
   button:focus-visible {
-    outline: 2px solid oklch(0.705 0.213 47.604 / 0.55);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Money and counts never jump while values change */
+  .tabular-nums, [data-money] { font-variant-numeric: tabular-nums; }
 }
 
 @layer components {

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 const actionButtonClassName = "h-11 min-h-11 w-full sm:w-auto";
 const pricingPrimaryClassName =
-  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-white hover:bg-[var(--brand-orange)]/90 focus-visible:ring-[var(--brand-orange)] sm:w-auto";
+  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)] focus-visible:ring-[var(--brand-orange)] sm:w-auto";
 
 const VIEW_WORK_AREA_BREAKDOWN = "View work area breakdown";
 
