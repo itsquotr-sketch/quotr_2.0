@@ -471,7 +471,8 @@ check(
   "8 mobile layout has no required wide table",
   !breakdown.includes("<table") &&
     breakdown.includes("overflow-x-hidden") &&
-    breakdown.includes("lg:grid") &&
+    // UI v5: lines are two-line rows at every width (no desktop column grid).
+    breakdown.includes("data-work-area-line-working") &&
     breakdown.includes("min-h-11") &&
     breakdown.includes("[overflow-wrap:anywhere]")
 );

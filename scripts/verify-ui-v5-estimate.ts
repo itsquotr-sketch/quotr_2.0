@@ -22,5 +22,10 @@ check("E6 duplicate boundary copy kept for screen readers only", ov.includes('<p
 check("E7 tab-strip note published after render, not during", !/\n  if \(\n    estimateNavProjection &&\n    estimateNavProjection\.quantityConflictDetail !== stageReviewDetail/.test(shell.replace(/\r\n/g, "\n")) && shell.includes("publishQuantityConflictDetail(stageReviewDetail);"));
 check("E8 money hooks unchanged", ov.includes("data-estimate-overview-composition") && ov.includes("data-estimate-overview-pricing-attention-count") && ov.includes("PrepareFinalPricingButton"));
 
+const wab = read("components/assistant/mode/WorkAreaBreakdown.tsx");
+check("E9 line rows: name, working line, cost on the right", wab.includes("data-work-area-line-working") && wab.includes("data-work-area-line-total"));
+check("E10 labour working shows hours per unit × hourly cost", wab.includes("// Labour: quantity · hours per unit (= hours) × hourly cost"));
+check("E11 work areas open by default", wab.includes("() => new Set(model.cards.map((card) => card.id))"));
+check("E12 productivity confirm actions kept", wab.includes("Use this rate") && wab.includes("<RevisedHoursField") && wab.includes("<FlooringLineRecovery"));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

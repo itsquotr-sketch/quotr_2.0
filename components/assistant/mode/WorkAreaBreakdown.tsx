@@ -26,7 +26,7 @@ import {
 const actionClassName = "h-11 min-h-11 w-full text-sm lg:w-auto";
 const pricingClassName =
   "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)] focus-visible:ring-[var(--brand-orange)] lg:w-auto";
-const primaryActionClassName = "sm:col-span-2 lg:col-span-1";
+const primaryActionClassName = "col-span-2 lg:col-span-1";
 
 export type { EstimatePresentationView };
 
@@ -141,32 +141,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="text-xs leading-4 text-foreground/70">{label}</p>
-      <p className="mt-1 break-words text-2xl font-semibold leading-7 tabular-nums lg:text-lg lg:font-medium">{value}</p>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  value,
-  emphasize = false,
-}: {
-  label: string;
-  value: string;
-  emphasize?: boolean;
-}) {
-  return (
-    <div className="min-w-0 lg:text-inherit">
-      <p className="text-sm text-foreground/70 lg:sr-only">{label}</p>
-      <p
-        className={cn(
-          "break-words [overflow-wrap:anywhere]",
-          emphasize && "font-medium",
-          label !== "Description" && label !== "Source" && "tabular-nums lg:text-right"
-        )}
-      >
-        {value}
-      </p>
+      <p className="mt-0.5 break-words text-base font-semibold leading-6 tabular-nums">{value}</p>
     </div>
   );
 }
@@ -193,54 +168,60 @@ function LineRows({
   }) => void | Promise<void>;
 }) {
   if (lines.length === 0) return null;
+  // UI v5 mock: one row per line — name, then "qty unit × rate · source"; cost on the right.
   return (
     <div className="mt-2">
-      <div className="hidden text-sm text-foreground/70 lg:grid lg:grid-cols-[minmax(0,1.5fr)_5.5rem_4rem_8rem_6.5rem_7rem] lg:gap-3">
-        <span>Description</span>
-        <span className="text-right">Quantity</span>
-        <span className="text-right">Unit</span>
-        <span className="text-right">Internal unit cost</span>
-        <span className="text-right">Direct cost</span>
-        <span>Source</span>
-      </div>
-      <ul>
+      <ul className="divide-y divide-border/70 rounded-lg border border-border/70 bg-card">
         {lines.map((line) => (
             <li
             key={line.id}
-            className="grid grid-cols-1 gap-1 border-t border-border/70 py-3 lg:grid-cols-[minmax(0,1.5fr)_5.5rem_4rem_8rem_6.5rem_7rem] lg:items-start lg:gap-3"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2 px-3 py-3"
             data-work-area-line={line.id}
             data-pricing-required={line.pricingRequired ? "true" : "false"}
           >
-            <Field label="Description" value={line.description} emphasize />
-            <Field label="Quantity" value={line.quantity ?? "—"} />
-            <Field label="Unit" value={line.unit ?? "—"} />
-            {line.hourlyCost ? (
-              <Field label="Hourly cost" value={line.hourlyCost} />
-            ) : (
-              <Field label="Internal unit cost" value={line.rate ?? "—"} />
-            )}
-            {line.productivity ? (
-              <Field label="Productivity" value={line.productivity} />
-            ) : null}
-            {line.projectedHours ? (
-              <Field label="Projected hours" value={line.projectedHours} />
-            ) : null}
-            <Field label="Direct cost" value={line.total ?? "—"} />
-            {line.source ? (
-              <div className="min-w-0 lg:text-left">
-                <p className="text-sm text-foreground/70 lg:sr-only">Source</p>
-                <p
-                  className={cn(
-                    "break-words text-sm",
-                    line.pricingRequired && "font-medium text-amber-800 dark:text-amber-200"
-                  )}
-                >
-                  {line.source}
-                </p>
-              </div>
-            ) : null}
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-2 break-words text-sm font-medium leading-5 [overflow-wrap:anywhere]">
+                {line.description}
+                {line.pricingRequired ? (
+                  <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">
+                    Needs a price
+                  </span>
+                ) : null}
+              </p>
+              <p className="mt-0.5 break-words text-xs leading-5 text-foreground/70 tabular-nums" data-work-area-line-working>
+                {line.hourlyCost
+                  ? // Labour: quantity · hours per unit (= hours) × hourly cost
+                    [
+                      line.quantity && line.quantity !== "—"
+                        ? `${line.quantity}${line.unit ? ` ${line.unit}` : ""}`
+                        : null,
+                      line.productivity
+                        ? `${line.productivity}${line.projectedHours ? ` = ${line.projectedHours}` : ""}`
+                        : line.projectedHours ?? null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") + ` × ${line.hourlyCost}`
+                  : // Materials: quantity unit × unit cost
+                    line.quantity && line.quantity !== "—"
+                    ? `${line.quantity}${line.unit ? ` ${line.unit}` : ""}${line.rate ? ` × ${line.rate}` : ""}`
+                    : (line.rate ?? "")}
+                {line.source ? (
+                  <>
+                    {" · "}
+                    <span className={cn(line.pricingRequired && "font-semibold text-warning")}>{line.source}</span>
+                  </>
+                ) : null}
+              </p>
+              <span className="sr-only">
+                {line.hourlyCost ? `Hourly cost ${line.hourlyCost}` : `Internal unit cost ${line.rate ?? "—"}`}
+              </span>
+            </div>
+            <p className="text-right text-sm font-semibold tabular-nums" data-work-area-line-total>
+              <span className="sr-only">Direct cost </span>
+              {line.total ?? "—"}
+            </p>
             {line.reviewNote ? (
-              <div className="space-y-2 lg:col-span-6">
+              <div className="col-span-2 space-y-2">
                 <p className="text-sm text-foreground/80">{line.reviewNote}</p>
                 {onConfirmProductivity && line.reviewFactKey && line.reviewValue && line.reviewJobFactKey ? (
                   <div className="flex flex-wrap items-end gap-2">
@@ -262,6 +243,7 @@ function LineRows({
                 ) : null}
               </div>
             ) : line.pricingRequired ? (
+              <div className="col-span-2">
               <FlooringLineRecovery
                 line={line}
                 workAreaId={workAreaId}
@@ -269,6 +251,7 @@ function LineRows({
                 projectId={projectId}
                 onFlooringDecision={onFlooringDecision}
               />
+              </div>
             ) : null}
           </li>
         ))}
@@ -433,7 +416,10 @@ export function WorkAreaBreakdown({
   onFlooringDecision,
 }: WorkAreaBreakdownProps) {
   const model: WorkAreaBreakdownModel = projectWorkAreaBreakdown(view, scope);
-  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
+  // UI v5 mock: every work area starts open so the lines are visible straight away.
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(
+    () => new Set(model.cards.map((card) => card.id))
+  );
   const [openedAttention, setOpenedAttention] = useState(false);
   const [appliedFocus, setAppliedFocus] = useState<string | null>(null);
   const focusedHeading = useRef<string | null>(null);
@@ -445,7 +431,7 @@ export function WorkAreaBreakdown({
 
   if (!openedAttention && !focusWorkAreaId && firstAttention) {
     setOpenedAttention(true);
-    setOpenIds(new Set([firstAttention]));
+    setOpenIds((current) => new Set([...current, firstAttention]));
   }
   if (focusWorkAreaId && appliedFocus !== focusWorkAreaId) {
     setAppliedFocus(focusWorkAreaId);
@@ -477,8 +463,8 @@ export function WorkAreaBreakdown({
   return (
     <div className="min-w-0 space-y-4 overflow-x-hidden" data-work-area-breakdown>
       <section className="rounded-xl border border-border/60 bg-card px-4 py-4" data-work-area-summary>
-        <h2 className="text-lg font-semibold leading-6">{model.title}</h2>
-        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 lg:grid-cols-4">
+        <h2 className="text-base font-semibold leading-6">{model.title}</h2>
+        <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
           <Stat
             label="Work Areas"
             value={model.workAreaCount === 1 ? "1 Work Area" : `${model.workAreaCount} Work Areas`}
@@ -827,7 +813,7 @@ function Actions({
   pricing: PricingRoute | null;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap" data-work-area-actions>
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap" data-work-area-actions>
       {onRegenerate ? (
         <Button
           type="button"
@@ -863,7 +849,7 @@ function Actions({
       {onReviewWorkArea ? (
         <Button
           type="button"
-          variant="outline"
+          variant="quiet"
           className={actionClassName}
           data-work-area-review-details
           onClick={onReviewWorkArea}
@@ -874,7 +860,7 @@ function Actions({
       {onEditJob ? (
         <Button
           type="button"
-          variant="outline"
+          variant="quiet"
           className={actionClassName}
           data-work-area-edit-job
           onClick={onEditJob}
