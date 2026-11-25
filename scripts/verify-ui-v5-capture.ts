@@ -46,5 +46,16 @@ check("A12 heard panel is read-only", !/fetch\(|use server|supabase/i.test(heard
 check("A13 heard hidden after submit and while analysing", capture.includes("const showHeard = !submitted && !isAnalysing && Boolean(onAnalyse);"));
 check("A14 brief persist unchanged", capture.includes("onBriefPersist?.(event.target.value);"));
 
+
+// --- Slice B: Here's the work I found
+const plan = read("components/assistant/job-plan/JobPlanPanel.tsx");
+const card = read("components/assistant/job-plan/JobPlanWorkAreaCard.tsx");
+check("B1 step intro with counts", plan.includes("Step 2 of 3") && plan.includes("data-job-plan-counts") && plan.includes("items to confirm"));
+check("B2 intro hidden once confirmed or editing", plan.includes("const showIntro = !submitted && !workspaceEditing && !focusWorkAreaId;"));
+check("B3 work cards render before preliminaries", plan.indexOf("<JobPlanWorkAreaCardView") < plan.indexOf("data-job-plan-preliminaries-after-work"));
+check("B4 continue action unchanged", plan.includes("onClick={onContinue}") && plan.includes("disabled={plan.cards.length === 0 || isSaving}"));
+check("B5 card status tag", card.includes('data-job-plan-card-status="confirm"') && card.includes('data-job-plan-card-status="ready"'));
+check("B6 need-to-confirm shown before included", card.indexOf("data-job-plan-check\n") < card.indexOf("data-job-plan-included") || card.indexOf("data-job-plan-check\r\n") < card.indexOf("data-job-plan-included"));
+check("B7 scope toggles and remove confirm unchanged", card.includes("onToggle(\"INCLUDED\")") && card.includes("data-job-plan-remove-confirm") && card.includes("data-job-plan-overflow"));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
