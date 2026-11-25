@@ -179,6 +179,20 @@ export function PricingSummaryPanel({
             Create a client-facing quote from this pricing.
           </p>
         ) : null}
+        {canEdit ? (
+          <button
+            type="button"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--brand-ink)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            data-pricing-ledger-set-price
+            onClick={() =>
+              globalThis.document
+                .getElementById("pricing-final-sell-card")
+                ?.scrollIntoView({ behavior: "smooth", block: "center" })
+            }
+          >
+            Set my own price
+          </button>
+        ) : null}
       </div>
     );
 

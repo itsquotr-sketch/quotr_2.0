@@ -803,6 +803,7 @@ export function PricingWorkspace({
             scopeUnresolved={scopeStillOpen}
             pricesUnresolved={unresolvedPriceCount > 0}
             onApplyFinalSell={handleApplyFinalSell}
+            targetMarginPercent={targetMarginPercent}
           />
 
           <details className="rounded-xl border border-border/60 bg-card shadow-none" data-pricing-quote-details>
