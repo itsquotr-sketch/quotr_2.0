@@ -4,6 +4,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
   applyQuantityUnitCoherence,
   formatQuoteDisplayPreview,
+  matchQuoteDisplayPreset,
+  QUOTE_DISPLAY_PRESETS,
   resolveQuoteDisplayOptions,
   type QuoteDisplayOptions,
 } from "@/lib/quotes/display-options";
@@ -23,6 +25,7 @@ export function QuoteDisplayControl({
 }: QuoteDisplayControlProps) {
   const options = resolveQuoteDisplayOptions(quote);
   const unitDisabled = disabled || !options.show_quantity;
+  const activePreset = matchQuoteDisplayPreset(options);
 
   const toggle = (patch: Partial<QuoteDisplayOptions>) => {
     if (disabled) return;
@@ -42,8 +45,40 @@ export function QuoteDisplayControl({
           same, and hidden detail is not deleted.
         </p>
       </div>
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label="Line detail" data-quote-display-presets>
+        {QUOTE_DISPLAY_PRESETS.map((preset) => {
+          const selected = activePreset?.id === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={disabled}
+              title={preset.hint}
+              data-quote-display-preset={preset.id}
+              onClick={() => !disabled && onChange(applyQuantityUnitCoherence(options, preset.options))}
+              className={cn(
+                "min-h-10 rounded-md px-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                selected ? "bg-card text-foreground shadow-(--shadow-lift)" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {preset.label}
+            </button>
+          );
+        })}
+      </div>
+      {activePreset ? null : (
+        <p className="text-xs text-muted-foreground" data-quote-display-custom>
+          Custom columns
+        </p>
+      )}
+      <details className="group">
+        <summary className="flex min-h-10 cursor-pointer items-center text-sm font-medium text-[var(--brand-ink)]">
+          Customise columns
+        </summary>
       <fieldset
-        className="space-y-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2"
+        className="mt-1 space-y-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2"
         disabled={disabled}
       >
         <legend className="sr-only">Client quote display</legend>
@@ -90,6 +125,7 @@ export function QuoteDisplayControl({
           onCheckedChange={(checked) => toggle({ show_line_total: checked })}
         />
       </fieldset>
+      </details>
       <p className="text-sm text-muted-foreground" data-quote-display-preview>
         Client will see: {formatQuoteDisplayPreview(options)}
       </p>

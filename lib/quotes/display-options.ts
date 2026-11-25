@@ -40,6 +40,49 @@ export const LEGACY_QUOTE_DISPLAY_OPTIONS: QuoteDisplayOptions = {
   show_line_total: true,
 };
 
+/**
+ * UI v5 (G4): the supported column sets, by their toolbar names.
+ * Full detail = Detailed config, Qty & prices = Standard (the new-draft default),
+ * Prices only = Summary. Same QuoteDisplayOptions the checkboxes already save.
+ */
+export const QUOTE_DISPLAY_PRESETS: ReadonlyArray<{
+  id: "full_detail" | "qty_and_prices" | "prices_only";
+  label: string;
+  hint: string;
+  options: QuoteDisplayOptions;
+}> = [
+  {
+    id: "full_detail",
+    label: "Full detail",
+    hint: "Quantity, unit, unit price and line total",
+    options: { show_quantity: true, show_unit: true, show_unit_price: true, show_line_total: true },
+  },
+  {
+    id: "qty_and_prices",
+    label: "Qty & prices",
+    hint: "Quantity, unit and line total",
+    options: { show_quantity: true, show_unit: true, show_unit_price: false, show_line_total: true },
+  },
+  {
+    id: "prices_only",
+    label: "Prices only",
+    hint: "Line totals, no quantities",
+    options: { show_quantity: false, show_unit: false, show_unit_price: false, show_line_total: true },
+  },
+];
+
+export function matchQuoteDisplayPreset(options: QuoteDisplayOptions) {
+  return (
+    QUOTE_DISPLAY_PRESETS.find(
+      (preset) =>
+        preset.options.show_quantity === options.show_quantity &&
+        preset.options.show_unit === options.show_unit &&
+        preset.options.show_unit_price === options.show_unit_price &&
+        preset.options.show_line_total === options.show_line_total
+    ) ?? null
+  );
+}
+
 export const QUOTE_DISPLAY_COLUMN_LABELS: Record<QuoteDisplayColumn, string> = {
   description: "Description",
   quantity: "Quantity",

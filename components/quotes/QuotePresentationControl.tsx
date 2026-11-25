@@ -9,12 +9,12 @@ import {
 const OPTIONS: Array<{ value: QuotePresentationMode; label: string; hint: string }> = [
   {
     value: "detailed",
-    label: "Detailed",
+    label: "Itemised",
     hint: "The client sees each visible line.",
   },
   {
     value: "grouped",
-    label: "Grouped",
+    label: "By work area",
     hint: "The client sees each Work Area with its stored total.",
   },
   {

@@ -316,10 +316,10 @@ export function QuoteWorkspace({
   const visibleItemCount = items.filter((item) => item.visible !== false).length;
   const presentationLabel =
     parseQuotePresentationMode(quote.presentation_mode) === "detailed"
-      ? "Detailed"
+      ? "Itemised"
       : parseQuotePresentationMode(quote.presentation_mode) === "lump_sum"
         ? "Lump sum"
-        : "Grouped";
+        : "By work area";
 
   const deliveryAndHistory = (
     <>
@@ -349,39 +349,6 @@ export function QuoteWorkspace({
 
   const actionPanel = (
     <div className="space-y-3">
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        onClick={handlePrint}
-      >
-        <Printer className="mr-2 size-4" />
-        Print / Save as PDF
-      </Button>
-
-      {canRefreshFromPricing ? (
-        <div className="space-y-2">
-          <Button
-            type="button"
-            className="w-full"
-            variant="outline"
-            disabled={isRevising}
-            onClick={handleRefreshFromPricing}
-          >
-            {isRevising
-              ? "Updating…"
-              : isDraftRefresh
-                ? "Update from Pricing"
-                : "Create revision"}
-          </Button>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {isDraftRefresh
-              ? "Replace this draft with a new snapshot from reviewed pricing."
-              : "Create a new draft revision without changing this quote."}
-          </p>
-        </div>
-      ) : null}
-
       <QuoteSummaryPanel
         quote={quote}
         margin={ledgerMargin}
@@ -416,6 +383,40 @@ export function QuoteWorkspace({
             : undefined
         }
       />
+      <div className="space-y-3" data-quote-document-tools>
+      <Button
+        type="button"
+        variant="quiet"
+        className="w-full"
+        onClick={handlePrint}
+      >
+        <Printer className="mr-2 size-4" />
+        Print / Save as PDF
+      </Button>
+
+      {canRefreshFromPricing ? (
+        <div className="space-y-2">
+          <Button
+            type="button"
+            className="w-full"
+            variant="quiet"
+            disabled={isRevising}
+            onClick={handleRefreshFromPricing}
+          >
+            {isRevising
+              ? "Updating…"
+              : isDraftRefresh
+                ? "Update from Pricing"
+                : "Create revision"}
+          </Button>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {isDraftRefresh
+              ? "Replace this draft with a new snapshot from reviewed pricing."
+              : "Create a new draft revision without changing this quote."}
+          </p>
+        </div>
+      ) : null}
+      </div>
       <QuoteAcceptanceDetails
         quote={quote}
         acceptance={acceptance}
