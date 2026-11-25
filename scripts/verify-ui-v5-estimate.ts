@@ -1,0 +1,26 @@
+/**
+ * UI v5 Estimate page (owner-approved overhaul 2026-11-26).
+ * Run: npx --yes tsx scripts/verify-ui-v5-estimate.ts
+ */
+import { readFileSync } from "node:fs";
+
+let failed = 0;
+let passed = 0;
+function check(name: string, ok: boolean) {
+  if (ok) { passed += 1; console.log(`PASS  ${name}`); } else { failed += 1; console.log(`FAIL  ${name}`); }
+}
+const read = (p: string) => readFileSync(p, "utf8");
+const ov = read("components/assistant/mode/EstimateOverview.tsx");
+const shell = read("components/assistant/AssistantShell.tsx");
+
+check("E1 cost headline + work areas + labour hours", ov.includes("data-estimate-summary-head") && ov.includes("labour`"));
+check("E2 materials / labour / other cost bar (mock colours)", ov.includes("data-estimate-cost-bar") && ov.includes('"#3e4938"') && ov.includes("var(--brand-orange)"));
+check("E3 review flag only counts blocking items; no 'clear' while incomplete", ov.includes("reviewCount={model.required.length + model.pricingAttention.length}") && ov.includes(") : ready ? ("));
+check("E4 long readiness note clamps with Show all", ov.includes("line-clamp-3") && ov.includes('"Show all"'));
+check("E5 work areas open the lines view", ov.includes("onClick={onReviewEstimate}") && ov.includes("View lines"));
+check("E6 duplicate boundary copy kept for screen readers only", ov.includes('<p className="sr-only" data-estimate-overview-boundary>'));
+check("E7 tab-strip note published after render, not during", !/\n  if \(\n    estimateNavProjection &&\n    estimateNavProjection\.quantityConflictDetail !== stageReviewDetail/.test(shell.replace(/\r\n/g, "\n")) && shell.includes("publishQuantityConflictDetail(stageReviewDetail);"));
+check("E8 money hooks unchanged", ov.includes("data-estimate-overview-composition") && ov.includes("data-estimate-overview-pricing-attention-count") && ov.includes("PrepareFinalPricingButton"));
+
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) process.exit(1);

@@ -3544,12 +3544,15 @@ export function AssistantShell({
     (estimate?.lineItems ?? []).map((item) => item.notes)
   );
   const stageReviewDetail = deckCountSummary ?? productivityReviewDetail;
-  if (
-    estimateNavProjection &&
-    estimateNavProjection.quantityConflictDetail !== stageReviewDetail
-  ) {
-    estimateNavProjection.setQuantityConflictDetail(stageReviewDetail);
-  }
+  // Publish the review note to the tab strip after render (setting another
+  // component's state during render triggers a React error).
+  const publishQuantityConflictDetail = estimateNavProjection?.setQuantityConflictDetail;
+  const publishedQuantityConflictDetail = estimateNavProjection?.quantityConflictDetail;
+  useEffect(() => {
+    if (!publishQuantityConflictDetail) return;
+    if (publishedQuantityConflictDetail === stageReviewDetail) return;
+    publishQuantityConflictDetail(stageReviewDetail);
+  }, [publishQuantityConflictDetail, publishedQuantityConflictDetail, stageReviewDetail]);
   useEffect(() => {
     if (!canRunEstimates) {
       estimateNavProjection?.setEstimateUpdate(null);
