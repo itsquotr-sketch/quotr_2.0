@@ -39,6 +39,7 @@ export function CreateQuoteButton({
         type="button"
         size="touch"
         className="h-11 min-h-11 w-full"
+        nativeButton={false}
         render={
           <Link href={`/app/projects/${projectId}/quotes/${quoteSummary.id}`} />
         }

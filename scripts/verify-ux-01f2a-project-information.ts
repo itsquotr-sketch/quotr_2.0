@@ -64,11 +64,11 @@ check(
   "1 desktop destinations have bounded active and idle states",
   header.includes('data-project-section-columns="four"') &&
     header.includes('data-project-progression="rail"') &&
-    header.includes("border-foreground/70 bg-muted/60") &&
-    header.includes("hover:bg-muted/40") &&
+    header.includes("text-foreground after:absolute") &&
+    header.includes("hover:text-foreground") &&
     !header.includes("color-mix(in_oklch,var(--brand-orange)") &&
     !header.includes("shadow-[inset_3px_0_0_0_var(--brand-orange)]") &&
-    header.includes("lg:grid-cols-4")
+    header.includes("grid-cols-4")
 );
 check(
   "2 locked destinations remain non-links",
@@ -78,14 +78,14 @@ check(
     !header.includes("overflow-x-auto")
 );
 check(
-  "3 mobile selector stays functional",
+  "3 phone step rail stays functional (UI v5: four steps, tools in the Job menu)",
   header.includes("lg:hidden") &&
-    header.includes('aria-label="Project section"') &&
-    header.includes("data-project-section-select") &&
+    header.includes("data-project-section-mobile") &&
+    header.includes("data-project-stage-current") &&
     header.includes("data-project-section-context") &&
-    header.includes("data-quote-variations-control") &&
+    read("components/projects/ProjectActionsMenu.tsx").includes("data-job-menu-variations") &&
     header.includes("min-h-11") &&
-    header.includes("text-base")
+    read("components/projects/ProjectActionsMenu.tsx").includes("data-job-menu-requests")
 );
 check(
   "4 shared header spacing is compact",

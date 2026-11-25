@@ -72,11 +72,13 @@ check(
 );
 check(
   "mobile summary sizes to its content and keeps the disclosure",
-  summary.includes("h-auto") &&
+  summary.includes("<JobLedger") &&
+    read("components/jobs/JobLedger.tsx").includes("h-auto") &&
     !summary.includes("min-h-[") &&
     summary.includes("Client sell ex GST") &&
     summary.includes("Cost, margin and GST") &&
-    summary.includes("compact && (view.showGst || showOverrideGst)")
+    summary.includes("const leadInclGst = gstShown && !sellIncomplete") &&
+    summary.includes('label: "Client sell incl GST", value: inclGstValue')
 );
 check(
   "client description actions wrap and do not auto-accept a suggestion",

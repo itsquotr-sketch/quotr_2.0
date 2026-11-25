@@ -74,6 +74,7 @@ import type { EstimateFact } from "@/lib/estimate/types";
 import { preparePreliminariesForEstimate } from "@/lib/estimate/preliminaries-store";
 import { markEstimateStaleWithContext } from "@/lib/estimate/stale";
 import { persistEstimateResult } from "@/lib/estimate/persist-estimate";
+import { advanceBusinessStatusOnEstimate } from "@/lib/projects/status-progression";
 import { evaluateEstimateGenerationSuccess } from "@/lib/estimate/estimate-generation-success";
 import { loadEstimateGenerationResult } from "@/lib/assistant/load-estimate-generation-result";
 import { completeAssistantMutation } from "@/lib/assistant/complete-assistant-mutation";
@@ -2079,6 +2080,9 @@ async function runEstimateGeneration(
   if ("error" in persistResult) {
     return { error: persistResult.error };
   }
+  // UI v5: a saved estimate moves an early-stage job to Estimating (forward only, best effort).
+  await advanceBusinessStatusOnEstimate(supabase, orgId, projectId);
+
 
   if (statedOpening.changed) {
     const workAreaId = internalWallIds[0];

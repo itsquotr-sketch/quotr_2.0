@@ -298,11 +298,11 @@ check(
   nav.includes("<ProjectSectionHeader") &&
     !nav.includes("<ProjectWorkflowStrip") &&
     !nav.includes("<ProjectWorkspaceTabs") &&
-    header.includes("lg:grid-cols-4") &&
-    header.includes("Project information") &&
-    header.includes("aria-label=\"Project section\"") &&
+    header.includes("grid-cols-4") &&
+    header.includes("lg:flex lg:flex-none") &&
+    header.includes(`title="Details"`) &&
+    header.includes("data-project-section-mobile") &&
     header.includes("min-h-11") &&
-    header.includes("text-base") &&
     header.includes('aria-current={current ? "page" : undefined}') &&
     header.includes("focus-visible:outline") &&
     !header.includes("overflow-x-auto") &&

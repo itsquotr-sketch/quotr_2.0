@@ -85,6 +85,8 @@ type PricingWorkspaceProps = {
   estimateUpdateRequired?: string | null;
   gstRegistered?: boolean | null;
   defaultGstRate?: number | null;
+  /** Job target margin % for the ledger bar (job target, else company default). */
+  targetMarginPercent?: number | null;
   scopeStillOpen?: boolean;
   scopeReviewBlock?: string | null;
 };
@@ -99,6 +101,7 @@ export function PricingWorkspace({
   estimateUpdateRequired = null,
   gstRegistered,
   defaultGstRate = null,
+  targetMarginPercent = null,
   scopeStillOpen = false,
   scopeReviewBlock = null,
 }: PricingWorkspaceProps) {
@@ -630,6 +633,7 @@ export function PricingWorkspace({
         gstRegistered={gstRegistered}
         defaultGstRate={defaultGstRate}
         onTaxBasisUpdated={setDocument}
+        targetMarginPercent={targetMarginPercent}
       />
 
       {quoteSummary != null ? (
@@ -879,6 +883,7 @@ export function PricingWorkspace({
           defaultGstRate={defaultGstRate}
           onTaxBasisUpdated={setDocument}
           recommendedSell={latestEstimateRecommendedSell}
+          targetMarginPercent={targetMarginPercent}
           scopeUnresolved={scopeStillOpen}
           pricesUnresolved={unresolvedPriceCount > 0}
         />

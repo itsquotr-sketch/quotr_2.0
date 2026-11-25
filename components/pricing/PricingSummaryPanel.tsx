@@ -28,13 +28,8 @@ import {
   unresolvedManualPricingQuoteBlock,
   unknownMaterialCostQuoteBlock,
 } from "@/lib/work-areas/manual-pricing-route";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { JobLedger, LedgerMarginBar, LedgerRow, LedgerWarning } from "@/components/jobs/JobLedger";
 
 type PricingSummaryPanelProps = {
   document: PricingDocument;
@@ -53,32 +48,8 @@ type PricingSummaryPanelProps = {
   recommendedSell?: number | null;
   scopeUnresolved?: boolean;
   pricesUnresolved?: boolean;
+  targetMarginPercent?: number | null;
 };
-
-function SummaryRow({
-  label,
-  value,
-  prominent,
-}: {
-  label: string;
-  value: string;
-  prominent?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span
-        className={
-          prominent
-            ? "text-right text-lg font-semibold tabular-nums tracking-tight"
-            : "text-right text-sm font-medium tabular-nums"
-        }
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
 
 export function PricingSummaryPanel({
   document,
@@ -97,6 +68,7 @@ export function PricingSummaryPanel({
   recommendedSell = null,
   scopeUnresolved = false,
   pricesUnresolved = false,
+  targetMarginPercent = null,
 }: PricingSummaryPanelProps) {
   const isReviewed = document.status === "reviewed";
   const view = pricingDocumentViewModel(document, items, gstRegistered);
@@ -158,146 +130,148 @@ export function PricingSummaryPanel({
       ? CEILINGS_QUOTE_PR_BLOCK_MESSAGE
       : unresolvedManualPricingQuoteBlock(items) ??
         unknownMaterialCostQuoteBlock(items));
+  const gstShown = view.showGst || showOverrideGst;
+  const gstLabelText = showOverrideGst ? `GST (${document.gst_rate}%)` : view.gstLabel;
+  // Lead with the client's incl-GST total once the price is final and GST applies; otherwise
+  // lead with the existing client-sell line exactly as before.
+  const leadInclGst = gstShown && !sellIncomplete && priceCopy.totalLabel === "Your final price";
+  const headline = leadInclGst
+    ? { label: "Client sell incl GST", value: inclGstValue }
+    : { label: clientSellLabel, value: clientSellValue };
+
+  const notices = (
+    <>
+      {showOverrideGst ? null : view.gstRegistration === "unset" ? (
+        <p className="text-sm leading-5 text-foreground/80" data-gst-registration="unset">
+          GST registration is not decided. No GST is added.
+        </p>
+      ) : view.gstRegistration === "not_registered" ? (
+        <p className="text-sm leading-5 text-foreground/80" data-gst-registration="not-registered">
+          Not GST registered. No GST is added.
+        </p>
+      ) : null}
+      <PricingTaxBasisNotice
+        document={document}
+        gstRegistered={gstRegistered}
+        defaultGstRate={defaultGstRate}
+        canEdit={canEdit}
+        onUpdated={onTaxBasisUpdated}
+      />
+      {pricingRequiredCount > 0 ? (
+        <LedgerWarning data-pricing-summary-required="">
+          {pricingRequiredCount} Pricing required
+        </LedgerWarning>
+      ) : null}
+    </>
+  );
+
+  // Margin as % and $ from the stored document (view model), never recalculated.
+  const marginKnown = view.costKnown && !sellIncomplete;
+  const marginValue = sellIncomplete
+    ? "—"
+    : marginKnown
+      ? `${view.marginLabel} · ${view.profitLabel}`
+      : view.marginLabel;
+  const marginRow = <LedgerRow label="Expected gross margin" value={marginValue} strong />;
+  const marginBar = marginKnown ? (
+    <LedgerMarginBar marginPercent={document.margin_percent} targetPercent={targetMarginPercent} />
+  ) : null;
+
+  const breakdown = (
+    <>
+      {leadInclGst ? <LedgerRow label={clientSellLabel} value={clientSellValue} /> : null}
+      <LedgerRow label="Direct cost" value={costValue} internal />
+      {compact ? null : marginRow}
+      {gstShown ? (
+        <LedgerRow label={gstLabelText} value={sellIncomplete ? "—" : gstAmountValue} />
+      ) : null}
+      {gstShown && !leadInclGst ? (
+        <LedgerRow label="Client sell incl GST" value={inclGstValue} strong separated />
+      ) : null}
+    </>
+  );
+
+  const footer =
+    compact || (!canEdit && !quoteSummary) ? null : (
+      <div
+        data-pricing-desktop-quote-cta={
+          quoteSummary
+            ? "open"
+            : isReviewed && !quoteBlockedReason
+              ? "create"
+              : "blocked"
+        }
+      >
+        {isReviewed && !quoteSummary && !quoteBlockedReason ? (
+          <p className="mb-2.5 text-sm font-medium tracking-tight">
+            Next: Create quote
+          </p>
+        ) : null}
+        <CreateQuoteButton
+          projectId={projectId}
+          pricingDocumentId={document.id}
+          isReviewed={isReviewed}
+          quoteSummary={quoteSummary}
+          quoteBlockedReason={quoteBlockedReason}
+        />
+        {quoteSummary ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            The Quote is a separate snapshot. Changes to Pricing will not update it.
+          </p>
+        ) : isReviewed && !quoteBlockedReason ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Create a client-facing quote from this pricing.
+          </p>
+        ) : null}
+      </div>
+    );
 
   return (
-    <Card
-      className={cn(
-        "h-auto rounded-xl border-border/60 shadow-none ring-0 [--card-spacing:--spacing(3)] lg:sticky lg:top-0 lg:self-start",
-        className
-      )}
+    <JobLedger
+      title="Commercial summary"
+      subtitle="Internal pricing. Expected margin is not realised profit."
+      internal
+      headline={{
+        ...headline,
+        note:
+          priceCopy.totalLabel !== "Your final price" ? (
+            <span data-pricing-incomplete-basis="">{priceCopy.detail}</span>
+          ) : null,
+      }}
+      className={cn("lg:sticky lg:top-0 lg:self-start", className)}
       data-pricing-commercial-summary="true"
-    >
-      <CardHeader className="gap-1 pb-2">
-        <CardTitle className="text-base font-semibold">Commercial summary</CardTitle>
-        <p className="text-xs leading-4 text-foreground/70">
-          Internal pricing. Expected margin is not realised profit.
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-3 pt-0">
-        <div className="space-y-2">
-          {showOverrideGst ? null : view.gstRegistration === "unset" ? (
-            <p className="text-sm leading-5 text-foreground/80" data-gst-registration="unset">
-              GST registration is not decided. No GST is added.
-            </p>
-          ) : view.gstRegistration === "not_registered" ? (
-            <p className="text-sm leading-5 text-foreground/80" data-gst-registration="not-registered">
-              Not GST registered. No GST is added.
-            </p>
-          ) : null}
-          <PricingTaxBasisNotice
-            document={document}
-            gstRegistered={gstRegistered}
-            defaultGstRate={defaultGstRate}
-            canEdit={canEdit}
-            onUpdated={onTaxBasisUpdated}
-          />
-          <SummaryRow
-            label={clientSellLabel}
-            value={clientSellValue}
-            prominent
-          />
-          {priceCopy.totalLabel !== "Your final price" ? (
-            <p className="text-xs leading-4 text-foreground/75" data-pricing-incomplete-basis>
-              {priceCopy.detail}
-            </p>
-          ) : null}
-          {compact && (view.showGst || showOverrideGst) ? (
-            <SummaryRow
-              label="Client sell incl GST"
-              value={inclGstValue}
-              prominent
-            />
-          ) : null}
-          {pricingRequiredCount > 0 ? (
-            <p className="text-xs leading-4 text-foreground/75" data-pricing-summary-required>
-              {pricingRequiredCount} Pricing required
-            </p>
-          ) : null}
-          {compact ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer py-2 text-xs font-medium leading-4 text-foreground/75">
-                Cost, margin and GST
-              </summary>
-              <div className="space-y-2 pt-1">
-                <SummaryRow label="Direct cost" value={costValue} />
-                <SummaryRow
-                  label="Expected gross margin"
-                  value={sellIncomplete ? "—" : view.marginLabel}
-                />
-                {view.showGst || showOverrideGst ? (
-                  <SummaryRow
-                    label={showOverrideGst ? `GST (${document.gst_rate}%)` : view.gstLabel}
-                    value={sellIncomplete ? "—" : gstAmountValue}
-                  />
-                ) : null}
-              </div>
-            </details>
-          ) : (
-            <>
-              <SummaryRow label="Direct cost" value={costValue} />
-              <SummaryRow
-                label="Expected gross margin"
-                value={sellIncomplete ? "—" : view.marginLabel}
-              />
-              {view.showGst || showOverrideGst ? (
-                <>
-                  <SummaryRow
-                    label={showOverrideGst ? `GST (${document.gst_rate}%)` : view.gstLabel}
-                    value={sellIncomplete ? "—" : gstAmountValue}
-                  />
-                  <SummaryRow label="Client sell incl GST" value={inclGstValue} prominent />
-                </>
-              ) : null}
-            </>
-          )}
-        </div>
-
-        {compact || (!canEdit && !quoteSummary) ? null : (
-          <div
-            className={cn(
-              isReviewed &&
-                !quoteSummary &&
-                !quoteBlockedReason &&
-                "rounded-lg border border-border bg-muted/30 p-3"
-            )}
-            data-pricing-desktop-quote-cta={
-              quoteSummary
-                ? "open"
-                : isReviewed && !quoteBlockedReason
-                  ? "create"
-                  : "blocked"
-            }
-          >
-            {isReviewed && !quoteSummary && !quoteBlockedReason ? (
-              <p className="mb-2.5 text-sm font-medium tracking-tight">
-                Next: Create quote
-              </p>
-            ) : null}
-            <CreateQuoteButton
-              projectId={projectId}
-              pricingDocumentId={document.id}
-              isReviewed={isReviewed}
-              quoteSummary={quoteSummary}
-              quoteBlockedReason={quoteBlockedReason}
-            />
-            {quoteSummary ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                The Quote is a separate snapshot. Changes to Pricing will not update it.
-              </p>
-            ) : isReviewed && !quoteBlockedReason ? (
-              <p className="mt-2 text-xs text-muted-foreground">
-                Create a client-facing quote from this pricing.
+      footer={
+        footer || pricingChangedAfterQuote ? (
+          <div className="space-y-3">
+            {footer}
+            {pricingChangedAfterQuote ? (
+              <p className="text-xs text-warning">
+                Existing quotes are not updated automatically. Create a revision if
+                you need to send an updated quote.
               </p>
             ) : null}
           </div>
-        )}
-        {pricingChangedAfterQuote ? (
-          <p className="text-xs text-amber-800 dark:text-amber-200">
-          Existing quotes are not updated automatically. Create a revision if
-          you need to send an updated quote.
-          </p>
-        ) : null}
-      </CardContent>
-    </Card>
+        ) : null
+      }
+    >
+      {notices}
+      {compact ? (
+        <>
+        {marginRow}
+        {marginBar}
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2 text-xs font-medium leading-4 text-foreground/75">
+            Cost, margin and GST
+          </summary>
+          <div className="space-y-2.5 pt-1">{breakdown}</div>
+        </details>
+        </>
+      ) : (
+        <>
+          {breakdown}
+          {marginBar}
+        </>
+      )}
+    </JobLedger>
   );
 }

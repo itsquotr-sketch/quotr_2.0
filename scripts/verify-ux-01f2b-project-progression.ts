@@ -35,7 +35,7 @@ const railEnd = header.indexOf('data-project-variations-row');
 const rail = header.slice(railStart, railEnd);
 const mobile = header.slice(header.indexOf("lg:hidden"));
 
-const stageOrder = ["Project information", "Estimate", "Pricing", "Quote"].map((title) =>
+const stageOrder = ["Details", "Estimate", "Price", "Quote"].map((title) =>
   rail.indexOf(`title="${title}"`)
 );
 check(
@@ -46,20 +46,21 @@ check(
     rail.includes('step="2"') &&
     rail.includes('step="3"') &&
     rail.includes('step="4"') &&
-    rail.includes("lg:grid-cols-4") &&
+    rail.includes("grid-cols-4") &&
     !rail.includes('title="Variations"') &&
     (rail.match(/<Stage/g) ?? []).length === 4
 );
 check(
-  "2 stages share one equal-height structure",
+  "2 stages share one tab structure (UI v5 step strip)",
     header.includes("function Stage(") &&
-    header.includes("flex h-11 min-h-11 w-full min-w-0 items-center") &&
+    header.includes("relative min-h-11 min-w-0 items-center font-semibold whitespace-nowrap") &&
+    header.includes("lg:w-auto lg:justify-start") &&
     rail.includes('data-project-section-columns="four"')
 );
 check(
-  "3 active state is neutral and visible without colour alone",
-  header.includes("border-foreground/70 bg-muted/60") &&
-    header.includes(">Current</span>") &&
+  "3 active step is visible without colour alone (ink text, underline, sr Current) and never orange-tinted",
+  header.includes("text-foreground after:absolute") &&
+    header.includes('<span className="sr-only">Current</span>') &&
     header.includes('aria-current={current ? "page" : undefined}') &&
     !header.includes("color-mix(in_oklch,var(--brand-orange)") &&
     !header.includes("bg-[color-mix") &&
@@ -81,16 +82,16 @@ check(
     header.includes("compact")
 );
 check(
-  "6 mobile uses the selector",
-  header.includes("hidden lg:block") &&
-    mobile.includes("lg:hidden") &&
-    mobile.includes('aria-label="Project section"') &&
-    mobile.includes("data-project-section-select") &&
-    mobile.includes("data-project-stage-current") &&
-    mobile.includes("data-quote-variations-control") &&
-    mobile.includes("min-h-11") &&
-    mobile.includes("text-base") &&
-    !mobile.includes("lg:grid-cols-4")
+  "6 phone shows the same four steps; Subbie prices and Variations live in the Job menu (UI v5)",
+  header.includes("grid min-w-0 flex-1 grid-cols-4") &&
+    header.includes("data-project-stage-current") &&
+    header.includes("data-project-section-mobile") &&
+    !header.includes("data-quote-variations-control") &&
+    header.includes('className="ml-auto hidden min-w-0 items-center gap-5 lg:flex"') &&
+    !header.includes("data-project-section-select") &&
+    read("components/projects/ProjectActionsMenu.tsx").includes("data-job-menu-requests") &&
+    read("components/projects/ProjectActionsMenu.tsx").includes("data-job-menu-variations") &&
+    read("components/projects/ProjectActionsMenu.tsx").includes('className="min-h-11 lg:hidden"')
 );
 check(
   "7 Captured details uses the shared information card",

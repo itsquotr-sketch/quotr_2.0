@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
-import { BusinessStatusBadge } from "@/components/projects/BusinessStatusBadge";
+import { Check, Loader2 } from "lucide-react";
+import { JobStatusTag } from "@/components/projects/JobStatusTag";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,12 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { updateProjectBusinessStatus } from "@/lib/projects/status-actions";
 import {
   BUSINESS_STATUSES,
@@ -30,13 +24,21 @@ import { cn } from "@/lib/utils";
 type BusinessStatusControlProps = {
   projectId: string;
   currentStatus: BusinessStatus | string;
-  className?: string;
+  /** UI v5: opened from the Job menu ("Change status…"). */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
+/**
+ * Manual status override. Quotr already moves the status as the job progresses
+ * (pricing, quote drafted, sent, accepted); this is for outcomes it cannot see,
+ * such as a lost job. Same action and lost-reason flow as before.
+ */
 export function BusinessStatusControl({
   projectId,
   currentStatus,
-  className,
+  open,
+  onOpenChange,
 }: BusinessStatusControlProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -58,6 +60,7 @@ export function BusinessStatusControl({
       }
 
       setLostDialogOpen(false);
+      onOpenChange(false);
       router.refresh();
     });
   };
@@ -68,6 +71,7 @@ export function BusinessStatusControl({
     }
 
     if (status === "lost") {
+      onOpenChange(false);
       setLostDialogOpen(true);
       return;
     }
@@ -81,48 +85,56 @@ export function BusinessStatusControl({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          disabled={isPending}
-          className={cn(
-            "inline-flex items-center gap-1 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-            className
-          )}
-          aria-label="Change project status"
-        >
-          {isPending ? (
-            <span className="inline-flex items-center gap-1 rounded-2xl border border-border/60 bg-muted/30 px-2 py-0.5 text-xs">
-              <Loader2 className="size-3 animate-spin" />
-              Updating…
-            </span>
-          ) : (
-            <>
-              <BusinessStatusBadge status={currentStatus} />
-              <ChevronDown className="size-3 text-muted-foreground" />
-            </>
-          )}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-52">
-          {BUSINESS_STATUSES.map((status) => (
-            <DropdownMenuItem
-              key={status.value}
-              disabled={isPending}
-              onClick={() => handleSelect(status.value)}
-              className={cn(
-                currentStatus === status.value && "bg-accent font-medium"
-              )}
-            >
-              {status.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          onOpenChange(next);
+          if (!next) setError(null);
+        }}
+      >
+        <DialogContent showCloseButton className="sm:max-w-sm" data-job-status-dialog>
+          <DialogHeader>
+            <DialogTitle>Job status</DialogTitle>
+            <DialogDescription>
+              Quotr updates this as the job moves through pricing and the quote. Change it
+              only for things Quotr can&rsquo;t see, like a job you lost.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-1" role="radiogroup" aria-label="Job status">
+            {BUSINESS_STATUSES.map((status) => {
+              const selected = currentStatus === status.value;
+              return (
+                <button
+                  key={status.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isPending}
+                  onClick={() => handleSelect(status.value)}
+                  className={cn(
+                    "flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                    selected && "bg-muted"
+                  )}
+                >
+                  <JobStatusTag status={status.value} />
+                  {selected ? (
+                    isPending ? (
+                      <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Updating" />
+                    ) : (
+                      <Check className="size-4" aria-label="Current status" />
+                    )
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          {error ? (
+            <p className="text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={lostDialogOpen}

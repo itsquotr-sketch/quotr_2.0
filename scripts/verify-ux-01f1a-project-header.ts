@@ -82,10 +82,10 @@ const onQuote = workflow({
 
 check(
   "1 four top-level columns",
-  header.includes("lg:grid-cols-4") &&
-    header.includes('title="Project information"') &&
+  header.includes("grid-cols-4") &&
+    header.includes('title="Details"') &&
     header.includes('title="Estimate"') &&
-    header.includes('title="Pricing"') &&
+    header.includes('title="Price"') &&
     header.includes('title="Quote"') &&
     header.includes('title="Variations"') &&
     nav.includes("<ProjectSectionHeader") &&
@@ -123,9 +123,9 @@ check(
     !nav.includes("ProjectWorkspaceTabs") &&
     !menu.includes("data-project-information-entry") &&
     header.includes("lg:hidden") &&
-    header.includes('aria-label="Project section"') &&
-    header.includes("data-quote-variations-control") &&
-    header.includes("text-base") &&
+    header.includes("data-project-section-mobile") &&
+    read("components/projects/ProjectActionsMenu.tsx").includes("data-job-menu-variations") &&
+    !header.includes("data-project-section-select") &&
     header.includes("min-h-11") &&
     !header.includes("overflow-x-auto") &&
     header.includes('aria-current={current ? "page" : undefined}')

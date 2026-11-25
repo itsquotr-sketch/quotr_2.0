@@ -5,11 +5,15 @@ import { useState, useTransition } from "react";
 import {
   Archive,
   Copy,
+  GitCompareArrows,
+  HardHat,
   MoreHorizontal,
   Pencil,
   RotateCcw,
+  Tag,
   Trash2,
 } from "lucide-react";
+import { BusinessStatusControl } from "@/components/projects/BusinessStatusControl";
 import { EditProjectDialog } from "@/components/projects/EditProjectDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,6 +56,7 @@ export function ProjectActionsMenu({
   const [isPending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isArchived = Boolean(project.archived_at);
@@ -110,7 +115,7 @@ export function ProjectActionsMenu({
           {variant === "card" ? (
             <DropdownMenuTrigger
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 lg:size-8"
-              aria-label="Project actions"
+              aria-label="Job actions"
               disabled={isPending}
               onClick={(event) => event.preventDefault()}
             >
@@ -118,26 +123,60 @@ export function ProjectActionsMenu({
             </DropdownMenuTrigger>
           ) : (
             <DropdownMenuTrigger
-              className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 text-sm font-medium outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 md:h-8 md:min-h-8 md:px-3"
+              className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 md:h-9 md:min-h-9"
+              aria-label="Job actions"
               disabled={isPending}
             >
               <MoreHorizontal className="size-4" />
-              Actions
+              Job
             </DropdownMenuTrigger>
           )}
-          <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuContent align="end" className="w-56">
+            {variant === "header" ? (
+              <>
+                {/* UI v5: on phone and tablet, Subbie prices and Variations live in the Job menu.
+                    Desktop shows them to the right of the step rail. */}
+                <DropdownMenuItem
+                  className="min-h-11 lg:hidden"
+                  data-job-menu-requests
+                  onClick={() => router.push(`/app/projects/${project.id}/requests`)}
+                >
+                  <HardHat className="size-4" />
+                  Subbie prices
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="min-h-11 lg:hidden"
+                  data-job-menu-variations
+                  onClick={() => router.push(`/app/projects/${project.id}/variations`)}
+                >
+                  <GitCompareArrows className="size-4" />
+                  Variations
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="lg:hidden" />
+              </>
+            ) : null}
+            {variant === "header" && !isArchived ? (
+              <DropdownMenuItem
+                className="min-h-11"
+                data-job-menu-status
+                onClick={() => setStatusOpen(true)}
+              >
+                <Tag className="size-4" />
+                Change status…
+              </DropdownMenuItem>
+            ) : null}
             {showEdit ? (
               <DropdownMenuItem
                 className="min-h-11 md:hidden"
                 onClick={() => setEditOpen(true)}
               >
                 <Pencil className="size-4" />
-                Edit project
+                Edit job details
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem className="min-h-11" onClick={handleDuplicate} disabled={isPending}>
               <Copy className="size-4" />
-              Duplicate project
+              Duplicate job
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {isArchived ? (
@@ -156,7 +195,7 @@ export function ProjectActionsMenu({
                 disabled={isPending}
               >
                 <Archive className="size-4" />
-                Archive project
+                Archive job
               </DropdownMenuItem>
             )}
             <DropdownMenuItem
@@ -166,11 +205,20 @@ export function ProjectActionsMenu({
               disabled={isPending}
             >
               <Trash2 className="size-4" />
-              Delete project
+              Delete job
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {variant === "header" && !isArchived ? (
+        <BusinessStatusControl
+          projectId={project.id}
+          currentStatus={project.business_status}
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+        />
+      ) : null}
 
       {error ? (
         <p className="mt-2 text-xs text-destructive" role="alert">
@@ -191,13 +239,13 @@ export function ProjectActionsMenu({
           <DialogHeader>
             <DialogTitle>
               {confirmAction === "archive"
-                ? "Archive project?"
-                : "Delete project?"}
+                ? "Archive job?"
+                : "Delete job?"}
             </DialogTitle>
             <DialogDescription>
               {confirmAction === "archive"
-                ? "Archive this project? It will be hidden from active projects but can be restored later."
-                : "Delete this project? This will hide it from your dashboard. This action can be reversed later by an administrator, but not from the app yet."}
+                ? "Archive this job? It will be hidden from active jobs but can be restored later."
+                : "Delete this job? This will hide it from Today and Jobs. This action can be reversed later by an administrator, but not from the app yet."}
             </DialogDescription>
           </DialogHeader>
           {error ? (
@@ -225,8 +273,8 @@ export function ProjectActionsMenu({
               {isPending
                 ? "Working…"
                 : confirmAction === "archive"
-                  ? "Archive project"
-                  : "Delete project"}
+                  ? "Archive job"
+                  : "Delete job"}
             </Button>
           </DialogFooter>
         </DialogContent>

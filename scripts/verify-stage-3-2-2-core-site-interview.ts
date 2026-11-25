@@ -318,7 +318,7 @@ function main(): void {
     "READINESS presentation only near Quick Estimate",
     shell.includes("projectInformationLabel") &&
       read(join("components", "assistant", "EstimatePanel.tsx")).includes(
-        "Project information"
+        "Job details"
       )
   );
   check(

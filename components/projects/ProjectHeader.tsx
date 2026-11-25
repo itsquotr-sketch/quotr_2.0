@@ -1,8 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { BusinessStatusControl } from "@/components/projects/BusinessStatusControl";
+import { JobStatusTag } from "@/components/projects/JobStatusTag";
 import { PriorityBadge } from "@/components/projects/ProjectMeta";
 import { ProjectActionsMenu } from "@/components/projects/ProjectActionsMenu";
 import { formatDueDate } from "@/lib/projects/format";
@@ -14,80 +12,49 @@ type ProjectHeaderProps = {
 };
 
 /**
- * Row 1 is the project name, status, and actions.
- * Row 2 is the customer and site, when those details exist.
+ * UI v5 job header.
+ * Phone: one line for the title and Job menu, one line for status, client and site.
+ * Desktop: title with the status tag, then the context line.
+ * The status tag is display only; Quotr moves it as the job progresses and manual
+ * changes live in the Job menu. Normal priority is not shown.
  */
 export function ProjectHeader({
   project,
   subtitle = null,
 }: ProjectHeaderProps) {
-  const detailItems: React.ReactNode[] = [];
-
-  if (project.client_name) {
-    detailItems.push(<span key="client">{project.client_name}</span>);
-  }
-
-  if (project.site_address) {
-    detailItems.push(
-      <span key="address" className="min-w-0 break-words">
-        {project.site_address}
-      </span>
-    );
-  }
-
   const isArchived = Boolean(project.archived_at);
-
-  const context = detailItems.length > 0 || project.due_date || subtitle;
+  const status = isArchived ? "archived" : project.business_status;
+  const showPriority = Boolean(project.priority) && project.priority !== "normal";
+  const due = project.due_date ? `Due ${formatDueDate(project.due_date)}` : null;
+  const context = [project.client_name, project.site_address, due].filter(Boolean).join(" · ");
 
   return (
-    <div className="min-w-0 flex-1 space-y-2">
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1.5">
-          <h1 className="break-words text-lg font-semibold leading-6 tracking-tight [overflow-wrap:anywhere] md:text-xl">
-            {project.title}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {!isArchived ? (
-              <BusinessStatusControl
-                projectId={project.id}
-                currentStatus={project.business_status}
-              />
-            ) : (
-              <StatusBadge variant="outline">Archived</StatusBadge>
-            )}
-            <PriorityBadge priority={project.priority} />
-          </div>
+    <div className="min-w-0 flex-1" data-job-header>
+      <div className="flex min-w-0 items-center gap-2 md:gap-3">
+        <h1 className="min-w-0 truncate text-lg font-semibold leading-7 tracking-tight md:text-2xl md:leading-8">
+          {project.title}
+        </h1>
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
+          <JobStatusTag status={status} />
+          {showPriority ? <PriorityBadge priority={project.priority} /> : null}
         </div>
-        <div className="shrink-0">
+        <div className="ml-auto shrink-0">
           <ProjectActionsMenu project={project} variant="header" showEdit />
         </div>
       </div>
-      {context ? (
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-5 text-muted-foreground">
-          {subtitle ? <span className="font-medium text-foreground/80">{subtitle}</span> : null}
-          {subtitle && (detailItems.length > 0 || project.due_date) ? (
-            <span aria-hidden className="text-muted-foreground/40">
-              ·
-            </span>
-          ) : null}
-          {detailItems.map((item, index) => (
-            <Fragment key={index}>
-              {index > 0 ? (
-                <span aria-hidden className="text-muted-foreground/40">
-                  ·
-                </span>
-              ) : null}
-              {item}
-            </Fragment>
-          ))}
-          {detailItems.length > 0 && project.due_date ? (
-            <span aria-hidden className="text-muted-foreground/40">
-              ·
-            </span>
-          ) : null}
-          {project.due_date ? <span>Due {formatDueDate(project.due_date)}</span> : null}
-        </div>
-      ) : null}
+      <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[13px] leading-5 text-muted-foreground md:mt-1 md:text-sm">
+        <span className="flex shrink-0 items-center gap-1.5 md:hidden">
+          <JobStatusTag status={status} />
+          {showPriority ? <PriorityBadge priority={project.priority} /> : null}
+        </span>
+        {subtitle ? (
+          <span className="hidden shrink-0 font-medium text-foreground/80 md:inline">
+            {subtitle}
+            {context ? <span aria-hidden className="ml-2 text-muted-foreground/50">·</span> : null}
+          </span>
+        ) : null}
+        {context ? <span className="min-w-0 truncate">{context}</span> : null}
+      </div>
     </div>
   );
 }

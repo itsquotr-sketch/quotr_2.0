@@ -31,6 +31,7 @@ import {
   mobileNavBottomClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
+import { MoneyBarTotal, scrollToVisibleLedger } from "@/components/jobs/MoneyBar";
 
 type PricingMobileActionBarProps = {
   document: PricingDocument;
@@ -134,20 +135,23 @@ export function PricingMobileActionBar({
       data-pricing-mobile-action-bar="true"
     >
       <div className={cn("mx-auto flex max-w-lg flex-col gap-3 px-4", mobileActionInnerClass)}>
-        <div className="min-w-0" data-pricing-mobile-total="true">
-          <p className="text-xs font-medium text-muted-foreground">
-            {priceCopy.totalLabel === "Your final price" && (view.showGst || showOverrideGst)
+        <MoneyBarTotal
+          data-pricing-mobile-total="true"
+          label={
+            priceCopy.totalLabel === "Your final price" && (view.showGst || showOverrideGst)
               ? "Total incl. GST"
-              : priceCopy.totalLabel}
-          </p>
-          <p className="text-lg font-semibold tabular-nums tracking-tight">
-            {showOverrideGst
+              : priceCopy.totalLabel
+          }
+          value={
+            showOverrideGst
               ? formatPricingMoney(document.total_incl_gst)
               : view.showGst
               ? view.totalInclGstFormatted
-              : view.subtotalSellFormatted}
-          </p>
-        </div>
+              : view.subtotalSellFormatted
+          }
+          sub={view.costKnown && document.subtotal_sell > 0 ? `${view.marginLabel} margin` : null}
+          onBreakdown={() => scrollToVisibleLedger("[data-pricing-commercial-summary]")}
+        />
         {canEdit || quoteSummary ? (
         <div
           className="flex w-full flex-col gap-2"

@@ -65,7 +65,7 @@ check(
     !workspace.includes(">Final review<") &&
     !workspace.includes("Back to Pricing") &&
     !workspace.includes(">Client and delivery<") &&
-    nav.includes('title="Pricing"')
+    nav.includes('title="Price"')
 );
 
 check(

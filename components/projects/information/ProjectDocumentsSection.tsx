@@ -367,7 +367,7 @@ export function ProjectDocumentsSection({
             })}
             {listed.length > names.length ? (
               <li className="text-sm text-muted-foreground">
-                {listed.length - names.length} more in Project information
+                {listed.length - names.length} more in Job details
               </li>
             ) : null}
           </ul>
@@ -409,7 +409,7 @@ export function ProjectDocumentsSection({
             href={`/app/projects/${projectId}/information#project-documents`}
             className="inline-flex h-11 min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
           >
-            Manage files in Project information
+            Manage files in Job details
           </Link>
         </div>
         <ResponsivePanel

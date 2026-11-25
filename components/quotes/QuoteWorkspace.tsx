@@ -1,5 +1,6 @@
 "use client";
 
+import type { QuoteLedgerMargin } from "@/lib/quotes/ledger-margin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
@@ -71,6 +72,8 @@ import { cn } from "@/lib/utils";
 
 type QuoteWorkspaceProps = {
   initialData: QuoteWorkspaceData;
+  /** Internal margin for the ledger (from the linked pricing while it still matches). */
+  ledgerMargin?: QuoteLedgerMargin | null;
   projectClientName?: string | null;
   projectSiteAddress?: string | null;
 };
@@ -101,6 +104,7 @@ function sameDisplayOptions(
 
 export function QuoteWorkspace({
   initialData,
+  ledgerMargin = null,
   projectClientName = null,
   projectSiteAddress = null,
 }: QuoteWorkspaceProps) {
@@ -380,6 +384,7 @@ export function QuoteWorkspace({
 
       <QuoteSummaryPanel
         quote={quote}
+        margin={ledgerMargin}
         figures={showReview ? "full" : "total"}
         showActions
         onSendQuote={
@@ -938,6 +943,7 @@ export function QuoteWorkspace({
 
       <QuoteMobileActionBar
         quote={quote}
+        margin={ledgerMargin}
         canSave={isEditable}
         hasUnsavedChanges={hasUnsavedChanges}
         isSaving={isSaving}

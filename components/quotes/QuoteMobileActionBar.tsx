@@ -15,11 +15,16 @@ import {
   mobileNavBottomClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
+import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
+import { QuoteSummaryPanel } from "@/components/quotes/QuoteSummaryPanel";
+import { quoteDocumentViewModel } from "@/lib/quotes/financial-view-model";
+import type { QuoteLedgerMargin } from "@/lib/quotes/ledger-margin";
 import type { Quote } from "@/lib/quotes/types";
 import { canMarkQuoteAccepted } from "@/lib/quotes/transaction";
 
 type QuoteMobileActionBarProps = {
   quote: Quote;
+  margin?: QuoteLedgerMargin | null;
   isSaving?: boolean;
   isRevising?: boolean;
   isStatusPending?: boolean;
@@ -41,6 +46,7 @@ type QuoteMobileActionBarProps = {
 
 export function QuoteMobileActionBar({
   quote,
+  margin = null,
   isSaving = false,
   isRevising = false,
   isStatusPending = false,
@@ -66,6 +72,8 @@ export function QuoteMobileActionBar({
     canMarkQuoteAccepted(quote.status) &&
     quote.status !== "accepted" &&
     onMarkAccepted;
+  // Same snapshot view model the desktop quote ledger uses.
+  const view = quoteDocumentViewModel(quote);
 
   return (
     <div
@@ -107,6 +115,17 @@ export function QuoteMobileActionBar({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <MoneyBarTotal
+        compact
+        className="shrink-0"
+        data-quote-mobile-total="true"
+        label={view.showGst ? "Total incl. GST" : "Total"}
+        value={view.totalInclGstFormatted}
+        sheetTitle="Quote total"
+        sub={margin?.state === "matched" ? `${margin.marginLabel} margin` : null}
+        sheet={<QuoteSummaryPanel quote={quote} margin={margin} figures="full" showActions={false} />}
+      />
 
       {canSave && hasUnsavedChanges && onSave ? (
         <Button

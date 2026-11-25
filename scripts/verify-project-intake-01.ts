@@ -156,7 +156,7 @@ check(
   documents.includes("prepareProjectDocumentUpload") &&
     documents.includes('variant === "capture"') &&
     documents.includes("Add files") &&
-    documents.includes("Manage files in Project information") &&
+    documents.includes("Manage files in Job details") &&
     !documents.includes("extractFromBrief") &&
     !documents.includes("saveBriefAndSeedWorkAreas")
 );

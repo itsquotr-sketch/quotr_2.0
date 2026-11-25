@@ -339,7 +339,7 @@ function main() {
   assert(
     "contractor quote mobile send is primary",
     mobileBar.includes("Send quote") &&
-      projectNavigation.includes('title="Pricing"') &&
+      projectNavigation.includes('title="Price"') &&
       !quoteWorkspace.includes("Back to Pricing")
   );
   assert("quote preview labelled for the client", quoteWorkspace.includes("What the client will see"));
@@ -347,9 +347,9 @@ function main() {
   section("NAVIGATION / TERMINOLOGY");
   assert(
     "project navigation is Project information, Estimate, Pricing and Quote",
-    projectNavigation.includes('title="Project information"') &&
+    projectNavigation.includes('title="Details"') &&
       projectNavigation.includes('title="Estimate"') &&
-      projectNavigation.includes('title="Pricing"') &&
+      projectNavigation.includes('title="Price"') &&
       projectNavigation.includes('title="Quote"') &&
       projectNavigation.includes('id: "assistant"') &&
       projectNavigationHost.includes("ProjectSectionHeader")

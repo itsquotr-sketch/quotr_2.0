@@ -1263,7 +1263,7 @@ export function EstimatePanel({
               className="text-[11px] text-muted-foreground"
               data-project-information-readiness="true"
             >
-              Project information
+              Job details
               <span className="mx-1 text-border">·</span>
               {projectInformationLabel}
             </p>

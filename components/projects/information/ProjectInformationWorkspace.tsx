@@ -32,7 +32,7 @@ export function ProjectInformationWorkspace({
       data-project-documents-owner={PROJECT_DOCUMENT_OWNERSHIP}
     >
       <h2 className="text-base font-semibold leading-5" data-project-information-title>
-        Project information
+        Job details
       </h2>
       <div className="mt-2 grid gap-2" data-project-information-cards>
         <InfoCard title="Overview">

@@ -147,7 +147,8 @@ check(
 check(
   "9 stored document view model still formats money",
   typeof pricingDocumentViewModel(document).subtotalSellFormatted === "string" &&
-    summary.includes("tabular-nums") &&
+    read("components/jobs/JobLedger.tsx").includes("tabular-nums") &&
+    summary.includes("<JobLedger") &&
     summary.includes("Expected gross margin") &&
     summary.includes("Client sell incl GST")
 );

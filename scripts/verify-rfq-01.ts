@@ -156,7 +156,7 @@ function staticMain() {
   assert("response versions stay", sql.includes("RFQ_RESPONSE_FROZEN") && sql.includes("version_number"));
   assert("webhook does not mark a response from email", webhook.includes("apply_rfq_delivery_event_v1") && !webhook.includes("response_state"));
   assert("mobile nav stays five items", mobile.includes('data-mobile-nav="five"') && !mobile.includes("/requests"));
-  assert("project sections stay four columns", header.includes('data-project-section-columns="four"') && header.includes("Requests"));
+  assert("project sections stay four columns", header.includes('data-project-section-columns="four"') && header.includes("Subbie prices"));
   assert("public page has no sign-in", !pub.includes("requireAuth"));
   const questions = read("supabase/migrations/097_rfq_questions.sql");
   const facts = read("lib/rfqs/draft-facts.ts");

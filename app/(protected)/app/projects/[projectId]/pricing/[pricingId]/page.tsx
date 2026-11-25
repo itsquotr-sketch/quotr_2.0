@@ -23,6 +23,7 @@ import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { getOnboardingAccess } from "@/lib/setup/actions";
 import { loadPendingRateReconciliations, loadSupplierPriceReview } from "@/lib/subcontractors/rate-use-actions";
 import { loadScheduleScopeReview } from "@/lib/rfqs/schedule-scope-gaps";
+import { loadTargetMargin } from "@/lib/rfqs/pricing-apply";
 import { UNRESOLVED_SPECIFICATION_REVIEW_BLOCK } from "@/lib/pricing/scope-finalisation";
 import { memberCanEditPricing } from "@/lib/team/permissions";
 import {
@@ -54,7 +55,7 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
       notFound();
     }
 
-    const [data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview] =
+    const [data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin] =
       await Promise.all([
         getPricingWorkspaceDataWithContext(auth, projectId, pricingId),
         getProjectWithContext(auth, projectId),
@@ -65,12 +66,13 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
         loadPendingRateReconciliations(pricingId),
         loadSupplierPriceReview(projectId, pricingId),
         loadScheduleScopeReview(auth.supabase, auth.orgId, pricingId),
+        loadTargetMargin(auth.supabase, auth.orgId, projectId).catch(() => null),
       ]);
 
-    return { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview };
+    return { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin };
   });
 
-  const { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview } =
+  const { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin } =
     pageData;
 
   const documentMissingPriceLineCount = data.items.filter(
@@ -153,6 +155,7 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
         estimateUpdateRequired={tabContext.quantityConflictDetail}
         gstRegistered={access.gstRegistered}
         defaultGstRate={access.defaultGstRate}
+        targetMarginPercent={targetMargin?.percent ?? null}
         scopeStillOpen={scopeStillOpen}
         scopeReviewBlock={
           tabContext.missingRateReviewBlock ??
