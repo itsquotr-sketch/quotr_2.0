@@ -58,7 +58,8 @@ function main() {
   const shell = read("components/assistant/AssistantShell.tsx");
   const decision = read("components/pricing/PricingDecisionCard.tsx");
   const workspace = read("components/pricing/PricingWorkspace.tsx");
-  const summary = read("components/pricing/PricingSummaryPanel.tsx");
+  // UI v5: figure rules live in lib/jobs/ledger.ts (shared with the job ledger).
+  const summary = read("components/pricing/PricingSummaryPanel.tsx") + read("lib/jobs/ledger.ts");
   const waSection = read("components/pricing/PricingWorkAreaSection.tsx");
   const pricingActions = read("lib/pricing/actions.ts");
   const quoteWorkspace = read("components/quotes/QuoteWorkspace.tsx");

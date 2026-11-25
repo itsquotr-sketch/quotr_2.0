@@ -1,7 +1,7 @@
 import "server-only";
 
 import { pricingDocumentViewModel } from "@/lib/pricing/financial-view-model";
-import type { PricingDocument } from "@/lib/pricing/types";
+import { mapPricingDocument } from "@/lib/pricing/mappers";
 import { loadTargetMargin } from "@/lib/rfqs/pricing-apply";
 import type { AuthOrgContext } from "@/lib/security/auth-org-context";
 
@@ -39,7 +39,7 @@ export async function loadQuoteLedgerMargin(
     .maybeSingle();
   if (!data) return { state: "unknown" };
 
-  const document = data as PricingDocument;
+  const document = mapPricingDocument(data);
   if (Math.abs(Number(document.subtotal_sell) - Number(quote.subtotal)) >= 0.005) {
     return { state: "changed" };
   }

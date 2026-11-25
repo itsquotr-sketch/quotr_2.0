@@ -29,7 +29,8 @@ function read(path: string): string {
 
 const page = read("app/(protected)/app/projects/[projectId]/pricing/[pricingId]/page.tsx");
 const workspace = read("components/pricing/PricingWorkspace.tsx");
-const summary = read("components/pricing/PricingSummaryPanel.tsx");
+// UI v5: the summary's figure rules live in lib/jobs/ledger.ts (shared with the job ledger on every page).
+const summary = read("components/pricing/PricingSummaryPanel.tsx") + read("lib/jobs/ledger.ts");
 const readiness = read("components/pricing/PricingReadiness.tsx");
 const section = read("components/pricing/PricingWorkAreaSection.tsx");
 const header = read("components/pricing/PricingHeader.tsx");

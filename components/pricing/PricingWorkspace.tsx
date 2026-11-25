@@ -914,6 +914,7 @@ export function PricingWorkspace({
             .getElementById("recalibration-banner")
             ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
+        targetMarginPercent={targetMarginPercent}
       />
     </div>
     </SupplierPriceProvider>

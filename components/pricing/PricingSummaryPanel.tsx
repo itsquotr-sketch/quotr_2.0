@@ -1,9 +1,5 @@
 "use client";
 
-import {
-  pricingDocumentViewModel,
-  pricingItemViewModel,
-} from "@/lib/pricing/financial-view-model";
 import type { PricingDocument, PricingItem } from "@/lib/pricing/types";
 import type { QuoteSummary } from "@/lib/quotes/types";
 import { CreateQuoteButton } from "@/components/quotes/CreateQuoteButton";
@@ -16,15 +12,8 @@ import {
   ceilingProvisionalLineFromPricingItem,
 } from "@/lib/estimate/ceilings-provisional-package";
 import { PricingTaxBasisNotice } from "@/components/pricing/PricingTaxBasisNotice";
-import { pricingTaxBasisDecision } from "@/lib/pricing/gst-source";
-import { formatPricingMoney } from "@/lib/pricing/format";
-import { sellsMatchRecommended } from "@/lib/pricing/final-sell";
+import { presentPricingLedgerFigures } from "@/lib/jobs/ledger";
 import {
-  clientPriceBasis,
-  clientPriceCopy,
-} from "@/lib/pricing/incomplete-price-label";
-import {
-  presentClientSellForUnresolvedDocument,
   unresolvedManualPricingQuoteBlock,
   unknownMaterialCostQuoteBlock,
 } from "@/lib/work-areas/manual-pricing-route";
@@ -71,57 +60,40 @@ export function PricingSummaryPanel({
   targetMarginPercent = null,
 }: PricingSummaryPanelProps) {
   const isReviewed = document.status === "reviewed";
-  const view = pricingDocumentViewModel(document, items, gstRegistered);
-  const pricingRequiredCount = items.filter(
-    (item) => pricingItemViewModel(item).pricingRequired
-  ).length;
-  const clientSellValue = presentClientSellForUnresolvedDocument({
+  // Same figures and rules as the job ledger on every other page (lib/jobs/ledger.ts).
+  const {
+    view,
+    taxBasis,
     pricingRequiredCount,
-    subtotalSell: document.subtotal_sell,
-    costKnown: view.costKnown,
-    formattedSell: view.subtotalSellFormatted,
-  });
-  const sellIncomplete = clientSellValue === "Pricing required";
-  const taxBasis = pricingTaxBasisDecision({
+    clientSellValue,
+    sellIncomplete,
+    showOverrideGst,
+    inclGstValue,
+    gstAmountValue,
+    costValue,
+    priceCopy,
+    clientSellLabel,
+    gstShown,
+    gstLabelText,
+    leadInclGst,
+    headline,
+    marginKnown,
+    marginValue,
+  } = presentPricingLedgerFigures({
+    document,
+    items,
     gstRegistered,
     defaultGstRate,
-    documentGstRate: document.gst_rate,
-    taxBasis: document.gst_tax_basis,
-    status: document.status,
+    recommendedSell,
+    scopeUnresolved: scopeUnresolved || Boolean(scopeQuoteBlock),
+    pricesUnresolved,
   });
   const taxBasisBlock = taxBasis.quoteBlock;
-  const showOverrideGst = taxBasis.override && document.gst_rate > 0;
-  const inclGstValue = sellIncomplete
-    ? "Pricing required"
-    : showOverrideGst
-      ? formatPricingMoney(document.total_incl_gst)
-      : view.totalInclGstFormatted;
-  const gstAmountValue = showOverrideGst
-    ? formatPricingMoney(document.gst_amount)
-    : view.gstAmountFormatted;
-  const costValue = sellIncomplete && document.subtotal_cost <= 0
-    ? "Pricing required"
-    : view.directCostLabel;
   const provisionalBlock = ceilingProvisionalDecision({
     lines: items.map((item) => ceilingProvisionalLineFromPricingItem(item)),
     confirmation: document.provisional_ceiling_confirmation ?? null,
     documentOrgId: document.org_id,
   }).block;
-  const priceCopy = clientPriceCopy(
-    clientPriceBasis({
-      scopeUnresolved: scopeUnresolved || Boolean(scopeQuoteBlock),
-      pricesUnresolved: pricesUnresolved || pricingRequiredCount > 0,
-      enteredOverride:
-        recommendedSell != null &&
-        !sellsMatchRecommended(document.subtotal_sell, recommendedSell),
-    })
-  );
-  const clientSellLabel =
-    priceCopy.totalLabel === "Your final price"
-      ? view.showGst || showOverrideGst
-        ? "Client sell ex GST"
-        : "Client sell"
-      : priceCopy.totalLabel;
   const quoteBlockedReason = estimateUpdateRequired?.trim()
     || scopeQuoteBlock
     || provisionalBlock
@@ -130,15 +102,6 @@ export function PricingSummaryPanel({
       ? CEILINGS_QUOTE_PR_BLOCK_MESSAGE
       : unresolvedManualPricingQuoteBlock(items) ??
         unknownMaterialCostQuoteBlock(items));
-  const gstShown = view.showGst || showOverrideGst;
-  const gstLabelText = showOverrideGst ? `GST (${document.gst_rate}%)` : view.gstLabel;
-  // Lead with the client's incl-GST total once the price is final and GST applies; otherwise
-  // lead with the existing client-sell line exactly as before.
-  const leadInclGst = gstShown && !sellIncomplete && priceCopy.totalLabel === "Your final price";
-  const headline = leadInclGst
-    ? { label: "Client sell incl GST", value: inclGstValue }
-    : { label: clientSellLabel, value: clientSellValue };
-
   const notices = (
     <>
       {showOverrideGst ? null : view.gstRegistration === "unset" ? (
@@ -165,13 +128,6 @@ export function PricingSummaryPanel({
     </>
   );
 
-  // Margin as % and $ from the stored document (view model), never recalculated.
-  const marginKnown = view.costKnown && !sellIncomplete;
-  const marginValue = sellIncomplete
-    ? "—"
-    : marginKnown
-      ? `${view.marginLabel} · ${view.profitLabel}`
-      : view.marginLabel;
   const marginRow = <LedgerRow label="Expected gross margin" value={marginValue} strong />;
   const marginBar = marginKnown ? (
     <LedgerMarginBar marginPercent={document.margin_percent} targetPercent={targetMarginPercent} />

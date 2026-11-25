@@ -239,7 +239,7 @@ function knownAmount(value: number | null | undefined): number | null {
 }
 
 /** Profit from the same stored sell and cost the overview already shows. Ex GST. */
-function profitFromStoredCents(
+export function profitFromStoredCents(
   cost: number,
   sell: number
 ): { amount: string; percent: string | null } {

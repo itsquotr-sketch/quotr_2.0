@@ -31,7 +31,9 @@ import {
   mobileNavBottomClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
-import { MoneyBarTotal, scrollToVisibleLedger } from "@/components/jobs/MoneyBar";
+import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
+import { JobLedgerCard } from "@/components/jobs/JobLedgerCard";
+import { pricingLedgerView } from "@/lib/jobs/ledger";
 
 type PricingMobileActionBarProps = {
   document: PricingDocument;
@@ -55,6 +57,7 @@ type PricingMobileActionBarProps = {
   recommendedSell?: number | null;
   scopeUnresolved?: boolean;
   pricesUnresolved?: boolean;
+  targetMarginPercent?: number | null;
 };
 
 export function PricingMobileActionBar({
@@ -79,6 +82,7 @@ export function PricingMobileActionBar({
   recommendedSell = null,
   scopeUnresolved = false,
   pricesUnresolved = false,
+  targetMarginPercent = null,
 }: PricingMobileActionBarProps) {
   const isReviewed = document.status === "reviewed";
   const isConverted = document.status === "converted_to_quote";
@@ -134,9 +138,10 @@ export function PricingMobileActionBar({
       )}
       data-pricing-mobile-action-bar="true"
     >
-      <div className={cn("mx-auto flex max-w-lg flex-col gap-3 px-4", mobileActionInnerClass)}>
+      <div className={cn("mx-auto flex max-w-lg items-center gap-3 px-4", mobileActionInnerClass)}>
         <MoneyBarTotal
           data-pricing-mobile-total="true"
+          className="min-w-0 flex-1"
           label={
             priceCopy.totalLabel === "Your final price" && (view.showGst || showOverrideGst)
               ? "Total incl. GST"
@@ -150,11 +155,26 @@ export function PricingMobileActionBar({
               : view.subtotalSellFormatted
           }
           sub={view.costKnown && document.subtotal_sell > 0 ? `${view.marginLabel} margin` : null}
-          onBreakdown={() => scrollToVisibleLedger("[data-pricing-commercial-summary]")}
+          sheetTitle="Job ledger"
+          sheet={
+            <JobLedgerCard
+              showLink={false}
+              view={pricingLedgerView({
+                document,
+                items,
+                gstRegistered,
+                defaultGstRate,
+                recommendedSell,
+                scopeUnresolved,
+                pricesUnresolved,
+                targetMarginPercent,
+              })}
+            />
+          }
         />
         {canEdit || quoteSummary ? (
         <div
-          className="flex w-full flex-col gap-2"
+          className="flex max-w-[58%] shrink-0 flex-col items-stretch gap-2 [&_a]:w-auto [&_button]:w-auto"
           data-pricing-mobile-actions="true"
         >
           {!canEdit ? (

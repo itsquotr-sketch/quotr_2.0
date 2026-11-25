@@ -7,6 +7,7 @@ import {
   Copy,
   GitCompareArrows,
   HardHat,
+  Menu,
   MoreHorizontal,
   Pencil,
   RotateCcw,
@@ -15,7 +16,8 @@ import {
 } from "lucide-react";
 import { BusinessStatusControl } from "@/components/projects/BusinessStatusControl";
 import { EditProjectDialog } from "@/components/projects/EditProjectDialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -123,12 +125,16 @@ export function ProjectActionsMenu({
             </DropdownMenuTrigger>
           ) : (
             <DropdownMenuTrigger
-              className="inline-flex h-11 min-h-11 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 md:h-9 md:min-h-9"
+              className={cn(
+                buttonVariants({ variant: "quiet" }),
+                "h-10 min-h-10 gap-1.5 px-3 pointer-coarse:h-11 md:w-10 md:px-0"
+              )}
               aria-label="Job actions"
+              data-job-menu-trigger
               disabled={isPending}
             >
-              <MoreHorizontal className="size-4" />
-              Job
+              <Menu className="size-[18px]" aria-hidden />
+              <span className="md:hidden">Job</span>
             </DropdownMenuTrigger>
           )}
           <DropdownMenuContent align="end" className="w-56">

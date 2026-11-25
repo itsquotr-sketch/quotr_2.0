@@ -4198,6 +4198,7 @@ export function AssistantShell({
                     pricingDocumentId={pricingSummary?.id ?? null}
                     isRegenerating={updatingEstimate}
                     productivityProgress={productivityProgress}
+                    targetMarginPercent={estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null}
                     onCompleteDetails={
                       canRunEstimates && estimateOverview.primary === "complete_details"
                         ? openDeckDetails

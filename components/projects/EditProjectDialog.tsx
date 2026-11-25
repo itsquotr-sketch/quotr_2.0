@@ -185,10 +185,10 @@ export function EditProjectDialog({
       {hideTrigger ? null : (
       <Button
         type="button"
-        variant="outline"
+        variant={compactTrigger ? "quiet" : "outline"}
         size={compactTrigger ? "default" : "touch"}
         className={cn(
-          compactTrigger ? "hidden h-8 min-h-8 px-2.5 md:inline-flex" : "min-h-11 px-2.5 md:px-3",
+          compactTrigger ? "hidden h-10 min-h-10 px-3.5 md:inline-flex" : "min-h-11 px-2.5 md:px-3",
           triggerClassName
         )}
         onClick={() => handleOpenChange(true)}

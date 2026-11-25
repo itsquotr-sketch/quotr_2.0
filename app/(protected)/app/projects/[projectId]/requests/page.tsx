@@ -14,6 +14,9 @@ import { loadJobRateBook } from "@/lib/subcontractors/rate-actions";
 import { loadJobPricingForRates } from "@/lib/subcontractors/rate-use-actions";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { getOnboardingAccess } from "@/lib/setup/actions";
+import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
+import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
+import { loadJobLedger } from "@/lib/jobs/load-job-ledger";
 import { SectionPendingContent } from "@/components/projects/section-pending";
 import { memberCanEditPricing, memberCanEditProjects } from "@/lib/team/permissions";
 import { notFound } from "next/navigation";
@@ -33,16 +36,23 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
     getOnboardingAccess(),
   ]);
   if (!project) notFound();
-  const [rows, rateBook, ratePricing] = await Promise.all([
+  const [rows, rateBook, ratePricing, ledger] = await Promise.all([
     loadProjectRfqs(auth.supabase, projectId),
     loadJobRateBook(projectId),
     loadJobPricingForRates(projectId),
+    loadJobLedger(auth, projectId, {
+    quoteSummary: quoteSummary,
+    pricingSummary: tabContext.pricingSummary,
+    hasEstimate: tabContext.hasEstimate,
+    missingPriceLineCount: tabContext.missingPriceLineCount,
+    quantityConflictDetail: tabContext.quantityConflictDetail,
+  }).catch(() => null),
   ]);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">
       <header className="shrink-0 border-b bg-background">
         <WorkspaceHeaderBar actions={<UserMenu className="hidden md:inline-flex" />}>
-          <ProjectWorkspaceHeader project={project} subtitle="Requests" />
+          <ProjectWorkspaceHeader project={project} subtitle="Subbie prices" />
         </WorkspaceHeaderBar>
       </header>
       <ProjectWorkspaceNav
@@ -58,6 +68,7 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
       />
       <WorkspaceContainer className="bg-muted/30" innerClassName="bg-muted/30 py-6">
         <SectionPendingContent>
+        <WithJobLedger view={ledger}>
         <div className="grid gap-6">
           <RfqList projectId={projectId} rows={rows} canEdit={memberCanEditProjects(access.role)} />
           <details className="rounded-xl border border-border bg-card p-4" data-job-rate-disclosure>
@@ -75,6 +86,8 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
             </div>
           </details>
         </div>
+        </WithJobLedger>
+        <JobMoneyBar view={ledger} />
         </SectionPendingContent>
       </WorkspaceContainer>
     </div>

@@ -63,6 +63,7 @@ export function OpenFinalPricingLink({
       type="button"
       variant={variant}
       className={cn("w-full", className)}
+      nativeButton={false}
       render={
         <Link href={`/app/projects/${projectId}/pricing/${pricingDocumentId}`} />
       }

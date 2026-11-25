@@ -13,6 +13,9 @@ import type {
   EstimateOverviewModel,
 } from "@/lib/assistant/presentation/estimate-overview";
 import { mobileActionDockClass } from "@/components/layout/mobile-nav-metrics";
+import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
+import { JobLedgerCard } from "@/components/jobs/JobLedgerCard";
+import { estimateOverviewLedgerView } from "@/lib/jobs/ledger";
 import { cn } from "@/lib/utils";
 
 const actionButtonClassName = "h-11 min-h-11 w-full sm:w-auto";
@@ -38,6 +41,8 @@ type EstimateOverviewProps = {
   marginSaveIndicator?: ReactNode;
   /** Hides completed money and replaces the primary action while one apply is running. */
   productivityProgress?: "saving" | "updating" | null;
+  /** Job target margin % (job target, else company default) for the ledger bar. */
+  targetMarginPercent?: number | null;
 };
 
 function Stat({
@@ -157,6 +162,7 @@ export function EstimateOverview({
   marginControl,
   marginSaveIndicator,
   productivityProgress = null,
+  targetMarginPercent = null,
 }: EstimateOverviewProps) {
   const sell = model.sell;
   const direct = model.composition.find((row) => row.id === "direct");
@@ -169,6 +175,8 @@ export function EstimateOverview({
     model.required.length === 0 && !model.pricingCreationBlocked;
   const showRequiredList = model.required.length > 0;
   const showCommercial = sell.presentation !== "hidden" && productivityProgress == null;
+  // Same figures as the summary above, shown as the job ledger (sheet on phone).
+  const ledgerView = showCommercial ? estimateOverviewLedgerView(model, targetMarginPercent) : null;
   const showActionCentre =
     readyForPricing ||
     showRequiredList ||
@@ -414,6 +422,10 @@ export function EstimateOverview({
       <div
         className={cn(
           "order-3 flex flex-col gap-2",
+          // UI v5: on phone the total sits left and the next step right, as on every job page.
+          ledgerView &&
+            showPrimaryAction &&
+            "max-md:flex-row max-md:items-center max-md:gap-3 max-md:[&>:not([data-estimate-mobile-total])]:w-auto max-md:[&>:not([data-estimate-mobile-total])]:max-w-[58%] max-md:[&>:not([data-estimate-mobile-total])]:shrink-0",
           (showPrimaryAction || productivityProgress) &&
             "max-md:fixed max-md:inset-x-0 max-md:z-30 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
           (showPrimaryAction || productivityProgress) && mobileActionDockClass
@@ -422,6 +434,18 @@ export function EstimateOverview({
           productivityProgress ? "progress" : showPrimaryAction ? "pinned" : "flow"
         }
       >
+        {/* UI v5: the price sits in the bottom bar on phone, as on Pricing and Quote. Same figures as the summary above. */}
+        {showPrimaryAction && ledgerView ? (
+          <MoneyBarTotal
+            className="min-w-0 flex-1 md:hidden"
+            data-estimate-mobile-total="true"
+            label={ledgerView.phone.label}
+            value={ledgerView.phone.value}
+            sub={ledgerView.phone.sub}
+            sheetTitle="Job ledger"
+            sheet={<JobLedgerCard view={ledgerView} showLink={false} />}
+          />
+        ) : null}
         {productivityProgress ? (
           <p
             className="text-sm font-medium text-foreground"

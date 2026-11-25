@@ -10,6 +10,9 @@ import { projectSectionContext } from "@/lib/projects/project-information";
 import { getProjectWithContext } from "@/lib/projects/project-loaders";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { loadVariationWorkspace } from "@/lib/variations/workspace-actions";
+import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
+import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
+import { loadJobLedger } from "@/lib/jobs/load-job-ledger";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
@@ -31,6 +34,13 @@ export default async function VariationsPage({ params, searchParams }: PageProps
     loadVariationWorkspace(projectId),
   ]);
   if (!workspace.ok) notFound();
+  const ledger = await loadJobLedger(auth, projectId, {
+    quoteSummary: quoteSummary,
+    pricingSummary: tabContext.pricingSummary,
+    hasEstimate: tabContext.hasEstimate,
+    missingPriceLineCount: tabContext.missingPriceLineCount,
+    quantityConflictDetail: tabContext.quantityConflictDetail,
+  }).catch(() => null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">
@@ -56,6 +66,7 @@ export default async function VariationsPage({ params, searchParams }: PageProps
         }}
       />
       <WorkspaceContainer className="bg-muted/30" innerClassName="bg-muted/30 py-6">
+        <WithJobLedger view={ledger}>
         <VariationList
           projectId={projectId}
           acceptedQuoteHref={
@@ -69,6 +80,8 @@ export default async function VariationsPage({ params, searchParams }: PageProps
           summary={workspace.summary}
           notice={query.notice === "draft-deleted" ? "Draft Variation deleted." : null}
         />
+        </WithJobLedger>
+        <JobMoneyBar view={ledger} />
       </WorkspaceContainer>
     </div>
   );
