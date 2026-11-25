@@ -38,6 +38,8 @@ type PricingSummaryPanelProps = {
   scopeUnresolved?: boolean;
   pricesUnresolved?: boolean;
   targetMarginPercent?: number | null;
+  /** UI v5 Prepare quote (G7): the existing review step, run before creating the quote. */
+  onPrepareQuote?: () => Promise<boolean>;
 };
 
 export function PricingSummaryPanel({
@@ -58,6 +60,7 @@ export function PricingSummaryPanel({
   scopeUnresolved = false,
   pricesUnresolved = false,
   targetMarginPercent = null,
+  onPrepareQuote,
 }: PricingSummaryPanelProps) {
   const isReviewed = document.status === "reviewed";
   // Same figures and rules as the job ledger on every other page (lib/jobs/ledger.ts).
@@ -158,9 +161,9 @@ export function PricingSummaryPanel({
               : "blocked"
         }
       >
-        {isReviewed && !quoteSummary && !quoteBlockedReason ? (
+        {(isReviewed || onPrepareQuote) && !quoteSummary && !quoteBlockedReason ? (
           <p className="mb-2.5 text-sm font-medium tracking-tight">
-            Next: Create quote
+            {isReviewed ? "Next: Create quote" : "Next: Prepare quote"}
           </p>
         ) : null}
         <CreateQuoteButton
@@ -169,6 +172,7 @@ export function PricingSummaryPanel({
           isReviewed={isReviewed}
           quoteSummary={quoteSummary}
           quoteBlockedReason={quoteBlockedReason}
+          onPrepare={onPrepareQuote}
         />
         {quoteSummary ? (
           <p className="mt-2 text-xs text-muted-foreground">

@@ -318,11 +318,11 @@ export function PricingWorkspace({
     });
   };
 
-  const handleMarkReviewed = async () => {
-    if (reviewInFlight.current || saveInFlight.current) return;
+  const handleMarkReviewed = async (): Promise<boolean> => {
+    if (reviewInFlight.current || saveInFlight.current) return false;
     if (estimateUpdateRequired?.trim()) {
       setSaveError(estimateUpdateRequired.trim());
-      return;
+      return false;
     }
     const provisionalBlock = ceilingProvisionalDecision({
       lines: items.map((item) => ceilingProvisionalLineFromPricingItem(item)),
@@ -331,7 +331,7 @@ export function PricingWorkspace({
     }).block;
     if (provisionalBlock) {
       setSaveError(provisionalBlock);
-      return;
+      return false;
     }
     reviewInFlight.current = true;
     const dirty = hasUnsavedRef.current;
@@ -352,17 +352,22 @@ export function PricingWorkspace({
       });
       if (!result.ok) {
         setSaveError(result.error);
-        return;
+        return false;
       }
       setDocument((current) => ({
         ...current,
         status: "reviewed",
         reviewed_at: new Date().toISOString(),
       }));
+      return true;
     } finally {
       reviewInFlight.current = false;
       setReviewLabel(null);
     }
+  };
+
+  const markReviewedOnly = async () => {
+    await handleMarkReviewed();
   };
 
   const handleSaveItem = useCallback(
@@ -854,7 +859,7 @@ export function PricingWorkspace({
           ) : canEditPricing ? (
             <div className="hidden md:block">
               <PricingReviewChecklist
-                onMarkReviewed={handleMarkReviewed}
+                onMarkReviewed={markReviewedOnly}
                 disabled={isSaving}
                 pendingLabel={reviewLabel}
                 blockedReason={
@@ -885,6 +890,7 @@ export function PricingWorkspace({
           onTaxBasisUpdated={setDocument}
           recommendedSell={latestEstimateRecommendedSell}
           targetMarginPercent={targetMarginPercent}
+          onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}
           scopeUnresolved={scopeStillOpen}
           pricesUnresolved={unresolvedPriceCount > 0}
         />
@@ -908,7 +914,7 @@ export function PricingWorkspace({
         scopeUnresolved={scopeStillOpen}
         pricesUnresolved={unresolvedPriceCount > 0}
         onSaveDocument={canEditPricing ? handleSaveDocument : undefined}
-        onMarkReviewed={canEditPricing ? handleMarkReviewed : undefined}
+        onMarkReviewed={canEditPricing ? markReviewedOnly : undefined}
         reviewLabel={reviewLabel}
         onRecalibrate={() => {
           globalThis.document

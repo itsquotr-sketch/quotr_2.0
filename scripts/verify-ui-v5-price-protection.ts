@@ -58,5 +58,13 @@ check("Client pays / You make preview shown", card.includes("Client pays") && ca
 check("save path unchanged: the card still calls onApplyFinalSell", card.includes("onApplyFinalSell(target)"));
 check("protection helper writes nothing", !/\.(insert|update|upsert|delete)\(/.test(readFileSync("lib/pricing/final-sell-protection.ts", "utf8")));
 
+// G7 Prepare quote: the existing review step, then the existing create, with a disclaimer.
+const button = readFileSync("components/quotes/CreateQuoteButton.tsx", "utf8");
+const createAt = button.indexOf("createQuoteFromPricing({ projectId, pricingDocumentId })");
+check("Prepare quote runs the existing review before the existing create", button.indexOf("await onPrepare()") > 0 && button.indexOf("await onPrepare()") < createAt && button.includes("if (!reviewed)"));
+check("Prepare quote shows the disclaimer", button.includes("data-prepare-quote-disclaimer") && button.includes("responsible for the final price"));
+check("quote blocks still stop Prepare quote", button.includes("|| Boolean(quoteBlockedReason)}"));
+check("Prepare quote only for editors", readFileSync("components/pricing/PricingWorkspace.tsx", "utf8").includes("onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}"));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

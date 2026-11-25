@@ -92,7 +92,9 @@ check(
 check(
   "4 one review action and the existing quote action",
   workspace.includes("<PricingReviewChecklist") &&
-    workspace.includes("onMarkReviewed={handleMarkReviewed}") &&
+    workspace.includes("onMarkReviewed={markReviewedOnly}") &&
+    workspace.includes("await handleMarkReviewed();") &&
+    workspace.includes("onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}") &&
     summary.includes("Next: Create quote") &&
     summary.includes("<CreateQuoteButton") &&
     workspace.includes('className="hidden md:block"')

@@ -15,6 +15,12 @@ type CreateQuoteButtonProps = {
   quoteSummary: QuoteSummary | null;
   presentation?: "default" | "bar";
   quoteBlockedReason?: string | null;
+  /**
+   * UI v5 "Prepare quote" (G7): when pricing is not reviewed yet, run the existing
+   * review step first (it saves pending edits), then create the quote. Returns
+   * true when pricing is now reviewed.
+   */
+  onPrepare?: () => Promise<boolean>;
 };
 
 export function CreateQuoteButton({
@@ -24,7 +30,9 @@ export function CreateQuoteButton({
   quoteSummary,
   presentation = "default",
   quoteBlockedReason = null,
+  onPrepare,
 }: CreateQuoteButtonProps) {
+  const prepareMode = !isReviewed && Boolean(onPrepare);
   const [isPending, startTransition] = useTransition();
   const createLockRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +63,13 @@ export function CreateQuoteButton({
     setError(null);
     setDenial(null);
     startTransition(async () => {
+      if (prepareMode && onPrepare) {
+        const reviewed = await onPrepare();
+        if (!reviewed) {
+          createLockRef.current = false;
+          return;
+        }
+      }
       const result = await createQuoteFromPricing({ projectId, pricingDocumentId });
       if (result?.error) {
         createLockRef.current = false;
@@ -74,18 +89,19 @@ export function CreateQuoteButton({
       <Button
         type="button"
         size="touch"
-        variant={isReviewed && !quoteBlockedReason ? "default" : "outline"}
+        variant={(isReviewed || prepareMode) && !quoteBlockedReason ? "default" : "outline"}
         className={cn(
           "h-11 min-h-11 w-full",
           isReviewed && presentation !== "bar" && "font-semibold"
         )}
-        disabled={!isReviewed || isPending || Boolean(quoteBlockedReason)}
+        disabled={(!isReviewed && !prepareMode) || isPending || Boolean(quoteBlockedReason)}
         data-pricing-create-quote-ready={
-          isReviewed && !quoteBlockedReason ? "true" : "false"
+          (isReviewed || prepareMode) && !quoteBlockedReason ? "true" : "false"
         }
+        data-pricing-prepare-quote={prepareMode ? "true" : undefined}
         onClick={handleCreate}
       >
-        {isPending ? "Creating quote…" : "Create quote"}
+        {isPending ? (prepareMode ? "Preparing quote…" : "Creating quote…") : prepareMode ? "Prepare quote" : "Create quote"}
       </Button>
       {quoteBlockedReason ? (
         <p
@@ -95,7 +111,11 @@ export function CreateQuoteButton({
           {quoteBlockedReason}
         </p>
       ) : null}
-      {!isReviewed ? (
+      {prepareMode ? (
+        <p className="text-xs leading-relaxed text-muted-foreground" data-prepare-quote-disclaimer>
+          Preparing the quote marks this pricing as checked. Quotr’s figures are a guide; you’re responsible for the final price, quantities and what’s included.
+        </p>
+      ) : !isReviewed ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
           Mark pricing as reviewed before creating a quote.
         </p>
