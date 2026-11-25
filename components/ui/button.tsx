@@ -1,3 +1,4 @@
+import * as React from "react"
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -47,12 +48,20 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
+  nativeButton,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  // UI v5: a Button rendered as a link (render={<Link />}) is not a native button.
+  // Default nativeButton off for non-<button> elements unless set explicitly.
+  const rendersOtherElement =
+    React.isValidElement(render) && (render as React.ReactElement).type !== "button"
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      render={render}
+      nativeButton={nativeButton ?? (rendersOtherElement ? false : undefined)}
       {...props}
     />
   )

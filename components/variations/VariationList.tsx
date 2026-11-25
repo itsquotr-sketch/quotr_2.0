@@ -136,7 +136,7 @@ export function VariationList(props: {
       ) : null}
 
       {!props.eligible ? (
-        <p className="order-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm shadow-none" data-variation-unavailable="true">
+        <p className="order-2 rounded-2xl bg-card px-4 py-3 text-sm shadow-(--shadow-lift)" data-variation-unavailable="true">
           {props.reason}
         </p>
       ) : null}
@@ -145,13 +145,13 @@ export function VariationList(props: {
       {error && !createOpen && deleteTarget == null ? <p role="alert" className="order-2 rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm">{error}</p> : null}
 
       {props.eligible && props.rows.length === 0 ? (
-        <p className="order-3 rounded-xl border border-border/60 bg-card px-4 py-4 text-sm shadow-none lg:order-4">{VARIATION_EMPTY_LIST}</p>
+        <p className="order-3 rounded-2xl bg-card px-4 py-4 text-sm shadow-(--shadow-lift) lg:order-4">{VARIATION_EMPTY_LIST}</p>
       ) : null}
 
       {props.rows.length > 0 ? (
         <ul className="order-3 space-y-3 lg:order-4">
           {props.rows.map((row) => (
-            <li key={row.id} className="rounded-xl border border-border/60 bg-card p-4 text-sm shadow-none">
+            <li key={row.id} className="rounded-2xl bg-card shadow-(--shadow-lift) p-4 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Variation {row.variationNumber}</p>

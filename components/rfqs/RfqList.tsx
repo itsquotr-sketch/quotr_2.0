@@ -42,7 +42,7 @@ export function RfqList({
       <div className="rfq-nav-hide-new grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">Requests</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Subbie prices</h1>
           <p className="text-sm text-foreground/70">Ask subcontractors to price work. Sending a request does not change the Quote or choose a supplier.</p>
         </div>
         {canEdit ? (
@@ -63,12 +63,12 @@ export function RfqList({
         {questions} open question{questions === 1 ? "" : "s"} · {awaiting} awaiting · {received} received
       </p>
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-border bg-card p-4 text-sm">No requests yet.</p>
+        <p className="rounded-2xl bg-card shadow-(--shadow-lift) p-4 text-sm text-foreground/80">No requests yet.</p>
       ) : (
         <ul className="grid gap-2">
           {rows.map((row) => (
             <li key={row.id}>
-              <Link href={`/app/projects/${projectId}/requests/${row.id}`} className="grid min-h-11 gap-1 rounded-xl border border-border bg-card px-4 py-3">
+              <Link href={`/app/projects/${projectId}/requests/${row.id}`} className="grid min-h-11 gap-1 rounded-2xl bg-card shadow-(--shadow-lift) px-4 py-3 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium break-words">{row.scopeLabel || "Request"}</span>
                   <span className="text-sm">{row.status === "draft" ? "Draft" : "Sent"}</span>
