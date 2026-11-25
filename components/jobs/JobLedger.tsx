@@ -23,7 +23,7 @@ export function JobLedger({
   subtitle?: ReactNode;
   /** Mark the whole card as internal (never shown to the client). */
   internal?: boolean;
-  headline: { label: string; value: string; note?: ReactNode };
+  headline: { label: string; value: ReactNode; note?: ReactNode };
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -61,12 +61,18 @@ export function LedgerRow({
   internal = false,
   strong = false,
   separated = false,
+  extra,
+  valueProps,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   internal?: boolean;
   strong?: boolean;
   separated?: boolean;
+  /** Inline control after the value (e.g. the estimate margin Edit). */
+  extra?: ReactNode;
+  /** Data hooks on the value, kept from the screens this row replaces. */
+  valueProps?: Record<`data-${string}`, string | undefined>;
 }) {
   return (
     <div
@@ -79,8 +85,14 @@ export function LedgerRow({
         {label}
         {internal ? <LedgerTag>Internal</LedgerTag> : null}
       </span>
-      <span className={cn("text-right tabular-nums", strong ? "text-base font-semibold" : "text-sm font-medium")}>
-        {value}
+      <span className="flex items-baseline gap-2">
+        <span
+          className={cn("text-right tabular-nums", strong ? "text-base font-semibold" : "text-sm font-medium")}
+          {...valueProps}
+        >
+          {value}
+        </span>
+        {extra ? <span className="inline-flex">{extra}</span> : null}
       </span>
     </div>
   );

@@ -14,7 +14,7 @@ import type {
 } from "@/lib/assistant/presentation/estimate-overview";
 import { mobileActionDockClass } from "@/components/layout/mobile-nav-metrics";
 import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
-import { JobLedgerCard } from "@/components/jobs/JobLedgerCard";
+import { JobLedger, LedgerMarginBar, LedgerRow } from "@/components/jobs/JobLedger";
 import { estimateOverviewLedgerView } from "@/lib/jobs/ledger";
 import { cn } from "@/lib/utils";
 
@@ -44,25 +44,6 @@ type EstimateOverviewProps = {
   /** Job target margin % (job target, else company default) for the ledger bar. */
   targetMarginPercent?: number | null;
 };
-
-function Stat({
-  label,
-  children,
-  emphasize = false,
-}: {
-  label: string;
-  children: ReactNode;
-  emphasize?: boolean;
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="text-sm font-medium text-foreground/75">{label}</p>
-      <div className={cn("mt-1", emphasize && "text-2xl font-semibold tracking-tight sm:text-3xl")}>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function ActionItems({
   items,
@@ -177,6 +158,76 @@ export function EstimateOverview({
   const showCommercial = sell.presentation !== "hidden" && productivityProgress == null;
   // Same figures as the summary above, shown as the job ledger (sheet on phone).
   const ledgerView = showCommercial ? estimateOverviewLedgerView(model, targetMarginPercent) : null;
+  const sellHook = {
+    "data-estimate-overview-sell": sell.presentation,
+    "data-sell-current": sell.presentation === "current" ? "true" : "false",
+  } as const;
+  const ledgerCard = showCommercial ? (
+    <JobLedger
+      title="Estimate ledger"
+      subtitle={<span data-estimate-overview-boundary-ledger>{sell.boundaryCopy}</span>}
+      internal
+      data-estimate-overview-commercial=""
+      data-mobile-commercial-overview="true"
+      headline={{
+        label:
+          sell.presentation === "unresolved"
+            ? "Recommended client sell"
+            : sell.inclGst
+              ? `${sell.label} incl GST`
+              : sell.label,
+        value:
+          sell.presentation === "unresolved" ? (
+            <span data-estimate-overview-sell="unresolved">Pricing Required</span>
+          ) : (
+            <span
+              className={cn(sell.presentation === "previous" && "text-foreground/70 line-through")}
+              {...(sell.inclGst ? {} : sellHook)}
+            >
+              {sell.inclGst ?? sell.exGst}
+            </span>
+          ),
+        note:
+          sell.presentation === "partial" ? (
+            <span data-estimate-overview-partial>Priced work only. This is not the complete job price.</span>
+          ) : null,
+      }}
+    >
+      {sell.inclGst && sell.exGst ? <LedgerRow label="Ex GST" value={sell.exGst} valueProps={sellHook} /> : null}
+      {direct ? (
+        <LedgerRow label={direct.label} value={direct.value} internal valueProps={{ "data-composition-id": "direct" }} />
+      ) : null}
+      {profit ? (
+        <LedgerRow
+          label="Gross margin"
+          strong
+          value={
+            <>
+              {margin ? <span data-composition-id="margin">{margin.value}</span> : null}
+              {margin ? " · " : null}
+              <span data-composition-id="profit">{profit.value}</span>
+            </>
+          }
+          extra={marginControl}
+        />
+      ) : null}
+      {profit && sell.presentation === "partial" ? (
+        <p className="text-xs text-foreground/70" data-estimate-overview-profit-basis>
+          Priced work only
+        </p>
+      ) : null}
+      {sell.gst ? (
+        <LedgerRow label="GST" value={sell.gst} valueProps={{ "data-estimate-overview-gst": "" }} />
+      ) : null}
+      {ledgerView?.margin ? (
+        <LedgerMarginBar marginPercent={ledgerView.margin.percent} targetPercent={ledgerView.margin.target} />
+      ) : null}
+      {marginSaveIndicator}
+      <p className="sr-only" data-estimate-overview-pricing-attention-count>
+        {model.pricingAttentionCount}
+      </p>
+    </JobLedger>
+  ) : null;
   const showActionCentre =
     readyForPricing ||
     showRequiredList ||
@@ -227,95 +278,14 @@ export function EstimateOverview({
         ) : null}
       </header>
       {showCommercial ? (
-      <section className="rounded-xl border border-border/60 bg-card px-4 py-4 shadow-none" data-estimate-overview-commercial data-mobile-commercial-overview="true">
-        <Stat label={sell.presentation === "unresolved" ? "Recommended client sell" : sell.label} emphasize>
-          {sell.presentation === "unresolved" ? (
-            <p className="text-lg font-medium" data-estimate-overview-sell="unresolved">
-              Pricing Required
-            </p>
-          ) : null}
-          {sell.exGst ? (
-            <p
-              data-estimate-overview-sell={sell.presentation}
-              data-sell-current={sell.presentation === "current" ? "true" : "false"}
-            >
-              <span
-                className={cn(
-                  "tabular-nums",
-                  sell.presentation === "previous" && "text-foreground/70 line-through"
-                )}
-              >
-                {sell.exGst}
-              </span>
-              {sell.gst ? (
-                <span className="ml-2 text-sm font-medium text-foreground/75">
-                  ex GST
-                </span>
-              ) : null}
-            </p>
-          ) : null}
-          {sell.gst && sell.inclGst ? (
-            <p className="mt-1 text-sm text-foreground/75" data-estimate-overview-gst>
-              {sell.gst} GST · {sell.inclGst} incl GST
-            </p>
-          ) : null}
-          {sell.presentation === "partial" ? (
-            <p className="mt-1 text-sm leading-6 text-foreground/80" data-estimate-overview-partial>
-              Priced work only. This is not the complete job price.
-            </p>
-          ) : null}
-        </Stat>
-
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-2">
-          {direct ? (
-            <Stat label={direct.label}>
-              <p className="text-lg font-medium tabular-nums" data-composition-id="direct">
-                {direct.value}
-              </p>
-            </Stat>
-          ) : null}
-          {profit ? (
-            <Stat label="Profit">
-              <p className="text-lg font-medium tabular-nums" data-composition-id="profit">
-                <span>{profit.value}</span>
-                {margin ? (
-                  <span className="ml-2 text-sm font-medium text-foreground/75" data-composition-id="margin">
-                    {margin.value}
-                  </span>
-                ) : null}
-                {marginControl ? (
-                  <span className="ml-2 inline-flex">{marginControl}</span>
-                ) : null}
-              </p>
-              {sell.presentation === "partial" ? (
-                <p className="mt-1 text-xs text-foreground/70" data-estimate-overview-profit-basis>
-                  Priced work only
-                </p>
-              ) : null}
-            </Stat>
-          ) : null}
-        </div>
-        <p className="sr-only" data-estimate-overview-pricing-attention-count>
-          {model.pricingAttentionCount}
-        </p>
-
+      <section className="rounded-2xl bg-card px-5 py-4 shadow-(--shadow-lift)" data-estimate-overview-breakdown>
         {categoryRows.length > 0 ? (
-          <>
-            <div className="mt-4 hidden border-t border-border/70 pt-4 lg:block">
-              <h3 className="text-sm font-semibold text-foreground">Cost breakdown</h3>
-              <div className="mt-3">
-                <CompositionBreakdown rows={categoryRows} />
-              </div>
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Cost breakdown</h3>
+            <div className="mt-3">
+              <CompositionBreakdown rows={categoryRows} />
             </div>
-            <details className="mt-4 border-t border-border/70 pt-3 lg:hidden">
-              <summary className="flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                Cost breakdown
-              </summary>
-              <div className="mt-3">
-                <CompositionBreakdown rows={categoryRows} />
-              </div>
-            </details>
-          </>
+          </div>
         ) : null}
         {model.reconciliation.note ? (
           <p className="mt-3 text-sm text-foreground/75" data-estimate-overview-reconciliation={model.reconciliation.state}>
@@ -326,8 +296,7 @@ export function EstimateOverview({
             {model.reconciliation.state}
           </p>
         )}
-        {marginSaveIndicator}
-        <div className="mt-4 border-t border-border/70 pt-4">
+        <div className={cn(categoryRows.length > 0 && "mt-4 border-t border-border/70 pt-4")}>
           <h3 className="text-sm font-semibold text-foreground">Work areas</h3>
           <p className="mt-1 text-base font-medium text-foreground" data-estimate-overview-work-area-count>
             {model.workAreas.summaryLine}
@@ -351,6 +320,10 @@ export function EstimateOverview({
       </div>
 
       <div className="order-2 min-w-0 space-y-3 lg:sticky lg:top-0">
+      {ledgerCard ? (
+        // Phone: the docked bar opens this same card in a sheet, so it only shows inline without a bar.
+        <div className={showPrimaryAction ? "hidden md:block" : undefined}>{ledgerCard}</div>
+      ) : null}
       {showActionCentre ? (
       <section className="rounded-xl border border-border/60 bg-card px-4 py-4 shadow-none" data-estimate-overview-actions>
         <h2 className="text-base font-semibold leading-6 text-foreground">Review</h2>
@@ -443,7 +416,7 @@ export function EstimateOverview({
             value={ledgerView.phone.value}
             sub={ledgerView.phone.sub}
             sheetTitle="Job ledger"
-            sheet={<JobLedgerCard view={ledgerView} showLink={false} />}
+            sheet={ledgerCard}
           />
         ) : null}
         {productivityProgress ? (

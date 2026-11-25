@@ -94,7 +94,7 @@ for (const page of ["information/page.tsx", "requests/page.tsx", "variations/pag
 const overviewSrc = read("components/assistant/mode/EstimateOverview.tsx");
 const pricingBarSrc = read("components/pricing/PricingMobileActionBar.tsx");
 check("estimate phone total uses the estimate summary's own figures", overviewSrc.includes("estimateOverviewLedgerView(model, targetMarginPercent)") && ledgerSrc.includes("value: sell.inclGst ?? sell.exGst"));
-check("estimate and pricing phone totals open the ledger sheet (not a scroll)", overviewSrc.includes("sheet={<JobLedgerCard") && pricingBarSrc.includes("<JobLedgerCard") && !overviewSrc.includes("scrollToVisibleLedger") && !pricingBarSrc.includes("scrollToVisibleLedger"));
+check("estimate and pricing phone totals open the ledger sheet (not a scroll)", overviewSrc.includes("sheet={ledgerCard}") && overviewSrc.includes("extra={marginControl}") && pricingBarSrc.includes("<JobLedgerCard") && !overviewSrc.includes("scrollToVisibleLedger") && !pricingBarSrc.includes("scrollToVisibleLedger"));
 check("phone bars put the next step to the right of the total", overviewSrc.includes("max-md:flex-row max-md:items-center") && pricingBarSrc.includes("mx-auto flex max-w-lg items-center gap-3"));
 const clientFacing = ["components/quotes/QuoteTemplate.tsx", "components/quotes/QuotePublicActions.tsx"];
 check("ledger never imported by client-facing quote files", clientFacing.every((f) => !/JobLedger|jobs\/ledger|MoneyBar/.test(read(f))));
