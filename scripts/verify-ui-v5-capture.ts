@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { captureHeard, captureWordCount } from "../lib/assistant/presentation/capture-heard";
 import { withoutLocalValue } from "../lib/assistant/clarify/failed-save";
 import { siteConditionImpact } from "../lib/project-conditions/labour-impact";
+import { openSiteConditions } from "../lib/project-conditions/open-site-conditions";
 
 let failed = 0;
 let passed = 0;
@@ -84,5 +85,21 @@ check("C6 impact bar in every conditions view", (conditions.match(/<SiteConditio
 check("C7 impact reads the real G5 rules", read("lib/project-conditions/labour-impact.ts").includes("getLabourAdjustmentParts"));
 check("C8 one current question marker", clarify.includes("data-clarify-current") && (clarify.match(/current=\{currentCandidateId === candidate\.id\}/g) ?? []).length === 2);
 check("C9 save handlers unchanged", clarify.includes("onAnswerBoolean={wrapBoolean}") && clarify.includes("onAnswerValue={wrapValue}"));
+
+// --- Open site conditions warning (owner decision 2026-11-26)
+const k = (key: string, value: unknown) => ({ key, value });
+const both = openSiteConditions({ constraints: [], workAreaTypes: ["deck"] });
+check("W1 deck with nothing answered warns up to +20%", both?.upToPercent === 20 && both.keys.length === 2 && both.text.includes("Site access and carry distance"));
+const carryOnly = openSiteConditions({ constraints: [k("site_access", "Easy")], workAreaTypes: ["fence"] });
+check("W2 access answered leaves carry +10%", carryOnly?.upToPercent === 10 && carryOnly.keys.join() === "material_carry_distance");
+check("W3 Not sure still counts as open", openSiteConditions({ constraints: [k("site_access", "Easy"), k("material_carry_distance", "Not Sure")], workAreaTypes: ["deck"] })?.upToPercent === 10);
+check("W4 both answered: no warning", openSiteConditions({ constraints: [k("site_access", "Difficult"), k("material_carry_distance", "< 10m")], workAreaTypes: ["deck"] }) === null);
+check("W5 ceiling-only keeps the disclosed standard access", openSiteConditions({ constraints: [], workAreaTypes: ["ceilings"] }) === null);
+check("W6 rise never passes the 35% cap", openSiteConditions({ constraints: [k("site_slope", "Yes"), k("occupied_site", "Yes"), k("working_hours", "Yes"), k("site_access", "Very Poor")], workAreaTypes: ["deck"] })!.upToPercent <= 35 - siteConditionImpact([k("site_slope", "Yes"), k("site_access", "Very Poor")].map((r) => ({ ...r, label: r.key }))).totalPercent);
+check("W7 shown on ledger card, Estimate ledger and Price page",
+  read("components/jobs/JobLedgerCard.tsx").includes("data-ledger-site-note") &&
+  read("components/assistant/mode/EstimateOverview.tsx").includes("data-ledger-site-note") &&
+  read("app/(protected)/app/projects/[projectId]/pricing/[pricingId]/page.tsx").includes("data-pricing-site-note"));
+check("W8 loader is read-only", !/\.(insert|update|upsert|delete)\(/.test(read("lib/project-conditions/load-open-site-conditions.ts")));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

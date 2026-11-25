@@ -47,6 +47,9 @@ export function JobLedgerCard({
       }
     >
       {view.warning ? <LedgerWarning>{view.warning}</LedgerWarning> : null}
+      {view.siteNote ? (
+        <LedgerWarning data-ledger-site-note="true">{view.siteNote}</LedgerWarning>
+      ) : null}
       {view.rows.map((row) => (
         <LedgerRow key={row.label} {...row} />
       ))}

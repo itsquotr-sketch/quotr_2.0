@@ -11,6 +11,7 @@ import { mapQuote } from "@/lib/quotes/mappers";
 import { getLatestQuoteSummaryWithContext } from "@/lib/quotes/quote-loaders";
 import type { QuoteSummary } from "@/lib/quotes/types";
 import type { AuthOrgContext } from "@/lib/security/auth-org-context";
+import { loadOpenSiteConditions } from "@/lib/project-conditions/load-open-site-conditions";
 
 /**
  * The job ledger for pages that are not the money stage itself (Details,
@@ -130,19 +131,24 @@ export async function loadJobLedgerForPage(
   projectId: string
 ): Promise<LedgerView | null> {
   try {
-    const [tabContext, quoteSummary] = await Promise.all([
+    const [tabContext, quoteSummary, , , openConditions] = await Promise.all([
       getProjectWorkspaceTabContextWithContext(auth, projectId),
       getLatestQuoteSummaryWithContext(auth, projectId),
       loadLedgerGstSettings(auth).catch(() => null),
       loadJobTargetMargin(auth, projectId).catch(() => null),
+      loadOpenSiteConditions(auth, projectId),
     ]);
-    return await loadJobLedger(auth, projectId, {
+    const view = await loadJobLedger(auth, projectId, {
       quoteSummary,
       pricingSummary: tabContext.pricingSummary,
       hasEstimate: tabContext.hasEstimate,
       missingPriceLineCount: tabContext.missingPriceLineCount,
       quantityConflictDetail: tabContext.quantityConflictDetail,
     });
+    // A sent quote is already fixed; the note matters while the price can change.
+    return view && view.source !== "quote" && openConditions
+      ? { ...view, siteNote: openConditions.text }
+      : view;
   } catch {
     return null;
   }

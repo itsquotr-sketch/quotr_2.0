@@ -1,3 +1,4 @@
+import { loadOpenSiteConditions } from "@/lib/project-conditions/load-open-site-conditions";
 import { PricingWorkspace } from "@/components/pricing/PricingWorkspace";
 import { RateReconciliationNotice } from "@/components/pricing/RateReconciliationNotice";
 import {
@@ -55,7 +56,7 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
       notFound();
     }
 
-    const [data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin] =
+    const [data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin, openConditions] =
       await Promise.all([
         getPricingWorkspaceDataWithContext(auth, projectId, pricingId),
         getProjectWithContext(auth, projectId),
@@ -67,12 +68,13 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
         loadSupplierPriceReview(projectId, pricingId),
         loadScheduleScopeReview(auth.supabase, auth.orgId, pricingId),
         loadJobTargetMargin(auth, projectId).catch(() => null),
+        loadOpenSiteConditions(auth, projectId),
       ]);
 
-    return { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin };
+    return { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin, openConditions };
   });
 
-  const { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin } =
+  const { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin, openConditions } =
     pageData;
 
   const documentMissingPriceLineCount = data.items.filter(
@@ -145,6 +147,16 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
         pending={rateReconciliation}
         canEdit={memberCanEditPricing(access.role)}
       />
+      {openConditions ? (
+        <p
+          className="rounded-lg bg-warning-soft px-3 py-2 text-sm font-medium text-warning"
+          role="note"
+          data-pricing-site-note="true"
+        >
+          {openConditions.text}{" "}
+          {openConditions.keys.length === 2 ? "Answer them" : "Answer it"} in Details before you send the quote.
+        </p>
+      ) : null}
       <PricingWorkspace
         initialData={data}
         quoteSummary={quoteSummaryForDoc}

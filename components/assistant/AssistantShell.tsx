@@ -14,6 +14,7 @@ import { AssistantProgress } from "@/components/assistant/AssistantProgress";
 import { CollapsibleStageCard } from "@/components/assistant/CollapsibleStageCard";
 import { StepperNav } from "@/components/assistant/StepperNav";
 import { ProjectCaptureBlock } from "@/components/assistant/ProjectCaptureBlock";
+import { openSiteConditions } from "@/lib/project-conditions/open-site-conditions";
 import type { ProjectDocumentCentreModel } from "@/lib/projects/document-model";
 import { ConstraintBlock } from "@/components/assistant/ConstraintBlock";
 import { conditionDisplayLabel, ProjectConditionsBlock } from "@/components/assistant/ProjectConditionsBlock";
@@ -728,6 +729,17 @@ export function AssistantShell({
   const projectConditionsCardRef = useRef<HTMLDivElement | null>(null);
   const [liveConstraints, setLiveConstraints] = useState<ConstraintRow[]>(
     () => initialState.submittedConstraints
+  );
+  // UI v5: open access / carry could still raise labour (ledger note only).
+  const openSiteNote = useMemo(
+    () =>
+      openSiteConditions({
+        constraints: liveConstraints,
+        workAreaTypes: displayWorkAreas
+          .filter((wa) => wa.status !== "excluded")
+          .map((wa) => wa.type),
+      })?.text ?? null,
+    [displayWorkAreas, liveConstraints]
   );
   const [projectConditionsFocusKey, setProjectConditionsFocusKey] = useState<
     string | null
@@ -4199,6 +4211,7 @@ export function AssistantShell({
                     isRegenerating={updatingEstimate}
                     productivityProgress={productivityProgress}
                     targetMarginPercent={estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null}
+                    siteNote={openSiteNote}
                     onCompleteDetails={
                       canRunEstimates && estimateOverview.primary === "complete_details"
                         ? openDeckDetails

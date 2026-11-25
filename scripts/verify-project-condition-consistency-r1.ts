@@ -83,7 +83,17 @@ for (const key of KEYS) {
   );
   check(`${key} canonical def exists`, def != null);
   if (row) {
-    check(`${key} Clarify askClass matches canonical`, row.askClass === def.askClass);
+    if (key === "site_access" || key === "material_carry_distance") {
+      // Owner decision 2026-11-26 (UI v5): keep the release partial-estimate
+      // behaviour. Details asks these and keeps them open (never assumed Easy /
+      // short), but they do not block the estimate; the ledger warns instead.
+      check(
+        `${key} Clarify keeps it open without blocking (owner decision)`,
+        row.askClass === "ASSUME_IF_SKIPPED" && row.assumable === false && row.blocksEstimate === false
+      );
+    } else {
+      check(`${key} Clarify askClass matches canonical`, row.askClass === def.askClass);
+    }
     check(
       `${key} Clarify options match registry`,
       JSON.stringify(row.options ?? []) === JSON.stringify([...def.options])

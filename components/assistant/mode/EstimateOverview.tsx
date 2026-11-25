@@ -14,7 +14,7 @@ import type {
 } from "@/lib/assistant/presentation/estimate-overview";
 import { mobileActionDockClass } from "@/components/layout/mobile-nav-metrics";
 import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
-import { JobLedger, LedgerMarginBar, LedgerRow } from "@/components/jobs/JobLedger";
+import { JobLedger, LedgerMarginBar, LedgerRow, LedgerWarning } from "@/components/jobs/JobLedger";
 import { estimateOverviewLedgerView } from "@/lib/jobs/ledger";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +43,8 @@ type EstimateOverviewProps = {
   productivityProgress?: "saving" | "updating" | null;
   /** Job target margin % (job target, else company default) for the ledger bar. */
   targetMarginPercent?: number | null;
+  /** UI v5: open site conditions that could still raise labour. */
+  siteNote?: string | null;
 };
 
 function ActionItems({
@@ -144,6 +146,7 @@ export function EstimateOverview({
   marginSaveIndicator,
   productivityProgress = null,
   targetMarginPercent = null,
+  siteNote = null,
 }: EstimateOverviewProps) {
   const sell = model.sell;
   const direct = model.composition.find((row) => row.id === "direct");
@@ -222,6 +225,7 @@ export function EstimateOverview({
       {ledgerView?.margin ? (
         <LedgerMarginBar marginPercent={ledgerView.margin.percent} targetPercent={ledgerView.margin.target} />
       ) : null}
+      {siteNote ? <LedgerWarning data-ledger-site-note="true">{siteNote}</LedgerWarning> : null}
       {marginSaveIndicator}
       <p className="sr-only" data-estimate-overview-pricing-attention-count>
         {model.pricingAttentionCount}

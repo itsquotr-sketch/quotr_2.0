@@ -49,6 +49,8 @@ export type LedgerView = {
   /** Stored margin % and the job target %, for the bar. */
   margin: { percent: number; target: number | null } | null;
   warning: string | null;
+  /** Open site conditions (access / carry) that could still raise labour. */
+  siteNote?: string | null;
   /** Phone bar: total and a short margin line. */
   phone: { label: string; value: string; sub: string | null };
 };
