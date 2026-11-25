@@ -195,8 +195,9 @@ function main(): void {
   );
   check(
     "NOT SURE no fabricated value",
-    actionsSrc.includes('answer.kind === "not_sure"') &&
-      actionsSrc.includes("do not fabricate")
+    // UI v5 step 0: handling moved to builder-interview-actions; Not sure is stored as the literal user answer.
+    read(join("lib", "assistant", "builder-interview-actions.ts")).includes('answer.kind === "not_sure"') &&
+      read(join("lib", "assistant", "builder-interview-actions.ts")).includes('value: "Not sure"')
   );
   check(
     "ASSUMPTION deferred — not stored as user answer",
