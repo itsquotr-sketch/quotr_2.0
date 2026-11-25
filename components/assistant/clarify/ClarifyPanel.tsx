@@ -9,6 +9,7 @@ import type { RefineView } from "@/lib/assistant/refine/types";
 import { ClarifyReadinessCard } from "@/components/assistant/clarify/ClarifyReadiness";
 import { NestedItemsPanel } from "@/components/assistant/clarify/NestedItemsPanel";
 import { ClarifyAnswerControl } from "@/components/assistant/clarify/ClarifyAnswerControl";
+import { withoutLocalValue } from "@/lib/assistant/clarify/failed-save";
 import { GenerateEstimateStatus } from "@/components/assistant/clarify/GenerateEstimateStatus";
 import { DeckPostHolesSection } from "@/components/assistant/job-plan/DeckPostHolesSection";
 import { deckDetailGaps } from "@/lib/estimate/deck-detail-completeness";
@@ -290,6 +291,8 @@ export function ClarifyPanel({
 
   const rollbackFailedClarifyPersist = (candidate: ClarifyCandidate) => {
     setLocallyResolved((ids) => ids.filter((id) => id !== candidate.id));
+    // Contract E: a failed save must not look selected. Fall back to the saved answer.
+    setLocalValues((prev) => withoutLocalValue(prev, candidate.id));
   };
 
   const visibleCandidateCount = visibleGroups.reduce(

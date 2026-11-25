@@ -6,6 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { captureHeard, captureWordCount } from "../lib/assistant/presentation/capture-heard";
+import { withoutLocalValue } from "../lib/assistant/clarify/failed-save";
 
 let failed = 0;
 let passed = 0;
@@ -57,5 +58,16 @@ check("B4 continue action unchanged", plan.includes("onClick={onContinue}") && p
 check("B5 card status tag", card.includes('data-job-plan-card-status="confirm"') && card.includes('data-job-plan-card-status="ready"'));
 check("B6 need-to-confirm shown before included", card.indexOf("data-job-plan-check\n") < card.indexOf("data-job-plan-included") || card.indexOf("data-job-plan-check\r\n") < card.indexOf("data-job-plan-included"));
 check("B7 scope toggles and remove confirm unchanged", card.includes("onToggle(\"INCLUDED\")") && card.includes("data-job-plan-remove-confirm") && card.includes("data-job-plan-overflow"));
+
+// --- Contract E: a failed save must not look selected
+const before = { q1: "Yes", q2: ["Kwila"] as string[] | string };
+const afterFail = withoutLocalValue(before, "q1");
+check("E1 failed answer drops its local value", !("q1" in afterFail) && afterFail.q2 === before.q2);
+check("E2 untouched map is returned as-is", withoutLocalValue(before, "zz") === before);
+check("E3 input not mutated", "q1" in before);
+const panel = read("components/assistant/clarify/ClarifyPanel.tsx");
+const rollback = panel.slice(panel.indexOf("const rollbackFailedClarifyPersist"), panel.indexOf("const visibleCandidateCount"));
+check("E4 rollback clears the local value", rollback.includes("withoutLocalValue(prev, candidate.id)") && rollback.includes("setLocallyResolved"));
+check("E5 controls fall back to the saved answer", panel.includes("value={localValues[candidate.id] ?? candidate.currentValue ?? null}"));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
