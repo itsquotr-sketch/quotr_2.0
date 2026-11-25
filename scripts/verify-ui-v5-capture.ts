@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { captureHeard, captureWordCount } from "../lib/assistant/presentation/capture-heard";
 import { withoutLocalValue } from "../lib/assistant/clarify/failed-save";
+import { siteConditionImpact } from "../lib/project-conditions/labour-impact";
 
 let failed = 0;
 let passed = 0;
@@ -69,5 +70,19 @@ const panel = read("components/assistant/clarify/ClarifyPanel.tsx");
 const rollback = panel.slice(panel.indexOf("const rollbackFailedClarifyPersist"), panel.indexOf("const visibleCandidateCount"));
 check("E4 rollback clears the local value", rollback.includes("withoutLocalValue(prev, candidate.id)") && rollback.includes("setLocallyResolved"));
 check("E5 controls fall back to the saved answer", panel.includes("value={localValues[candidate.id] ?? candidate.currentValue ?? null}"));
+
+// --- Slice C: questions + site conditions (G5)
+const c = (key: string, value: unknown) => ({ key, label: key, value });
+check("C1 no conditions adds nothing", siteConditionImpact([]).totalPercent === 0);
+check("C2 moderate access +5%", siteConditionImpact([c("site_access", "Moderate")]).totalPercent === 5);
+check("C3 difficult access + slope = +15%", siteConditionImpact([c("site_access", "Difficult"), c("site_slope", "Yes")]).totalPercent === 15);
+check("C4 carry over 30 m +10%", siteConditionImpact([c("material_carry_distance", "> 30m")]).parts.some((p) => p.key === "material_carry_distance" && p.percent === 10));
+check("C5 carry Not sure adds 0", siteConditionImpact([c("material_carry_distance", "Not Sure")]).totalPercent === 0);
+const conditions = read("components/assistant/ProjectConditionsBlock.tsx");
+const clarify = read("components/assistant/clarify/ClarifyPanel.tsx");
+check("C6 impact bar in every conditions view", (conditions.match(/<SiteConditionsImpact constraints=\{knownConstraints\} \/>/g) ?? []).length === 3);
+check("C7 impact reads the real G5 rules", read("lib/project-conditions/labour-impact.ts").includes("getLabourAdjustmentParts"));
+check("C8 one current question marker", clarify.includes("data-clarify-current") && (clarify.match(/current=\{currentCandidateId === candidate\.id\}/g) ?? []).length === 2);
+check("C9 save handlers unchanged", clarify.includes("onAnswerBoolean={wrapBoolean}") && clarify.includes("onAnswerValue={wrapValue}"));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

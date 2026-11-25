@@ -26,6 +26,61 @@ import {
   groupConditionCandidates,
   visibleConditionCandidates,
 } from "@/lib/project-conditions/presentation";
+import {
+  SITE_CONDITION_LABOUR_CAP_PERCENT,
+  siteConditionImpact,
+} from "@/lib/project-conditions/labour-impact";
+
+/** UI v5 (G5): how the saved site conditions load labour, from the real rules. */
+export function SiteConditionsImpact({
+  constraints,
+}: {
+  constraints: readonly ConstraintRow[];
+}) {
+  const impact = siteConditionImpact(constraints);
+  if (constraints.length === 0) return null;
+  return (
+    <div className="space-y-2 rounded-lg bg-muted/40 px-3 py-2.5" data-site-conditions-impact>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="text-sm font-semibold text-foreground">
+          {impact.totalPercent === 0
+            ? "Site conditions add nothing to labour"
+            : `Site conditions add up to +${impact.totalPercent}% to labour`}
+        </p>
+        {impact.capped ? (
+          <p className="text-xs text-muted-foreground">
+            Capped at +{SITE_CONDITION_LABOUR_CAP_PERCENT}%
+          </p>
+        ) : null}
+      </div>
+      <div
+        className="flex h-2.5 overflow-hidden rounded-full bg-background"
+        role="img"
+        aria-label={
+          impact.parts.length === 0
+            ? "No labour loading from site conditions"
+            : impact.parts.map((part) => `${part.label} +${part.percent}%`).join(", ")
+        }
+      >
+        {impact.parts.map((part) => (
+          <span
+            key={part.key}
+            className="h-full border-r-2 border-background bg-brand-orange last:border-r-0"
+            style={{ width: `${(part.percent / SITE_CONDITION_LABOUR_CAP_PERCENT) * 100}%` }}
+          />
+        ))}
+      </div>
+      {impact.parts.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {impact.parts.map((part) => `${part.label} +${part.percent}%`).join(" · ")}
+          {impact.parts.some((part) => part.key === "material_carry_distance")
+            ? ". Carry distance only applies where materials are carried."
+            : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 export function conditionDisplayLabel(row: { key: string; label: string }): string {
   if (row.key === "working_hours") return "Working-hour restrictions";
@@ -398,6 +453,7 @@ export function ProjectConditionsBlock({
   if (summaryOnly) {
     return (
       <div className="space-y-3" data-project-conditions-summary="true">
+        <SiteConditionsImpact constraints={knownConstraints} />
         {knownSection}
         {editSection}
       </div>
@@ -407,6 +463,7 @@ export function ProjectConditionsBlock({
   if (complete && candidates.length === 0) {
     return (
       <div className="space-y-4" data-project-conditions-complete="true">
+        <SiteConditionsImpact constraints={knownConstraints} />
         {knownSection}
         <p className="text-sm text-muted-foreground">
           Project Conditions complete — no further project/site questions in the
@@ -419,6 +476,7 @@ export function ProjectConditionsBlock({
 
   return (
     <div className="space-y-5" data-project-conditions-card="true">
+      <SiteConditionsImpact constraints={knownConstraints} />
       {knownSection}
 
       <div className="space-y-1">

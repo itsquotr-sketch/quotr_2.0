@@ -122,6 +122,7 @@ function ClarifyQuestion({
   continuePending,
   disabled,
   focused,
+  current,
   onAnswerBoolean,
   onAnswerValue,
   onContinueMulti,
@@ -133,6 +134,8 @@ function ClarifyQuestion({
   continuePending?: boolean;
   disabled?: boolean;
   focused?: boolean;
+  /** UI v5: the next question to answer gets a hi-vis marker. */
+  current?: boolean;
   onAnswerBoolean?: ClarifyPanelProps["onAnswerBoolean"];
   onAnswerValue?: ClarifyPanelProps["onAnswerValue"];
   onContinueMulti?: () => void;
@@ -150,10 +153,13 @@ function ClarifyQuestion({
   return (
     <div
       className={cn(
-        "space-y-2 py-3 first:pt-0",
+        "relative space-y-2 py-3 first:pt-0",
+        current &&
+          "before:absolute before:-left-3 before:top-3 before:bottom-3 before:w-[3px] before:rounded-full before:bg-brand-orange first:before:top-0 sm:before:-left-4",
         focused && "rounded-lg ring-2 ring-primary/40 ring-offset-2 ring-offset-background"
       )}
       data-clarify-question
+      data-clarify-current={current ? "true" : undefined}
       data-clarify-id={candidate.id}
       tabIndex={focused ? -1 : undefined}
       data-clarify-return-focus={focused ? "true" : undefined}
@@ -163,7 +169,7 @@ function ClarifyQuestion({
       data-clarify-control-type={control}
     >
       <p
-        className="break-words text-sm font-medium leading-snug md:text-[0.95rem]"
+        className="break-words text-[0.95rem] font-semibold leading-snug text-foreground md:text-base"
         aria-label={candidate.label}
       >
         {candidate.question}
@@ -684,6 +690,10 @@ export function ClarifyPanel({
         : `${countedRemaining} important details remaining`;
 
   const workAreaGroups = visibleGroups.filter((group) => group.workAreaId);
+  const currentCandidateId =
+    [...workAreaGroups, ...visibleGroups.filter((group) => group.workAreaId == null)]
+      .flatMap((group) => group.sections)
+      .flatMap((section) => section.candidates)[0]?.id ?? null;
   const nestedPanels = view.nestedItemPanels ?? [];
   const projectGroup = visibleGroups.find((group) => group.workAreaId == null);
   const openPostHoles = deckAreas.filter(
@@ -707,7 +717,21 @@ export function ClarifyPanel({
       data-clarify-count={view.visibleCount}
       aria-busy={isGenerating ? "true" : undefined}
     >
-      <p className={settledRemaining == null ? "text-sm text-muted-foreground" : "sr-only"} data-clarify-progress>
+      <p
+        className={
+          settledRemaining == null
+            ? "flex items-center gap-2 text-sm font-medium text-foreground"
+            : "sr-only"
+        }
+        data-clarify-progress
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "size-2 shrink-0 rounded-full",
+            countedRemaining > 0 ? "bg-brand-orange" : "bg-emerald-600"
+          )}
+        />
         {countCopy}
       </p>
       <PersistError error={persistError} errorRef={persistErrorRef} />
@@ -811,6 +835,7 @@ export function ClarifyPanel({
                         }
                         disabled={isGenerating}
                         focused={returnFocusId === candidate.id}
+                        current={currentCandidateId === candidate.id}
                         onAnswerBoolean={wrapBoolean}
                         onAnswerValue={wrapValue}
                         onContinueMulti={
@@ -889,6 +914,7 @@ export function ClarifyPanel({
                   pending={pendingIds.includes(candidate.id)}
                   disabled={isGenerating}
                   focused={returnFocusId === candidate.id}
+                  current={currentCandidateId === candidate.id}
                   onAnswerBoolean={wrapBoolean}
                   onAnswerValue={wrapValue}
                 />
