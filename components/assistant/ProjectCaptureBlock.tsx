@@ -18,6 +18,10 @@ import {
 } from "@/lib/assistant/analyse-job-progress";
 import { NO_WORK_AREAS_ERROR } from "@/lib/ai/analyse-job-contract";
 import {
+  captureHeard,
+  type CaptureHeardKind,
+} from "@/lib/assistant/presentation/capture-heard";
+import {
   ANALYSE_JOB_ROLE,
   MANUAL_CONTINUE_ROLE,
 } from "@/lib/work-areas/manual-pricing-route";
@@ -115,12 +119,38 @@ export function ProjectCaptureBlock({
     ? analyseJobProgressLabel(progressElapsedMs)
     : "";
 
+  const noteCount = totalNoteCount ?? initialNotes.length;
+  const showHeard = !submitted && !isAnalysing && Boolean(onAnalyse);
+
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4" data-capture-v5>
+      {showHeard ? (
+        <header className="space-y-1" data-capture-intro>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            Step 1 of 3
+          </p>
+          <h3 className="text-xl font-semibold tracking-tight text-foreground">
+            Tell us about the job
+          </h3>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            Paste the client&apos;s message or write it in your own words.
+            Quotr finds the work, then asks only what it still needs.
+          </p>
+        </header>
+      ) : null}
+
+      <div
+        className={
+          showHeard
+            ? "grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_17rem] @3xl:items-start"
+            : "space-y-4"
+        }
+      >
+      <div className="min-w-0 space-y-4">
       {!isAnalysing ? (
       <section
         aria-labelledby="project-brief-heading"
-        className="space-y-3 rounded-xl border border-border/60 bg-card px-4 py-4"
+        className="space-y-3 rounded-xl border border-border/60 bg-card px-4 py-4 sm:px-5 sm:py-5"
       >
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -150,11 +180,16 @@ export function ProjectCaptureBlock({
             onBriefPersist?.(event.target.value);
           }}
           placeholder="e.g. Replace existing 6 × 3m deck. About 1m high. Kwila decking. Access down side of house."
-          rows={6}
+          rows={7}
           disabled={disabled || submitted}
           readOnly={submitted}
-          className="min-h-36 w-full bg-background text-base leading-6"
+          className={
+            submitted
+              ? "min-h-36 w-full bg-background text-base leading-6"
+              : "min-h-44 w-full bg-muted/30 text-base leading-7 focus-visible:bg-background"
+          }
         />
+        {showHeard ? <CaptureHeardInline briefText={briefText} /> : null}
       </section>
       ) : null}
 
@@ -211,6 +246,12 @@ export function ProjectCaptureBlock({
           ) : null}
         </section>
       ) : null}
+      </div>
+
+      {showHeard ? (
+        <CaptureHeardPanel briefText={briefText} noteCount={noteCount} />
+      ) : null}
+      </div>
 
       {!submitted && onAnalyse && isAnalysing ? (
         <div className="space-y-3" data-analysis-submitted>
@@ -321,16 +362,126 @@ export function ProjectCaptureBlock({
               {ANALYSE_JOB_ROLE}
             </p>
           ) : null}
-          <Button
-            type="button"
-            onClick={onAnalyse}
-            disabled={disabled || isAnalysing}
-            className="h-11 min-h-11 w-full sm:w-auto"
-          >
-            {isAnalysing ? "Analysing your brief…" : "Analyse job"}
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4" data-capture-analyse>
+            <Button
+              type="button"
+              onClick={onAnalyse}
+              disabled={disabled || isAnalysing}
+              className="h-12 min-h-12 w-full px-6 text-[15px] sm:w-auto"
+            >
+              {isAnalysing ? "Analysing your brief…" : "Analyse job"}
+            </Button>
+            <p className="text-xs leading-5 text-muted-foreground">
+              Quotr suggests the work areas next. You check them before any
+              pricing. Nothing goes to the client.
+            </p>
+          </div>
         </div>
       ) : null}
     </div>
+  );
+}
+
+const HEARD_KIND_LABEL: Record<CaptureHeardKind, string> = {
+  work: "Work",
+  size: "Sizes",
+  material: "Materials",
+  site: "Site",
+};
+
+/** Phone / narrow column: one compact row under the description box. */
+function CaptureHeardInline({ briefText }: { briefText: string }) {
+  const items = captureHeard(briefText);
+  return (
+    <div className="space-y-1.5 @3xl:hidden" aria-live="polite" data-capture-heard-inline>
+      <p className="text-xs font-semibold text-foreground">What Quotr heard</p>
+      {items.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          Sizes, materials and work types show here as you type.
+        </p>
+      ) : (
+        <ul className="flex flex-wrap gap-1.5">
+          {items.map((item) => (
+            <li
+              key={item.label}
+              className={
+                item.kind === "work"
+                  ? "rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background"
+                  : "rounded-full border border-border/70 bg-background px-2.5 py-1 text-xs font-medium text-foreground"
+              }
+            >
+              {item.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function CaptureHeardPanel({
+  briefText,
+  noteCount,
+}: {
+  briefText: string;
+  noteCount: number;
+}) {
+  const items = captureHeard(briefText);
+  const kinds = (Object.keys(HEARD_KIND_LABEL) as CaptureHeardKind[]).filter(
+    (kind) => items.some((item) => item.kind === kind)
+  );
+  return (
+    <aside
+      aria-labelledby="capture-heard-heading"
+      className="hidden space-y-3 rounded-xl border border-border/60 bg-card px-4 py-4 @3xl:sticky @3xl:top-4 @3xl:block"
+      data-capture-heard
+    >
+      <div className="space-y-0.5">
+        <h4 id="capture-heard-heading" className="text-sm font-semibold text-foreground">
+          What Quotr heard
+        </h4>
+        <p className="text-xs text-muted-foreground">
+          A quick read as you type. Analyse job does the full check.
+        </p>
+      </div>
+      <div aria-live="polite" className="space-y-2.5">
+        {items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Sizes, materials and work types show here as you type.
+          </p>
+        ) : (
+          kinds.map((kind) => (
+            <div key={kind} className="space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                {HEARD_KIND_LABEL[kind]}
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {items
+                  .filter((item) => item.kind === kind)
+                  .map((item) => (
+                    <li
+                      key={item.label}
+                      className={
+                        kind === "work"
+                          ? "rounded-full bg-foreground px-2.5 py-1 text-xs font-semibold text-background"
+                          : "rounded-full border border-border/70 bg-background px-2.5 py-1 text-xs font-medium text-foreground"
+                      }
+                    >
+                      {item.label}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
+      <p className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+        {noteCount === 0
+          ? "No site notes yet"
+          : noteCount === 1
+            ? "1 site note included"
+            : `${noteCount} site notes included`}
+      </p>
+    </aside>
   );
 }
