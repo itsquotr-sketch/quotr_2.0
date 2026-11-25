@@ -95,9 +95,10 @@ check(
 );
 check(
   "7 Captured details uses the shared information card",
-  information.includes("Captured details and Work Areas") &&
+  // UI v5 Details (owner-approved overhaul 2026-11-26): renamed card, roomier shared card class.
+  information.includes("What Quotr captured") &&
     information.includes("data-project-information-card") &&
-    information.includes('const informationCardClass = "min-w-0 rounded-xl border border-border bg-card px-3 py-2.5"') &&
+    information.includes('const informationCardClass = "min-w-0 rounded-xl border border-border bg-card px-4 py-4"') &&
     !information.includes('tone="quiet"') &&
     !information.includes("bg-muted/30 px-4 py-3") &&
     captured.includes('data-captured-disclosure="neutral"') &&
@@ -110,7 +111,7 @@ check(
     workspacePage.includes('data-workspace-content-gap="progression"') &&
     !workspacePage.includes("lg:pt-8") &&
     !workspacePage.includes("-mt-") &&
-    information.includes('className="mt-2 grid gap-2"') &&
+    information.includes('className="grid gap-4" data-project-information-cards') &&
     shell.includes('data-estimate-content-gap="12-16"') &&
     shell.includes('className={cn("min-w-0 space-y-4 overflow-x-hidden"') &&
     shell.includes('"grid min-w-0 gap-3 lg:items-start"') &&

@@ -65,16 +65,23 @@ export function WithJobLedger({
   view,
   children,
   className,
+  asideTop,
+  asideBottom,
 }: {
   view: LedgerView | null;
   children: React.ReactNode;
   className?: string;
+  /** Desktop only: cards above / below the ledger (e.g. Next step, Client). */
+  asideTop?: React.ReactNode;
+  asideBottom?: React.ReactNode;
 }) {
   return (
     <div className={cn("grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start", className)} data-with-job-ledger>
       <div className="min-w-0">{children}</div>
-      <div className="hidden lg:sticky lg:top-4 lg:block">
+      <div className="hidden space-y-4 lg:sticky lg:top-4 lg:block">
+        {asideTop}
         <JobLedgerCard view={view} />
+        {asideBottom}
       </div>
     </div>
   );

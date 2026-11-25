@@ -92,7 +92,8 @@ check(
   workspacePage.includes("pt-4 pb-6 lg:pt-5") &&
     workspacePage.includes('data-workspace-content-gap="progression"') &&
     !workspacePage.includes("sm:mt-5 sm:pt-6") &&
-    information.includes('className="text-base font-semibold leading-5"')
+    // UI v5 Details: the page title is screen-reader only; the tab strip names the page.
+    information.includes('<h2 className="sr-only" data-project-information-title>')
 );
 check(
   "5 one project photo appears once in the default view",
