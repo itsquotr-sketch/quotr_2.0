@@ -55,6 +55,12 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
   const { projectId } = await params;
   const query = await searchParams;
 
+  // UI v5 speed: the scope suggestions read only needs the job, so it starts with everything else.
+  const scopeDiscoveryEnabled = isScopeDiscoveryEnabled();
+  const discoveryReadPromise = scopeDiscoveryEnabled
+    ? getScopeDiscoveryResultsAction({ projectId }).catch(() => null)
+    : null;
+
   const pageData = await measureServerLoad("project", async () => {
     const auth = await requireAuthOrgContext();
     if (!auth.ok) {
@@ -133,12 +139,10 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
   ]
     .filter(Boolean)
     .join(". ");
-  const scopeDiscoveryEnabled = isScopeDiscoveryEnabled();
-
   let scopeDiscoveryInitialResults: SafeResultsRead | null = null;
-  if (scopeDiscoveryEnabled) {
-    const discoveryRead = await getScopeDiscoveryResultsAction({ projectId });
-    if (discoveryRead.ok) {
+  if (discoveryReadPromise) {
+    const discoveryRead = await discoveryReadPromise;
+    if (discoveryRead?.ok) {
       scopeDiscoveryInitialResults = discoveryRead;
     }
   }

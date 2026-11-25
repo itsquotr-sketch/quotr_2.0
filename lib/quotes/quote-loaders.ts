@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { mapQuote, mapQuoteItem } from "@/lib/quotes/mappers";
 import { pickLatestQuoteSummary } from "@/lib/quotes/revision";
@@ -30,7 +31,14 @@ import {
   mapQuoteDecline,
 } from "@/lib/quotes/acceptance-mappers";
 
-export async function getLatestQuoteSummaryWithContext(
+/**
+ * UI v5 speed: request-scoped React cache so a shared job layout and its page can
+ * both ask for this without a second database round trip. React cache is not kept
+ * inside server actions here (see auth-org-context), so mutations never read stale data.
+ */
+export const getLatestQuoteSummaryWithContext = cache(getLatestQuoteSummaryWithContextUncached);
+
+async function getLatestQuoteSummaryWithContextUncached(
   auth: AuthOrgContext,
   projectId: string
 ): Promise<QuoteSummary | null> {

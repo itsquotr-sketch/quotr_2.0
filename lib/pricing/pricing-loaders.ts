@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import {
   aggregateMissingPriceLineCounts,
@@ -64,7 +65,29 @@ export async function getLatestPricingSummaryWithContext(
   };
 }
 
-export async function getProjectWorkspaceTabContextWithContext(
+/**
+ * UI v5 speed: request-scoped React cache so a shared job layout and its page can
+ * both ask for this without a second database round trip. React cache is not kept
+ * inside server actions here (see auth-org-context), so mutations never read stale data.
+ */
+const getProjectWorkspaceTabContextCached = cache((auth: AuthOrgContext, projectId: string) =>
+  getProjectWorkspaceTabContextUncached(auth, projectId)
+);
+
+export function getProjectWorkspaceTabContextWithContext(
+  auth: AuthOrgContext,
+  projectId: string,
+  options?: {
+    pricingSummary?: PricingSummary | null;
+    pricingSummaryPromise?: Promise<PricingSummary | null>;
+  }
+): ReturnType<typeof getProjectWorkspaceTabContextUncached> {
+  return options
+    ? getProjectWorkspaceTabContextUncached(auth, projectId, options)
+    : getProjectWorkspaceTabContextCached(auth, projectId);
+}
+
+async function getProjectWorkspaceTabContextUncached(
   auth: AuthOrgContext,
   projectId: string,
   options?: {

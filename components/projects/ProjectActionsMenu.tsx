@@ -113,7 +113,15 @@ export function ProjectActionsMenu({
             onOpenChange={setEditOpen}
           />
         ) : null}
-        <DropdownMenu>
+        <DropdownMenu
+          onOpenChange={(open) => {
+            // UI v5 speed: preload the Job menu destinations as the menu opens.
+            if (open && variant === "header") {
+              router.prefetch(`/app/projects/${project.id}/requests`);
+              router.prefetch(`/app/projects/${project.id}/variations`);
+            }
+          }}
+        >
           {variant === "card" ? (
             <DropdownMenuTrigger
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 lg:size-8"

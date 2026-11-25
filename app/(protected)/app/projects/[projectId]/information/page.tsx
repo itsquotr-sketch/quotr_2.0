@@ -1,6 +1,6 @@
 import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
 import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
-import { loadJobLedger } from "@/lib/jobs/load-job-ledger";
+import { loadJobLedgerForPage } from "@/lib/jobs/load-job-ledger";
 import { ProjectInformationWorkspace } from "@/components/projects/information/ProjectInformationWorkspace";
 import {
   WorkspaceHeaderBar,
@@ -36,22 +36,16 @@ export default async function ProjectInformationPage({
     notFound();
   }
 
-  const [project, assistant, tabContext, quoteSummary, documents] = await Promise.all([
+  const [project, assistant, tabContext, quoteSummary, documents, ledger] = await Promise.all([
     getProjectWithContext(auth, projectId),
     getAssistantStateWithContext(auth, projectId),
     getProjectWorkspaceTabContextWithContext(auth, projectId),
     getLatestQuoteSummaryWithContext(auth, projectId),
     readProjectDocumentCentre(auth.supabase, projectId, auth.orgId),
+    loadJobLedgerForPage(auth, projectId),
   ]);
 
   const model = projectInformationFromLoaded(project, assistant, projectId);
-  const ledger = await loadJobLedger(auth, projectId, {
-    quoteSummary: quoteSummary,
-    pricingSummary: tabContext.pricingSummary,
-    hasEstimate: tabContext.hasEstimate,
-    missingPriceLineCount: tabContext.missingPriceLineCount,
-    quantityConflictDetail: tabContext.quantityConflictDetail,
-  }).catch(() => null);
 
   return (
     <WorkspacePage

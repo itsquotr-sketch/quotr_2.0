@@ -15,7 +15,7 @@ import {
 } from "@/lib/quotes/quote-loaders";
 import { projectSectionContext } from "@/lib/projects/project-information";
 import { getProjectWithContext } from "@/lib/projects/project-loaders";
-import { loadQuoteLedgerMargin } from "@/lib/quotes/ledger-margin";
+import { loadQuoteLedgerMarginById } from "@/lib/quotes/ledger-margin";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -34,16 +34,15 @@ export default async function QuotePage({ params }: QuotePageProps) {
       notFound();
     }
 
-    const [data, project, tabContext, quoteSummary] = await Promise.all([
+    const [data, project, tabContext, quoteSummary, ledgerMargin] = await Promise.all([
       getQuoteWorkspaceDataWithContext(auth, projectId, quoteId),
       getProjectWithContext(auth, projectId),
       getProjectWorkspaceTabContextWithContext(auth, projectId),
       getLatestQuoteSummaryWithContext(auth, projectId),
+      loadQuoteLedgerMarginById(auth, projectId, quoteId).catch(
+        () => ({ state: "unknown" }) as const
+      ),
     ]);
-
-    const ledgerMargin = await loadQuoteLedgerMargin(auth, projectId, data.quote).catch(
-      () => ({ state: "unknown" }) as const
-    );
 
     return { data, project, tabContext, quoteSummary, ledgerMargin };
   });

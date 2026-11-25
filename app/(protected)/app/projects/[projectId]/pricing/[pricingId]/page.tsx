@@ -23,7 +23,7 @@ import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { getOnboardingAccess } from "@/lib/setup/actions";
 import { loadPendingRateReconciliations, loadSupplierPriceReview } from "@/lib/subcontractors/rate-use-actions";
 import { loadScheduleScopeReview } from "@/lib/rfqs/schedule-scope-gaps";
-import { loadTargetMargin } from "@/lib/rfqs/pricing-apply";
+import { loadJobTargetMargin } from "@/lib/jobs/target-margin";
 import { UNRESOLVED_SPECIFICATION_REVIEW_BLOCK } from "@/lib/pricing/scope-finalisation";
 import { memberCanEditPricing } from "@/lib/team/permissions";
 import {
@@ -66,7 +66,7 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
         loadPendingRateReconciliations(pricingId),
         loadSupplierPriceReview(projectId, pricingId),
         loadScheduleScopeReview(auth.supabase, auth.orgId, pricingId),
-        loadTargetMargin(auth.supabase, auth.orgId, projectId).catch(() => null),
+        loadJobTargetMargin(auth, projectId).catch(() => null),
       ]);
 
     return { data, project, tabContext, quoteSummaryForDoc, quoteSummary, access, rateReconciliation, supplierReview, scopeReview, targetMargin };

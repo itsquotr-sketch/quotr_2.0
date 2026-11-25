@@ -36,7 +36,7 @@ export function JobMoneyBar({ view }: { view: LedgerView | null }) {
             sheet={<JobLedgerCard view={view} />}
           />
           {view.href && view.hrefLabel ? (
-            <Link href={view.href} className={cn(buttonVariants({ variant: "outline" }), "h-11 shrink-0 px-4")}>
+            <Link href={view.href} prefetch className={cn(buttonVariants({ variant: "outline" }), "h-11 shrink-0 px-4")}>
               {view.hrefLabel}
             </Link>
           ) : null}

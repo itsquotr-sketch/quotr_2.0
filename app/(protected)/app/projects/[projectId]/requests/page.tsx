@@ -16,7 +16,7 @@ import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { getOnboardingAccess } from "@/lib/setup/actions";
 import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
 import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
-import { loadJobLedger } from "@/lib/jobs/load-job-ledger";
+import { loadJobLedgerForPage } from "@/lib/jobs/load-job-ledger";
 import { SectionPendingContent } from "@/components/projects/section-pending";
 import { memberCanEditPricing, memberCanEditProjects } from "@/lib/team/permissions";
 import { notFound } from "next/navigation";
@@ -40,13 +40,7 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
     loadProjectRfqs(auth.supabase, projectId),
     loadJobRateBook(projectId),
     loadJobPricingForRates(projectId),
-    loadJobLedger(auth, projectId, {
-    quoteSummary: quoteSummary,
-    pricingSummary: tabContext.pricingSummary,
-    hasEstimate: tabContext.hasEstimate,
-    missingPriceLineCount: tabContext.missingPriceLineCount,
-    quantityConflictDetail: tabContext.quantityConflictDetail,
-  }).catch(() => null),
+    loadJobLedgerForPage(auth, projectId),
   ]);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">

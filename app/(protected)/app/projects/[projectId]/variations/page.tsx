@@ -12,7 +12,7 @@ import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { loadVariationWorkspace } from "@/lib/variations/workspace-actions";
 import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
 import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
-import { loadJobLedger } from "@/lib/jobs/load-job-ledger";
+import { loadJobLedgerForPage } from "@/lib/jobs/load-job-ledger";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
@@ -27,20 +27,14 @@ export default async function VariationsPage({ params, searchParams }: PageProps
   const query = await searchParams;
   const auth = await requireAuthOrgContext();
   if (!auth.ok) notFound();
-  const [project, tabContext, quoteSummary, workspace] = await Promise.all([
+  const [project, tabContext, quoteSummary, workspace, ledger] = await Promise.all([
     getProjectWithContext(auth, projectId),
     getProjectWorkspaceTabContextWithContext(auth, projectId),
     getLatestQuoteSummaryWithContext(auth, projectId),
     loadVariationWorkspace(projectId),
+    loadJobLedgerForPage(auth, projectId),
   ]);
   if (!workspace.ok) notFound();
-  const ledger = await loadJobLedger(auth, projectId, {
-    quoteSummary: quoteSummary,
-    pricingSummary: tabContext.pricingSummary,
-    hasEstimate: tabContext.hasEstimate,
-    missingPriceLineCount: tabContext.missingPriceLineCount,
-    quantityConflictDetail: tabContext.quantityConflictDetail,
-  }).catch(() => null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">

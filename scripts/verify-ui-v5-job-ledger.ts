@@ -89,7 +89,7 @@ check("pricing summary renders from the shared presenter", read("components/pric
 check("presenters write nothing", !/\.(insert|update|upsert|delete)\(/.test(ledgerSrc) && !/\.(insert|update|upsert|delete)\(/.test(read("lib/jobs/load-job-ledger.ts")));
 for (const page of ["information/page.tsx", "requests/page.tsx", "variations/page.tsx"]) {
   const src = read(`app/(protected)/app/projects/[projectId]/${page}`);
-  check(`${page.split("/")[0]}: desktop ledger card and phone money bar`, src.includes("loadJobLedger(") && src.includes("<WithJobLedger") && src.includes("<JobMoneyBar"));
+  check(`${page.split("/")[0]}: desktop ledger card and phone money bar`, src.includes("loadJobLedgerForPage(") && src.includes("<WithJobLedger") && src.includes("<JobMoneyBar"));
 }
 const overviewSrc = read("components/assistant/mode/EstimateOverview.tsx");
 const pricingBarSrc = read("components/pricing/PricingMobileActionBar.tsx");

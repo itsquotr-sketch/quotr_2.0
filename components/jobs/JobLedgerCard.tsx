@@ -37,6 +37,7 @@ export function JobLedgerCard({
         showLink && view.href && view.hrefLabel ? (
           <Link
             href={view.href}
+            prefetch
             className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--brand-ink)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           >
             {view.hrefLabel}
