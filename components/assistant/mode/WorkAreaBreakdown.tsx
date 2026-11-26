@@ -147,7 +147,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LineRows({
+export function LineRows({
   lines,
   workAreaId,
   workAreaName,

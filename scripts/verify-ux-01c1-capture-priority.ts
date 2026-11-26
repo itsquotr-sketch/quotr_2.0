@@ -102,8 +102,8 @@ check(
     overview.includes("Estimate ready") &&
     overview.includes("data-estimate-missing-prices") &&
     overview.includes('data-estimate-overview-disclosure') &&
-    overview.includes('marker="assumptions"') &&
-    overview.includes('marker="benchmark"') &&
+    overview.includes('data-estimate-overview-disclosure="assumptions"') /* UI v5 checks card */ &&
+    overview.includes('data-estimate-overview-disclosure="benchmark"') &&
     overview.includes('data-estimate-overview-primary="continue_pricing"') &&
     overview.includes("Pricing Required") &&
     overview.includes("data-estimate-missing-prices")

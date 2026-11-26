@@ -470,8 +470,8 @@ check(
     !takeoff.includes("approve") &&
     takeoff.includes('data-review-section={marker}') &&
     !takeoff.includes("<details open") &&
-    overview.includes('marker="assumptions"') &&
-    overview.includes('marker="benchmark"') &&
+    overview.includes('data-estimate-overview-disclosure="assumptions"') /* UI v5 checks card */ &&
+    overview.includes('data-estimate-overview-disclosure="benchmark"') &&
     !overview.includes("projectAssumptionsReview")
 );
 

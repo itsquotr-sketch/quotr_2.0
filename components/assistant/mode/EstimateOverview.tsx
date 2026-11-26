@@ -15,7 +15,8 @@ import type {
 import { mobileActionDockClass } from "@/components/layout/mobile-nav-metrics";
 import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
 import { JobLedger, LedgerMarginBar, LedgerRow, LedgerWarning } from "@/components/jobs/JobLedger";
-import { estimateOverviewLedgerView } from "@/lib/jobs/ledger";
+import { estimateOverviewLedgerView, type LedgerView } from "@/lib/jobs/ledger";
+import { JobLedgerCard } from "@/components/jobs/JobLedgerCard";
 import { cn } from "@/lib/utils";
 
 const actionButtonClassName = "h-11 min-h-11 w-full sm:w-auto";
@@ -45,6 +46,23 @@ type EstimateOverviewProps = {
   targetMarginPercent?: number | null;
   /** UI v5: open site conditions that could still raise labour. */
   siteNote?: string | null;
+  /** UI v5 board (work areas + lines) shown under the summary. */
+  board?: ReactNode;
+  /** UI v5: cards after the board (site conditions). */
+  afterBoard?: ReactNode;
+  /** UI v5: labour loading from saved site conditions, e.g. 8 for +8%. */
+  siteConditionPercent?: number | null;
+  /** UI v5: once the pricing sheet exists its ledger replaces the estimate ledger. */
+  pricingLedger?: LedgerView | null;
+  /** UI v5: summary figures from the pricing sheet lines (once it exists). */
+  boardTotals?: {
+    cost: number;
+    materials: number;
+    labour: number;
+    subbies: number;
+    other: number;
+    hours: number;
+  } | null;
 };
 
 function ActionItems({
@@ -129,12 +147,14 @@ function EstimateSummaryHead({
   workAreaLine,
   reviewCount,
   ready,
+  sitePercent = null,
 }: {
   direct: { label: string; value: string } | null;
   hours: string | null;
   workAreaLine: string;
   reviewCount: number;
   ready: boolean;
+  sitePercent?: number | null;
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3" data-estimate-summary-head>
@@ -146,7 +166,14 @@ function EstimateSummaryHead({
           {direct?.value ?? "—"}
         </p>
         <p className="mt-1 text-sm text-foreground/75">
-          {[workAreaLine, hours ? `${hours} labour` : null].filter(Boolean).join(" · ")}
+          {[
+            workAreaLine,
+            hours
+              ? `${hours} labour${sitePercent && sitePercent > 0 ? ` (incl. +${sitePercent}% site conditions)` : ""}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       {reviewCount > 0 ? (
@@ -154,11 +181,12 @@ function EstimateSummaryHead({
           type="button"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-warning-soft px-3 text-sm font-semibold text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-estimate-review-flag
-          onClick={() =>
-            document
-              .querySelector("[data-estimate-overview-actions]")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" })
-          }
+          onClick={() => {
+            const card = document.querySelector<HTMLElement>("[data-estimate-overview-actions]");
+            const details = card?.querySelector("details");
+            if (details) details.open = true;
+            card?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
         >
           {reviewCount} to review
         </button>
@@ -197,8 +225,10 @@ function CostBar({ rows }: { rows: EstimateOverviewModel["composition"] }) {
 
 function CompositionBreakdown({
   rows,
+  labourHours = null,
 }: {
   rows: EstimateOverviewModel["composition"];
+  labourHours?: string | null;
 }) {
   if (rows.length === 0) return null;
   return (
@@ -211,33 +241,17 @@ function CompositionBreakdown({
             ) : null}
             {row.label}
           </dt>
-          <dd className="mt-1 text-base font-medium tabular-nums text-foreground">{row.value}</dd>
+          <dd className="mt-1 text-base font-medium tabular-nums text-foreground">
+            {row.value}
+            {labourHours && row.id.includes("labour") && row.id !== "labour-hours" && row.id !== "labour-hours-review" ? (
+              <span className="ml-1.5 text-sm font-normal text-foreground/70" data-composition-labour-hours>
+                · {labourHours}
+              </span>
+            ) : null}
+          </dd>
         </div>
       ))}
     </dl>
-  );
-}
-
-function CollapsedNotice({
-  summary,
-  items,
-  marker,
-}: {
-  summary: string;
-  items: readonly EstimateOverviewAction[];
-  marker: "assumptions" | "benchmark";
-}) {
-  if (items.length === 0) return null;
-  return (
-    <details
-      className="mt-3 border-t border-border/70 pt-3"
-      data-estimate-overview-disclosure={marker}
-    >
-      <summary className="cursor-pointer rounded-sm text-sm font-semibold text-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        {summary}
-      </summary>
-      <ActionItems items={items} />
-    </details>
   );
 }
 
@@ -259,7 +273,13 @@ export function EstimateOverview({
   productivityProgress = null,
   targetMarginPercent = null,
   siteNote = null,
+  board = null,
+  afterBoard = null,
+  siteConditionPercent = null,
+  pricingLedger = null,
+  boardTotals = null,
 }: EstimateOverviewProps) {
+  const ledgerOverride = pricingLedger ? <JobLedgerCard view={pricingLedger} showLink={false} /> : null;
   const sell = model.sell;
   const direct = model.composition.find((row) => row.id === "direct");
   const profit = model.composition.find((row) => row.id === "profit");
@@ -267,6 +287,20 @@ export function EstimateOverview({
   const categoryRows = model.composition.filter(
     (row) => row.id !== "direct" && row.id !== "margin" && row.id !== "profit"
   );
+  const fmtMoney = (value: number) =>
+    "$" + Math.round(value).toLocaleString("en-NZ");
+  const summaryRows = boardTotals
+    ? [
+        { id: "materials", label: "Materials", value: fmtMoney(boardTotals.materials), amount: boardTotals.materials },
+        { id: "labour", label: "Labour", value: fmtMoney(boardTotals.labour), amount: boardTotals.labour },
+        { id: "subcontract", label: "Subbies & hire", value: fmtMoney(boardTotals.subbies), amount: boardTotals.subbies },
+        { id: "other", label: "Other", value: fmtMoney(boardTotals.other), amount: boardTotals.other },
+      ]
+        .filter((row) => row.amount > 0)
+        .map(({ id, label, value }) => ({ id, label, value }))
+        .concat(boardTotals.hours > 0 ? [{ id: "labour-hours", label: "Labour hours", value: boardTotals.hours.toFixed(1) + " hrs" }] : [])
+    : categoryRows;
+  const summaryDirect = boardTotals ? { id: "direct", label: "Cost", value: fmtMoney(boardTotals.cost) } : direct;
   const readyForPricing =
     model.required.length === 0 && !model.pricingCreationBlocked;
   const showRequiredList = model.required.length > 0;
@@ -344,6 +378,12 @@ export function EstimateOverview({
       </p>
     </JobLedger>
   ) : null;
+  // Mock "Assumptions & checks": only open questions and unpriced lines need attention.
+  const attentionCount =
+    model.required.length +
+    model.pricingAttention.length +
+    (model.primary === "review_productivity" ? 1 : 0) +
+    (model.required.length + model.pricingAttention.length === 0 ? model.issues.missingPriceLineCount : 0);
   const showActionCentre =
     readyForPricing ||
     showRequiredList ||
@@ -399,18 +439,22 @@ export function EstimateOverview({
       {showCommercial ? (
       <section className="rounded-2xl bg-card px-5 py-5 shadow-(--shadow-lift)" data-estimate-overview-breakdown>
         <EstimateSummaryHead
-          direct={direct ?? null}
-          hours={categoryRows.find((row) => row.id === "labour-hours")?.value ?? null}
+          direct={summaryDirect ?? null}
+          hours={summaryRows.find((row) => row.id === "labour-hours")?.value ?? null}
           workAreaLine={model.workAreas.summaryLine}
           reviewCount={model.required.length + model.pricingAttention.length}
           ready={model.status !== "incomplete" && model.status !== "stale" && model.status !== "pricing_required"}
+          sitePercent={siteConditionPercent}
         />
-        {categoryRows.length > 0 ? (
+        {summaryRows.length > 0 ? (
           <div className="mt-4">
             <h3 className="sr-only">Cost breakdown</h3>
-            <CostBar rows={categoryRows} />
+            <CostBar rows={summaryRows} />
             <div className="mt-3">
-              <CompositionBreakdown rows={categoryRows} />
+              <CompositionBreakdown
+                rows={summaryRows}
+                labourHours={summaryRows.find((row) => row.id === "labour-hours")?.value ?? null}
+              />
             </div>
           </div>
         ) : null}
@@ -423,11 +467,12 @@ export function EstimateOverview({
             {model.reconciliation.state}
           </p>
         )}
+        <p className="sr-only" data-estimate-overview-work-area-count>
+          {model.workAreas.summaryLine}
+        </p>
+        {board ? null : (
         <div className={cn(categoryRows.length > 0 && "mt-4 border-t border-border/70 pt-4")}>
           <h3 className="text-sm font-semibold text-foreground">Work areas</h3>
-          <p className="sr-only" data-estimate-overview-work-area-count>
-            {model.workAreas.summaryLine}
-          </p>
           {model.workAreas.names.length > 0 ? (
             <ul className="mt-2 divide-y divide-border/70 rounded-lg border border-border/70" data-estimate-overview-work-areas>
               {model.workAreas.names.map((name) => (
@@ -449,22 +494,28 @@ export function EstimateOverview({
             </ul>
           ) : null}
         </div>
+        )}
         {/* The ledger already says "internal"; kept for screen readers. */}
         <p className="sr-only" data-estimate-overview-boundary>
           {sell.boundaryCopy}
         </p>
       </section>
       ) : null}
-      </div>
-
-      <div className="order-2 min-w-0 space-y-3 lg:sticky lg:top-0">
-      {ledgerCard ? (
-        // Phone: the docked bar opens this same card in a sheet, so it only shows inline without a bar.
-        <div className={showPrimaryAction ? "hidden md:block" : undefined}>{ledgerCard}</div>
-      ) : null}
+      {board}
+      {afterBoard}
       {showActionCentre ? (
-      <section className="rounded-xl border border-border/60 bg-card px-4 py-4 shadow-none" data-estimate-overview-actions>
-        <h2 className="text-base font-semibold leading-6 text-foreground">Review</h2>
+      <section className="rounded-2xl border border-border/70 bg-card" data-estimate-overview-actions>
+        <details className="group" open={attentionCount > 0 ? true : undefined}>
+        <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <h2 className="text-base font-semibold leading-6 text-foreground">Assumptions &amp; checks</h2>
+          <span className="text-sm text-foreground/70 tabular-nums" data-estimate-checks-summary>
+            {attentionCount} need attention · {model.accuracy.length} assumption{model.accuracy.length === 1 ? "" : "s"} · {model.rates.length} notice{model.rates.length === 1 ? "" : "s"}
+          </span>
+        </summary>
+        <div className="space-y-1 border-t border-border/70 px-5 pt-2 pb-4">
+        {attentionCount > 0 ? (
+          <p className="pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-warning">Needs attention</p>
+        ) : null}
         {model.issues.missingPriceLineCount > 0 ? (
           <p className="mt-1 text-sm font-medium text-foreground" data-estimate-issue="missing-price">
             {model.issues.missingPriceLineCount === 1
@@ -517,17 +568,28 @@ export function EstimateOverview({
             <ActionItems items={model.pricingAttention} onViewWorkArea={onViewWorkArea} />
           </div>
         ) : null}
-        <CollapsedNotice
-          summary={model.assumptionSummary ?? ""}
-          items={model.accuracy}
-          marker="assumptions"
-        />
-        <CollapsedNotice
-          summary={model.benchmarkSummary ?? ""}
-          items={model.rates}
-          marker="benchmark"
-        />
+        {model.accuracy.length > 0 ? (
+          <div className="pt-3" data-estimate-overview-disclosure="assumptions">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/70">Assumptions</p>
+            <ActionItems items={model.accuracy} />
+          </div>
+        ) : null}
+        {model.rates.length > 0 ? (
+          <div className="pt-3" data-estimate-overview-disclosure="benchmark">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/70">Notices</p>
+            <ActionItems items={model.rates} />
+          </div>
+        ) : null}
+        </div>
+        </details>
       </section>
+      ) : null}
+      </div>
+
+      <div className="order-2 min-w-0 space-y-3 lg:sticky lg:top-0">
+      {ledgerCard ? (
+        // Phone: the docked bar opens this same card in a sheet, so it only shows inline without a bar.
+        <div className={showPrimaryAction ? "hidden md:block" : undefined}>{ledgerOverride ?? ledgerCard}</div>
       ) : null}
 
       <div
@@ -550,11 +612,11 @@ export function EstimateOverview({
           <MoneyBarTotal
             className="min-w-0 flex-1 md:hidden"
             data-estimate-mobile-total="true"
-            label={ledgerView.phone.label}
-            value={ledgerView.phone.value}
-            sub={ledgerView.phone.sub}
+            label={(pricingLedger ?? ledgerView).phone.label}
+            value={(pricingLedger ?? ledgerView).phone.value}
+            sub={(pricingLedger ?? ledgerView).phone.sub}
             sheetTitle="Job ledger"
-            sheet={ledgerCard}
+            sheet={ledgerOverride ?? ledgerCard}
           />
         ) : null}
         {productivityProgress ? (
@@ -634,7 +696,7 @@ export function EstimateOverview({
         ) : null}
       </div>
       <div className="order-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        {onReviewEstimate ? (
+        {onReviewEstimate && !board ? (
           <Button
             type="button"
             variant="outline"

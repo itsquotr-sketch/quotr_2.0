@@ -13,7 +13,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 const ov = read("components/assistant/mode/EstimateOverview.tsx");
 const shell = read("components/assistant/AssistantShell.tsx");
 
-check("E1 cost headline + work areas + labour hours", ov.includes("data-estimate-summary-head") && ov.includes("labour`"));
+check("E1 cost headline + work areas + labour hours", ov.includes("data-estimate-summary-head") && ov.includes("labour${sitePercent"));
 check("E2 materials / labour / other cost bar (mock colours)", ov.includes("data-estimate-cost-bar") && ov.includes('"#3e4938"') && ov.includes("var(--brand-orange)"));
 check("E3 review flag only counts blocking items; no 'clear' while incomplete", ov.includes("reviewCount={model.required.length + model.pricingAttention.length}") && ov.includes(") : ready ? ("));
 check("E4 long readiness note clamps with Show all", ov.includes("line-clamp-3") && ov.includes('"Show all"'));
