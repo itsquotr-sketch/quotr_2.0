@@ -41,9 +41,18 @@ export function usePricingSheet(input: {
   pricingId: string | null;
   estimateId?: string | null;
   enabled: boolean;
+  /** Loaded with the page; skips the first client fetch. */
+  initialData?: PricingWorkspaceData | null;
 }): PricingSheet {
   const [pricingId, setPricingId] = useState<string | null>(input.pricingId);
-  const [data, setData] = useState<PricingWorkspaceData | null>(null);
+  const [data, setData] = useState<PricingWorkspaceData | null>(input.initialData ?? null);
+  const initialDocId = input.initialData?.document.id ?? null;
+  // A page refresh (e.g. after Update estimate) hands in a fresh sheet: adopt it.
+  const [seenInitial, setSeenInitial] = useState(input.initialData ?? null);
+  if ((input.initialData ?? null) !== seenInitial) {
+    setSeenInitial(input.initialData ?? null);
+    if (input.initialData) setData(input.initialData);
+  }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
@@ -51,6 +60,8 @@ export function usePricingSheet(input: {
 
   useEffect(() => {
     if (!input.enabled || !activeId) return;
+    // Already loaded with the page and nothing asked for a reload.
+    if (nonce === 0 && activeId === initialDocId) return;
     let cancelled = false;
     void (async () => {
       setLoading(true);
@@ -69,7 +80,7 @@ export function usePricingSheet(input: {
     return () => {
       cancelled = true;
     };
-  }, [activeId, input.enabled, input.projectId, nonce]);
+  }, [activeId, initialDocId, input.enabled, input.projectId, nonce]);
 
   const applyResult = useCallback((result: PricingActionState) => {
     if (result.error || !result.document) return;

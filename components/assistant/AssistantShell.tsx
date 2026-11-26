@@ -29,6 +29,7 @@ import {
   type EstimatePresentationView,
 } from "@/components/assistant/mode/WorkAreaBreakdown";
 import { EstimateBoard } from "@/components/assistant/mode/EstimateBoard";
+import { WorkAreaQuoteDescriptionEditor } from "@/components/work-areas/WorkAreaQuoteDescriptionEditor";
 import { EstimateSiteConditions } from "@/components/assistant/mode/EstimateSiteConditions";
 import {
   applyPricingToBoard,
@@ -328,6 +329,8 @@ type AssistantShellProps = {
   pendingAnalysisCount?: number;
   pendingNoteProposal?: NoteProposal | null;
   pricingSummary?: PricingSummary | null;
+  /** UI v5: the pricing sheet loaded with the page (Estimate board lines). */
+  initialPricingSheet?: import("@/lib/pricing/types").PricingWorkspaceData | null;
   quoteSummary?: QuoteSummary | null;
   /** Server-authoritative Scope Discovery flag — never from client env. */
   scopeDiscoveryEnabled?: boolean;
@@ -442,6 +445,7 @@ export function AssistantShell({
   pendingAnalysisCount = 0,
   pendingNoteProposal = null,
   pricingSummary = null,
+  initialPricingSheet = null,
   quoteSummary = null,
   scopeDiscoveryEnabled = false,
   scopeDiscoveryInitialResults = null,
@@ -762,6 +766,7 @@ export function AssistantShell({
     pricingId: pricingSummary?.id ?? null,
     estimateId: generationProjection?.estimateId ?? null,
     enabled: true,
+    initialData: initialPricingSheet,
   });
   const [projectConditionsFocusKey, setProjectConditionsFocusKey] = useState<
     string | null
@@ -4317,6 +4322,19 @@ export function AssistantShell({
                       estimateBoardAreas ? (
                         <EstimateBoard
                           areas={estimateBoardView ?? estimateBoardAreas}
+                          renderQuoteText={
+                            canRunEstimates
+                              ? (area) => (
+                                  <WorkAreaQuoteDescriptionEditor
+                                    projectId={project.id}
+                                    workAreaId={area.id}
+                                    workAreaName={area.name}
+                                    initialDescription={area.quoteText}
+                                    variant="compact"
+                                  />
+                                )
+                              : undefined
+                          }
                           onAddLine={
                             canRunEstimates
                               ? async (areaId) => {

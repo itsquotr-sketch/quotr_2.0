@@ -19,6 +19,7 @@ import {
 } from "@/lib/project-notes/note-loaders";
 import {
   getLatestPricingSummaryWithContext,
+  getPricingWorkspaceDataWithContext,
   getProjectWorkspaceTabContextWithContext,
 } from "@/lib/pricing/pricing-loaders";
 import { getLatestQuoteSummaryWithContext } from "@/lib/quotes/quote-loaders";
@@ -68,6 +69,13 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
     }
 
     const pricingSummaryPromise = getLatestPricingSummaryWithContext(auth, projectId);
+    // UI v5: the Estimate board shows and edits the pricing sheet's lines, so
+    // load the sheet with the page (no switch-over after load).
+    const pricingSheetPromise = pricingSummaryPromise
+      .then((summary) =>
+        summary ? getPricingWorkspaceDataWithContext(auth, projectId, summary.id) : null
+      )
+      .catch(() => null);
 
     const [
       project,
@@ -80,6 +88,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       documents,
       onboardingAccess,
       labourRates,
+      pricingSheet,
     ] = await Promise.all([
       getProjectWithContext(auth, projectId),
       getAssistantStateWithContext(auth, projectId),
@@ -93,6 +102,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       readProjectDocumentsForJobDetails(auth.supabase, projectId, auth.orgId),
       getOnboardingAccess(),
       loadCaptureLabourRates(auth.supabase, auth.orgId),
+      pricingSheetPromise,
     ]);
 
     return {
@@ -107,6 +117,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       canUploadFiles: memberCanEditProjects(onboardingAccess.role),
       canRunEstimates: memberCanRunEstimates(onboardingAccess.role),
       labourRates,
+      pricingSheet,
     };
   });
 
@@ -122,6 +133,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
     canUploadFiles,
     canRunEstimates,
     labourRates,
+    pricingSheet,
   } = pageData;
 
   const hasEstimate = Boolean(assistantState.estimate);
@@ -195,6 +207,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
         canUploadFiles={canUploadFiles}
         canRunEstimates={canRunEstimates}
         labourRates={labourRates}
+        initialPricingSheet={pricingSheet}
         initialEstimateSection={parseEstimateSection(query.estimate)}
         initialReviewProductivity={query.reviewProductivity === "1"}
       />

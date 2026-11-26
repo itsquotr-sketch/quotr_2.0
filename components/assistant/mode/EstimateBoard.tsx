@@ -53,6 +53,8 @@ export type EstimateBoardProps = {
   renderLineActions?: (line: BoardLine, close: () => void) => ReactNode;
   /** Adds a line to a work area; resolves to the new board line id to open. */
   onAddLine?: (areaId: string) => Promise<string | null>;
+  /** "On the quote" text with its editor (Edit / Save / generate). */
+  renderQuoteText?: (area: BoardArea) => ReactNode;
 };
 
 export function EstimateBoard({
@@ -62,6 +64,7 @@ export function EstimateBoard({
   onFocusApplied,
   renderLineActions,
   onAddLine,
+  renderQuoteText,
 }: EstimateBoardProps) {
   const [adding, setAdding] = useState<string | null>(null);
   const [filter, setFilter] = useState<BoardFilter>(initialFilter);
@@ -209,7 +212,12 @@ export function EstimateBoard({
 
               {open ? (
                 <div id={panelId}>
-                  {area.quoteText ? (
+                  {renderQuoteText ? (
+                    <div className="border-t border-border/70 bg-muted/30 px-4 py-3 sm:px-5" data-board-quote-text>
+                      <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-foreground/70">On the quote</p>
+                      {renderQuoteText(area)}
+                    </div>
+                  ) : area.quoteText ? (
                     <div className="border-t border-border/70 bg-muted/30 px-4 py-3 sm:px-5" data-board-quote-text>
                       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/70">On the quote</p>
                       <p className="mt-1 line-clamp-2 text-sm leading-6 sm:line-clamp-none">{area.quoteText}</p>
