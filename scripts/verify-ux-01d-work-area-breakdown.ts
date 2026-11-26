@@ -72,7 +72,7 @@ check(
   shell.includes("initialEstimateSection = \"overview\"") &&
     shell.includes("data-estimate-view={estimateView}") &&
     breakdown.includes("data-estimate-view-tab={item.id}") &&
-    breakdown.includes('id: "overview", label: "Overview"')
+    breakdown.includes('id: "overview", label: "Summary"') /* UI v5 wording */
 );
 
 check(
@@ -83,7 +83,7 @@ check(
     !reviewHandler.includes("fetch(") &&
     !reviewHandler.includes("saveBrief") &&
     shell.includes("onChange={setEstimateView}") &&
-    breakdown.includes('id: "overview", label: "Overview"') &&
+    breakdown.includes('id: "overview", label: "Summary"') /* UI v5 wording */ &&
     !breakdown.includes("Back to overview") &&
     !breakdown.includes("data-back-to-overview")
 );

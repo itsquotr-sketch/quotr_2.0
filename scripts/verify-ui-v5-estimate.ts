@@ -27,5 +27,11 @@ check("E9 line rows: name, working line, cost on the right", wab.includes("data-
 check("E10 labour working shows hours per unit × hourly cost", wab.includes("// Labour: quantity · hours per unit (= hours) × hourly cost"));
 check("E11 work areas open by default", wab.includes("() => new Set(model.cards.map((card) => card.id))"));
 check("E12 productivity confirm actions kept", wab.includes("Use this rate") && wab.includes("<RevisedHoursField") && wab.includes("<FlooringLineRecovery"));
+const tk = read("components/assistant/mode/EstimateTakeoffViews.tsx");
+const layout = read("lib/assistant/presentation/estimate-ready-layout.ts");
+check("E13 tabs use the mock words", wab.includes('label: "Summary"') && wab.includes('label: "Lines"') && wab.includes('label: "Checks"') && !wab.includes("Materials takeoff"));
+check("E14 Estimate Basis recap starts closed, renamed", layout.includes("return false;") && shell.includes('title="What this estimate is based on"'));
+check("E15 takeoffs hide an empty Portion column", tk.includes("const showPortion = rows.some((row) => Boolean(row.portion));"));
+check("E16 one View work area per area on desktop, task first on labour", tk.includes("Desktop: one link per work area instead of one per line.") && tk.indexOf("data-labour-activity") < tk.indexOf("data-worker-type"));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

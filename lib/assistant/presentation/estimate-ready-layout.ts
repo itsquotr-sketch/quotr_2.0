@@ -3,7 +3,8 @@
  *
  * The commercial summary lives in the main overview. A second column would
  * repeat the Assistant, so estimate-ready stays one column at every width.
- * Estimate Basis starts open from the desktop breakpoint and closed below it.
+ * UI v5 (2026-11-26): Estimate Basis starts closed at every width — the brief,
+ * work areas and conditions now live on the Details page; this is a recap.
  */
 
 export const ESTIMATE_BASIS_DESKTOP_MIN_PX = 1024;
@@ -12,7 +13,8 @@ export const ESTIMATE_BASIS_DESKTOP_QUERY = "(min-width: 1024px)";
 export type AssistantLayoutMode = "planning" | "estimate_ready" | "edit_job";
 
 export function estimateBasisStartsExpanded(matchesDesktop: boolean): boolean {
-  return matchesDesktop;
+  void matchesDesktop;
+  return false;
 }
 
 export function estimateBasisExpandedAt(widthPx: number): boolean {

@@ -4263,6 +4263,7 @@ export function AssistantShell({
                   />
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                   <CompletedSetupDisclosure
+                    title="What this estimate is based on"
                     className="min-w-0 flex-1"
                     summaryLine={setupSummaryLine}
                     chips={setupChips}

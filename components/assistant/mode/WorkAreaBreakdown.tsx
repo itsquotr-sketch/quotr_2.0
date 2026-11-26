@@ -68,11 +68,12 @@ export function EstimateViewControl({
   onChange: (view: EstimatePresentationView) => void;
 }) {
   const items: { id: EstimatePresentationView; label: string }[] = [
-    { id: "overview", label: "Overview" },
-    { id: "work_areas", label: "By work area" },
-    { id: "materials", label: "Materials takeoff" },
-    { id: "labour", label: "Labour takeoff" },
-    { id: "checks", label: "Assumptions & checks" },
+    // UI v5 mock wording (owner-approved overhaul 2026-11-26).
+    { id: "overview", label: "Summary" },
+    { id: "work_areas", label: "Lines" },
+    { id: "materials", label: "Materials" },
+    { id: "labour", label: "Labour" },
+    { id: "checks", label: "Checks" },
   ];
   return (
     <div className="min-w-0 max-w-full overflow-x-hidden" data-estimate-view-control>
@@ -96,7 +97,7 @@ export function EstimateViewControl({
       role="tablist"
       aria-label="Estimate view"
       data-estimate-view-scroll
-      className="hidden max-w-full flex-wrap gap-1 border-b border-border md:flex"
+      className="hidden w-fit max-w-full flex-wrap gap-1 rounded-full bg-muted p-1 md:flex"
     >
       {items.map((item) => {
         const selected = view === item.id;
@@ -108,10 +109,10 @@ export function EstimateViewControl({
             aria-selected={selected}
             data-estimate-view-tab={item.id}
             className={cn(
-              "min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]",
+              "min-h-10 rounded-full px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]",
               selected
-                ? "border-b-2 border-[var(--brand-orange)] font-medium text-foreground"
-                : "text-muted-foreground"
+                ? "bg-card text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             )}
             onClick={() => onChange(item.id)}
           >

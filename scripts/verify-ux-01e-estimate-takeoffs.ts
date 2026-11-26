@@ -152,11 +152,12 @@ check(
   "1 all five views, Overview default",
   shell.includes("initialEstimateSection = \"overview\"") &&
     shell.includes("data-estimate-view={estimateView}") &&
-    control.includes('id: "overview", label: "Overview"') &&
-    control.includes('id: "work_areas", label: "By work area"') &&
-    control.includes('id: "materials", label: "Materials takeoff"') &&
-    control.includes('id: "labour", label: "Labour takeoff"') &&
-    control.includes('id: "checks", label: "Assumptions & checks"') &&
+    // UI v5 mock wording (owner-approved overhaul 2026-11-26); same five views.
+    control.includes('id: "overview", label: "Summary"') &&
+    control.includes('id: "work_areas", label: "Lines"') &&
+    control.includes('id: "materials", label: "Materials"') &&
+    control.includes('id: "labour", label: "Labour"') &&
+    control.includes('id: "checks", label: "Checks"') &&
     shell.includes('estimateView === "materials"') &&
     shell.includes('estimateView === "labour"') &&
     shell.includes('estimateView === "checks"')
