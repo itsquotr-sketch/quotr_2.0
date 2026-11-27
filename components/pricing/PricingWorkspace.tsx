@@ -22,6 +22,7 @@ import { PricingReviewChecklist } from "@/components/pricing/PricingReviewCheckl
 import { PricingSummaryPanel } from "@/components/pricing/PricingSummaryPanel";
 import { PricingTermsCard } from "@/components/pricing/PricingTermsCard";
 import { PricingWorkAreaSection } from "@/components/pricing/PricingWorkAreaSection";
+import { PricingMoneyRows } from "@/components/pricing/PricingMoneyRows";
 import {
   addPricingItem,
   applyPricingFinalSell,
@@ -111,7 +112,10 @@ export function PricingWorkspace({
   const [groupBy, setGroupBy] = useState<PricingGroupBy>("work_area");
   const [openRequest, setOpenRequest] = useState<string | null>(null);
   const [openRequestNonce, setOpenRequestNonce] = useState(0);
-  const [workAreaPricingOpen, setWorkAreaPricingOpen] = useState(true);
+  // UI v5: line detail starts closed (lines are edited on Estimate) unless something needs a price.
+  const [workAreaPricingOpen, setWorkAreaPricingOpen] = useState(
+    () => initialData.items.some((item) => pricingItemViewModel(item).pricingRequired)
+  );
   const revealedWorkAreaRef = useRef<string | null | undefined>(undefined);
   const [revealedWorkAreaId, setRevealedWorkAreaId] = useState<
     string | null | undefined
@@ -625,21 +629,6 @@ export function PricingWorkspace({
 
       <PricingAttention items={items} onJump={jumpToSection} />
 
-      <PricingSummaryPanel
-        className="md:hidden"
-        compact
-        document={document}
-        projectId={projectId}
-        items={items}
-        quoteSummary={quoteSummary}
-        pricingChangedAfterQuote={pricingChangedAfterQuote}
-        scopeQuoteBlock={scopeFinalisationBlock ?? scopeReview?.blocking ?? null}
-        estimateUpdateRequired={estimateUpdateRequired}
-        gstRegistered={gstRegistered}
-        defaultGstRate={defaultGstRate}
-        onTaxBasisUpdated={setDocument}
-        targetMarginPercent={targetMarginPercent}
-      />
 
       {quoteSummary != null ? (
         <p className="text-xs leading-relaxed text-muted-foreground md:hidden">
@@ -689,6 +678,44 @@ export function PricingWorkspace({
             }}
             onError={setSaveError}
           />
+          <PricingDecisionCard
+            document={document}
+            items={items}
+            workAreas={workAreas}
+            recommendedSell={latestEstimateRecommendedSell}
+            disabled={isSaving || excludedFromTotalBlock != null}
+            readOnly={!canEditPricing}
+            scopeUnresolved={scopeStillOpen}
+            pricesUnresolved={unresolvedPriceCount > 0}
+            onApplyFinalSell={handleApplyFinalSell}
+            targetMarginPercent={targetMarginPercent}
+          />
+
+          {/* UI v5 (mock): money only — work areas with cost, price, margin. Lines are edited on Estimate. */}
+          <PricingMoneyRows
+            projectId={projectId}
+            items={activeItems}
+            workAreas={workAreas}
+            targetMarginPercent={targetMarginPercent}
+          />
+
+          {/* Phone: summary after the price card and money rows (mock order). */}
+          <PricingSummaryPanel
+            className="md:hidden"
+            compact
+            document={document}
+            projectId={projectId}
+            items={items}
+            quoteSummary={quoteSummary}
+            pricingChangedAfterQuote={pricingChangedAfterQuote}
+            scopeQuoteBlock={scopeFinalisationBlock ?? scopeReview?.blocking ?? null}
+            estimateUpdateRequired={estimateUpdateRequired}
+            gstRegistered={gstRegistered}
+            defaultGstRate={defaultGstRate}
+            onTaxBasisUpdated={setDocument}
+            targetMarginPercent={targetMarginPercent}
+          />
+
           <details
             className="rounded-xl border border-border/60 bg-card shadow-none"
             open={workAreaPricingOpen}
@@ -719,7 +746,7 @@ export function PricingWorkspace({
                   </span>
                   <span className="mt-1 block text-sm leading-5 text-foreground/75">
                     {canEditPricing
-                      ? "Review and edit prices for each Work Area."
+                      ? "Every line, grouped and in bulk. Single lines are quicker to change on the Estimate page."
                       : "Review prices for each Work Area."}
                   </span>
                 </span>
@@ -798,18 +825,6 @@ export function PricingWorkspace({
             </div>
           </details>
 
-          <PricingDecisionCard
-            document={document}
-            items={items}
-            workAreas={workAreas}
-            recommendedSell={latestEstimateRecommendedSell}
-            disabled={isSaving || excludedFromTotalBlock != null}
-            readOnly={!canEditPricing}
-            scopeUnresolved={scopeStillOpen}
-            pricesUnresolved={unresolvedPriceCount > 0}
-            onApplyFinalSell={handleApplyFinalSell}
-            targetMarginPercent={targetMarginPercent}
-          />
 
           <details className="rounded-xl border border-border/60 bg-card shadow-none" data-pricing-quote-details>
             <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
@@ -915,6 +930,7 @@ export function PricingWorkspace({
         pricesUnresolved={unresolvedPriceCount > 0}
         onSaveDocument={canEditPricing ? handleSaveDocument : undefined}
         onMarkReviewed={canEditPricing ? markReviewedOnly : undefined}
+        onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}
         reviewLabel={reviewLabel}
         onRecalibrate={() => {
           globalThis.document

@@ -339,6 +339,8 @@ type AssistantShellProps = {
   canUploadFiles?: boolean;
   canRunEstimates?: boolean;
   initialEstimateSection?: EstimatePresentationView;
+  /** UI v5: open this work area on the Estimate board (?area= from Price). */
+  initialFocusWorkAreaId?: string | null;
   initialReviewProductivity?: boolean;
   labourRates?: readonly OrganisationRate[];
 };
@@ -453,6 +455,7 @@ export function AssistantShell({
   canUploadFiles = false,
   canRunEstimates = true,
   initialEstimateSection = "overview",
+  initialFocusWorkAreaId = null,
   initialReviewProductivity = false,
   labourRates = [],
 }: AssistantShellProps) {
@@ -670,7 +673,7 @@ export function AssistantShell({
   const [estimateView, setEstimateViewState] = useState<EstimatePresentationView>(
     initialEstimateSection
   );
-  const [focusWorkAreaId, setFocusWorkAreaId] = useState<string | null>(null);
+  const [focusWorkAreaId, setFocusWorkAreaId] = useState<string | null>(initialFocusWorkAreaId);
   const setEstimateView = useCallback((view: EstimatePresentationView) => {
     setEstimateViewState(view);
     if (typeof window === "undefined") return;

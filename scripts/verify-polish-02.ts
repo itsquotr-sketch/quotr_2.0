@@ -142,9 +142,11 @@ check(
 
 console.log("\n--- PRICING ---\n");
 check(
-  "Work Area pricing expanded by default",
+  // UI v5 (owner-approved 2026-11-26): Price is money only; line detail starts
+  // closed unless a line still needs a price (lines are edited on Estimate).
+  "Work Area pricing opens by default only when a line needs a price",
   pricingWorkspace.includes(
-    "const [workAreaPricingOpen, setWorkAreaPricingOpen] = useState(true)"
+    "() => initialData.items.some((item) => pricingItemViewModel(item).pricingRequired)"
   ) &&
     pricingWorkspace.includes("open={workAreaPricingOpen}") &&
     pricingWorkspace.includes("data-pricing-work-area-adjustments")
@@ -154,7 +156,7 @@ check(
   pricingWorkspace.includes("<details") &&
     pricingWorkspace.includes("Work Area pricing") &&
     pricingWorkspace.includes("setWorkAreaPricingOpen") &&
-    pricingWorkspace.includes("Review and edit prices for each Work Area.")
+    pricingWorkspace.includes("Single lines are quicker to change on the Estimate page.")
 );
 check(
   "duplicate Project identity block absent on Pricing",

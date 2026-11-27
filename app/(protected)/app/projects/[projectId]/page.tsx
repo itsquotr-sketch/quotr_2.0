@@ -48,7 +48,7 @@ export const runtime = "nodejs";
 
 type ProjectPageProps = {
   params: Promise<{ projectId: string }>;
-  searchParams: Promise<{ estimate?: string; updateEstimate?: string; reviewProductivity?: string }>;
+  searchParams: Promise<{ estimate?: string; updateEstimate?: string; reviewProductivity?: string; area?: string }>;
 };
 
 export default async function ProjectPage({ params, searchParams }: ProjectPageProps) {
@@ -210,6 +210,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
         initialPricingSheet={pricingSheet}
         initialEstimateSection={parseEstimateSection(query.estimate)}
         initialReviewProductivity={query.reviewProductivity === "1"}
+        initialFocusWorkAreaId={typeof query.area === "string" ? query.area : null}
       />
       {hasEstimate || tabContext.hasEstimate ? (
         <div className="mt-3" data-post-estimate-guidance="true">

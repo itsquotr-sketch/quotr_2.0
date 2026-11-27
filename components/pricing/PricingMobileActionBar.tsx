@@ -45,6 +45,8 @@ type PricingMobileActionBarProps = {
   needsRecalibration?: boolean;
   onSaveDocument?: () => void;
   onMarkReviewed?: () => Promise<void>;
+  /** UI v5 (G7): "Prepare quote" marks pricing reviewed, then creates the quote (same as desktop). */
+  onPrepareQuote?: () => Promise<boolean>;
   reviewLabel?: string | null;
   onRecalibrate?: () => void;
   canEdit?: boolean;
@@ -70,6 +72,7 @@ export function PricingMobileActionBar({
   needsRecalibration = false,
   onSaveDocument,
   onMarkReviewed,
+  onPrepareQuote,
   reviewLabel = null,
   onRecalibrate,
   canEdit = true,
@@ -210,6 +213,16 @@ export function PricingMobileActionBar({
                   {reviewBlock}
                 </p>
               ) : null}
+              {onPrepareQuote && !reviewBlock && !quoteBlockedReason ? (
+                <CreateQuoteButton
+                  projectId={projectId}
+                  pricingDocumentId={document.id}
+                  isReviewed={false}
+                  quoteSummary={null}
+                  presentation="bar"
+                  onPrepare={onPrepareQuote}
+                />
+              ) : (
               <Button
                 type="button"
                 className="h-11 min-h-11 w-full"
@@ -221,6 +234,7 @@ export function PricingMobileActionBar({
               >
                 {reviewLabel ?? "Mark as reviewed"}
               </Button>
+              )}
               {hasUnsavedChanges && onSaveDocument ? (
                 <Button
                   type="button"

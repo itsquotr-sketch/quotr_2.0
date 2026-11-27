@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,28 +54,40 @@ export function PricingDecisionCard({
     storedSell: document.subtotal_sell,
     recommendedSell,
   });
-  const [mode, setMode] = useState<"recommended" | "own">(selection.mode);
+  // UI v5 (mock): "By margin" or "By total price". Both save a total through the
+  // same action; a margin is just a way of typing the total (cost ÷ (1 − margin)).
+  const storedMarginText = Number.isFinite(document.margin_percent) ? document.margin_percent.toFixed(1) : "";
+  const [mode, setMode] = useState<"recommended" | "own" | "margin">(selection.mode === "own" ? "own" : "margin");
   const [ownPrice, setOwnPrice] = useState(selection.field);
+  const [marginInput, setMarginInput] = useState(storedMarginText);
   const [trackedStoredSell, setTrackedStoredSell] = useState(selection.field);
   if (trackedStoredSell !== selection.field) {
     setTrackedStoredSell(selection.field);
     setOwnPrice(selection.field);
-    setMode(selection.mode);
+    setMarginInput(storedMarginText);
+    // Keep the method the person was using; otherwise follow what is stored.
+    setMode((current) => (current === "margin" || current === "own" ? current : selection.mode === "own" ? "own" : "margin"));
   }
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const typedSell = Number(ownPrice);
+  const marginNumber = Number(marginInput);
+  const marginSell =
+    view.costKnown && marginInput.trim() !== "" && Number.isFinite(marginNumber) && marginNumber < 100
+      ? Math.round((document.subtotal_cost / (1 - marginNumber / 100)) * 100) / 100
+      : Number.NaN;
+  const typedSell = mode === "margin" ? marginSell : Number(ownPrice);
+  const choosing = mode === "own" || mode === "margin";
   const previewMargin = !view.costKnown
     ? ({ ok: false, error: "Margin unavailable until every cost is known." } as const)
-    : mode === "own" && Number.isFinite(typedSell)
+    : choosing && Number.isFinite(typedSell)
       ? presentExpectedGrossMarginPercent(document.subtotal_cost, typedSell)
       : presentExpectedGrossMarginPercent(
           document.subtotal_cost,
           document.subtotal_sell
         );
   // UI v5 margin protection (G3). Uses the server's own allocation rule to preview each line.
-  const ownMode = mode === "own" && Number.isFinite(typedSell) && typedSell > 0;
+  const ownMode = choosing && Number.isFinite(typedSell) && typedSell > 0;
   const { linesBelowCost, belowTarget: belowTargetRaw } = finalSellProtection({
     items,
     currentSell: document.subtotal_sell,
@@ -84,11 +97,16 @@ export function PricingDecisionCard({
   });
   const belowTarget = ownMode && belowTargetRaw;
   const [belowCostConfirmed, setBelowCostConfirmed] = useState(false);
-  const [confirmedFor, setConfirmedFor] = useState(ownPrice);
-  if (confirmedFor !== ownPrice) {
-    setConfirmedFor(ownPrice);
+  const confirmKey = `${mode}:${mode === "margin" ? marginInput : ownPrice}`;
+  const [confirmedFor, setConfirmedFor] = useState(confirmKey);
+  if (confirmedFor !== confirmKey) {
+    setConfirmedFor(confirmKey);
     setBelowCostConfirmed(false);
   }
+  const markup =
+    mode === "margin" && Number.isFinite(marginNumber) && marginNumber < 100
+      ? (1 / (1 - marginNumber / 100) - 1) * 100
+      : null;
   const youMake =
     ownMode && previewMargin.ok && view.costKnown ? formatPricingMoney(typedSell - document.subtotal_cost) : null;
   const storedMargin = formatProfitabilityDisplay({
@@ -127,9 +145,16 @@ export function PricingDecisionCard({
       data-pricing-decision-card="true"
       data-pricing-using-recommended={usingRecommended ? "true" : "false"}
     >
-      <div>
-        <h2 className="text-base font-semibold">{priceCopy.heading}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{priceCopy.detail}</p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold tracking-tight">Set your price</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{priceCopy.heading}.</span> {priceCopy.detail}
+          </p>
+        </div>
+        <span className="rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold text-background">
+          Internal · never on the quote
+        </span>
       </div>
 
       {priceDifference != null && recommendedSell != null ? (
@@ -155,31 +180,84 @@ export function PricingDecisionCard({
         </div>
       ) : (
       <div className="space-y-3" data-pricing-final-price-control>
-        <div className="flex flex-col gap-2">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 text-sm font-medium outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:checked]:border-foreground/70 has-[:checked]:bg-accent">
-            <input
-              type="radio"
-              name="pricing-final-mode"
-              checked={mode === "recommended"}
-              disabled={disabled || recommendedSell == null}
-              onChange={() => setMode("recommended")}
-            />
-            Use Quotr recommendation
-          </label>
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border bg-background px-3 text-sm font-medium outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:checked]:border-foreground/70 has-[:checked]:bg-accent">
-            <input
-              type="radio"
-              name="pricing-final-mode"
-              checked={mode === "own"}
+        <div role="radiogroup" aria-label="Pricing method" className="grid w-full grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:w-fit" data-pricing-method>
+          {(
+            [
+              ["margin", "By margin"],
+              ["own", "By total price"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-checked={mode === key}
               disabled={disabled}
-              onChange={() => setMode("own")}
-            />
-            Set my own price
-          </label>
+              className={cn(
+                "min-h-10 rounded-lg px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                mode === key ? "bg-card text-foreground shadow-sm" : "text-foreground/70 hover:text-foreground"
+              )}
+              onClick={() => setMode(key)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+        <span className="sr-only">Set my own price</span>
 
-        {mode === "own" ? (
+        {mode === "margin" ? (
+          <div className="space-y-2" data-pricing-margin-control>
+            <div className="flex items-center gap-4">
+              <div className="grid w-32 shrink-0 gap-1">
+                <Label htmlFor="pricing-margin">Margin</Label>
+                <div className="relative">
+                  <Input
+                    id="pricing-margin"
+                    inputMode="decimal"
+                    className="pr-8 tabular-nums"
+                    value={marginInput}
+                    disabled={disabled || isPending || !view.costKnown}
+                    onChange={(event) => setMarginInput(event.target.value)}
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={60}
+                step={0.5}
+                aria-label="Margin percentage"
+                className="min-w-0 flex-1 accent-[var(--brand-orange)]"
+                value={Number.isFinite(marginNumber) ? Math.min(Math.max(marginNumber, 0), 60) : 0}
+                disabled={disabled || isPending || !view.costKnown}
+                onChange={(event) => setMarginInput(event.target.value)}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {markup != null ? `= ${markup.toFixed(1)}% markup on cost` : "Enter a margin below 100%."}
+              {targetMarginPercent != null && Math.abs(marginNumber - targetMarginPercent) > 0.05 ? (
+                <>
+                  {" · "}
+                  <button
+                    type="button"
+                    className="font-semibold text-foreground underline-offset-4 hover:underline"
+                    onClick={() => setMarginInput(targetMarginPercent.toFixed(1))}
+                  >
+                    Reset to your {formatPricingPercent(targetMarginPercent)} target
+                  </button>
+                </>
+              ) : targetMarginPercent != null ? (
+                " · your target margin"
+              ) : null}
+            </p>
+          </div>
+        ) : null}
+
+        {mode === "own" || mode === "margin" ? (
           <div className="space-y-2">
+            {mode === "own" ? (
+            <>
             <Label htmlFor="pricing-final-sell">
               {priceCopy.fieldLabel}{view.showGst ? " (ex GST)" : ""}
             </Label>
@@ -190,6 +268,8 @@ export function PricingDecisionCard({
               disabled={disabled || isPending}
               onChange={(event) => setOwnPrice(event.target.value)}
             />
+            </>
+            ) : null}
             {!view.costKnown ? (
               <p className="text-xs text-muted-foreground" data-pricing-own-margin-preview>
                 Margin unavailable until every cost is known.
@@ -249,17 +329,7 @@ export function PricingDecisionCard({
           </p>
         ) : null}
 
-        {mode === "recommended" && recommendedSell != null && !usingRecommended ? (
-          <Button
-            type="button"
-            className="h-11 w-full sm:w-auto"
-            disabled={disabled || isPending}
-            onClick={() => apply(recommendedSell)}
-          >
-            {isPending ? "Updating…" : "Use recommended price"}
-          </Button>
-        ) : null}
-        {mode === "own" ? (
+        {mode === "own" || mode === "margin" ? (
           <Button
             type="button"
             className="h-11 w-full sm:w-auto"
@@ -274,6 +344,19 @@ export function PricingDecisionCard({
           >
             {isPending ? "Updating…" : belowTarget || linesBelowCost > 0 ? "Apply anyway" : "Apply this price"}
           </Button>
+        ) : null}
+        {recommendedSell != null && !usingRecommended ? (
+          <p className="text-sm text-muted-foreground" data-pricing-use-recommended>
+            <button
+              type="button"
+              className="min-h-9 font-semibold text-foreground underline-offset-4 hover:underline disabled:opacity-60"
+              disabled={disabled || isPending}
+              onClick={() => apply(recommendedSell)}
+            >
+              Use Quotr recommendation
+            </button>{" "}
+            ({formatPricingMoney(recommendedSell)} ex GST)
+          </p>
         ) : null}
       </div>
       )}
