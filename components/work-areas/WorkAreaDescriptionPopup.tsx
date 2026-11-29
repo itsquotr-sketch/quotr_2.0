@@ -83,12 +83,14 @@ export function WorkAreaDescriptionPopup({
       }
       const next = result.quoteDescription ?? (draft.trim() || null);
       setSaved(next ?? "");
+      // Close before the follow-up: on Quote it refreshes the draft and
+      // redirects back to the same page, which would skip a later close.
+      setOpen(false);
       const after = await onSaved?.(next);
       if (after && after.error) {
         setError(`Description saved. ${after.error}`);
-        return;
+        setOpen(true);
       }
-      setOpen(false);
     } finally {
       setBusy(null);
     }
