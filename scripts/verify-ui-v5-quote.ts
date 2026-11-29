@@ -44,9 +44,10 @@ check("Quote sidebar leads with the ledger, document tools after", workspace.ind
 check("client-facing template untouched by these names", !/Full detail|Qty & prices|Prices only|By work area/.test(read("components/quotes/QuoteTemplate.tsx")));
 
 const qwDesk = read("components/quotes/QuoteWorkspace.tsx");
-check("Q12 desktop shows the quote document with tools, edit-details panel and sidebar (mock)", qwDesk.includes("data-quote-wide") && qwDesk.includes("data-quote-tools") && qwDesk.includes("data-quote-edit-details") && qwDesk.includes("{beforeSendingCard}"));
-check("Q13 phone keeps Finalise / Client preview tabs; desktop layout shown by CSS (no flash)", qwDesk.includes("lg:hidden print:block\" data-quote-narrow") && qwDesk.includes("hidden lg:block print:hidden\" data-quote-wide"));
-check("Q14 quote details form is rendered in one layout only (unique field ids)", qwDesk.includes("{isWide ? detailsSection : null}") && qwDesk.includes("{isWide ? null : detailsSection}"));
-check("Q15 one QuoteTemplate source; costs-never-included note", qwDesk.split("<QuoteTemplate").length === 2 && qwDesk.includes("Costs and margin are never included."));
+check("Q12 desktop shows the quote document with tools, edit-details panel and sidebar (mock)", qwDesk.includes("data-quote-wide") && read("components/quotes/QuoteClientViewBar.tsx").includes("data-quote-tools") && qwDesk.includes("data-quote-edit-details") && qwDesk.includes("{beforeSendingCard}"));
+check("Q13 one simple layout at every size (no Finalise / Client preview tabs)", !qwDesk.includes("data-quote-narrow") && !qwDesk.includes('role="tablist"') && qwDesk.includes("<div data-quote-wide>"));
+check("Q14 compact client-view bar: 3 modes + Qty & unit / Item prices chips", read("components/quotes/QuoteClientViewBar.tsx").includes('label: "Qty & unit"') && read("components/quotes/QuoteClientViewBar.tsx").includes('label: "Item prices"') && qwDesk.includes("<QuoteClientViewBar"));
+check("Q16 draft action card: Send quote, Edit quote details, Download PDF; ledger shows figures only", qwDesk.includes("data-quote-draft-actions") && qwDesk.includes("Download PDF") && qwDesk.includes('figures="full" showActions={false}'));
+check("Q15 one QuoteTemplate source; costs-never-included note", qwDesk.split("<QuoteTemplate").length === 2 && read("components/quotes/QuoteClientViewBar.tsx").includes("Costs and margin are never included."));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

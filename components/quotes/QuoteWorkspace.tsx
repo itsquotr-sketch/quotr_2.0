@@ -4,13 +4,13 @@ import type { QuoteLedgerMargin } from "@/lib/quotes/ledger-margin";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
-import { Eye, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { QuoteHeader } from "@/components/quotes/QuoteHeader";
 import { mobileQuoteContentPadClass } from "@/components/layout/mobile-nav-metrics";
 import { QuoteMobileActionBar } from "@/components/quotes/QuoteMobileActionBar";
 import { QuoteDisplayControl } from "@/components/quotes/QuoteDisplayControl";
+import { QuoteClientViewBar } from "@/components/quotes/QuoteClientViewBar";
 import { QuoteTemplate } from "@/components/quotes/QuoteTemplate";
-import { QuotePresentationControl } from "@/components/quotes/QuotePresentationControl";
 import { QuoteSummaryPanel } from "@/components/quotes/QuoteSummaryPanel";
 import { QuoteTermsCard } from "@/components/quotes/QuoteTermsCard";
 import { Input } from "@/components/ui/input";
@@ -48,7 +48,6 @@ import {
 import { REFRESH_FROM_PRICING_STATUSES } from "@/lib/quotes/revision";
 import type { QuoteDisplayOptions } from "@/lib/quotes/display-options";
 import {
-  formatQuoteDisplayPreview,
   resolveQuoteDisplayOptions,
 } from "@/lib/quotes/display-options";
 import type { QuotePresentationMode } from "@/lib/quotes/presentation";
@@ -59,9 +58,9 @@ import { QuoteAcceptanceDetails } from "@/components/quotes/QuoteAcceptanceDetai
 import { QuoteSendSheet } from "@/components/quotes/QuoteSendSheet";
 import { resolveDisplayTimezone } from "@/lib/org/timezone";
 import { formatQuoteDateTime } from "@/lib/quotes/display";
-import { quoteDocumentViewModel, quoteItemViewModel } from "@/lib/quotes/financial-view-model";
+import { quoteItemViewModel } from "@/lib/quotes/financial-view-model";
 import { arrayToTextList } from "@/lib/pricing/calculations";
-import { useIsDesktop, useMediaQuery } from "@/lib/hooks/use-media-query";
+import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { formatPricingMoney } from "@/lib/pricing/format";
 import { groupQuoteItemsBySection } from "@/lib/quotes/mappers";
 import {
@@ -110,12 +109,6 @@ export function QuoteWorkspace({
 }: QuoteWorkspaceProps) {
   const router = useRouter();
   const isDesktop = useIsDesktop();
-  const isWide = useMediaQuery("(min-width: 1024px)");
-  const initiallyEditable = canMutateQuoteSnapshot(initialData.quote);
-  const [viewMode, setViewMode] = useState<"review" | "preview">(
-    initiallyEditable ? "review" : "preview"
-  );
-  const [trackedEditable, setTrackedEditable] = useState(initiallyEditable);
   const [isSaving, startSave] = useTransition();
   const [choicePending, setChoicePending] = useState<
     null | "presentation" | "display"
@@ -175,12 +168,6 @@ export function QuoteWorkspace({
   const projectId = quote.project_id;
 
   const isEditable = canMutateQuoteSnapshot(quote);
-  if (trackedEditable !== isEditable) {
-    setTrackedEditable(isEditable);
-    setViewMode(isEditable ? "review" : "preview");
-  }
-  const showReview = viewMode === "review";
-  const reviewLabel = isEditable ? "Finalise" : "Details";
   const sendLockActive = quoteHasActiveSendLock(quote);
   const isSuperseded = quote.superseded_by_quote_id != null;
   const canRefreshFromPricing =
@@ -301,9 +288,6 @@ export function QuoteWorkspace({
     })();
   };
 
-  const clientDisplaySummary = formatQuoteDisplayPreview(
-    resolveQuoteDisplayOptions(quote)
-  );
   const clientMissing = !quote.client_name?.trim();
   const siteMissing = !quote.site_address?.trim();
   const clientContextMissing = clientMissing || siteMissing;
@@ -311,7 +295,6 @@ export function QuoteWorkspace({
     isEditable &&
     (!sameText(projectClientName, quote.client_name) ||
       !sameText(projectSiteAddress, quote.site_address));
-  const quoteFinance = quoteDocumentViewModel(quote);
   const presentation = presentQuoteClientDocument(quote, items);
   const workAreas = groupQuoteItemsBySection(items);
   const visibleItemCount = items.filter((item) => item.visible !== false).length;
@@ -353,7 +336,7 @@ export function QuoteWorkspace({
       <QuoteSummaryPanel
         quote={quote}
         margin={ledgerMargin}
-        figures={showReview || isWide ? "full" : "total"}
+        figures="full"
         showActions
         onSendQuote={
           canIssueQuoteDelivery(quote.status) ? () => setSendOpen(true) : undefined
@@ -429,82 +412,6 @@ export function QuoteWorkspace({
 
   // UI v5: shared blocks — the phone keeps its Finalise / Client preview tabs;
   // desktop (lg+) shows the quote document with these around it, as in the mock.
-  const readinessSection = (
-    <section id="quote-readiness" className="scroll-mt-24 px-4 py-4">
-      <h2 className="text-base font-semibold">
-        {isEditable ? "Before sending" : "Details"}
-      </h2>
-      {isEditable ? (
-        <>
-          <dl className="mt-3 space-y-2 text-sm">
-            <div className="flex justify-between gap-3">
-              <dt>Quote document</dt>
-              <dd>{visibleItemCount === 0 ? "Needs attention" : "Ready"}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Client on Quote</dt>
-              <dd>{quote.client_name?.trim() || "Not added"}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Site on Quote</dt>
-              <dd>{quote.site_address?.trim() || "Not added"}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Recipient</dt>
-              <dd>Chosen when sending</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Terms</dt>
-              <dd>{quote.terms?.trim() ? "Complete" : "Optional"}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt>Total</dt>
-              <dd className="font-semibold tabular-nums">
-                {quoteFinance.showGst
-                  ? `${quoteFinance.totalInclGstFormatted} incl. GST`
-                  : quoteFinance.totalInclGstFormatted}
-              </dd>
-            </div>
-          </dl>
-          <p className="mt-3 text-sm text-muted-foreground">
-            You choose the client name and email when you send.
-            {projectClientEmail
-              ? " The project email only fills that step."
-              : ""}
-          </p>
-          {clientContextMissing ? (
-            <div className="mt-3 text-sm" role="status" data-quote-client-warning="true">
-              <p>
-                This Quote can be sent. Review how missing client or site details will appear to the recipient. You can still send this Quote.
-              </p>
-              <Link
-                href={`/app/projects/${projectId}/information#project-client-site`}
-                className="mt-2 inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
-              >
-                Edit project client and site
-              </Link>
-            </div>
-          ) : null}
-          {projectDetailsDiffer ? (
-            <p className="mt-3 text-sm text-muted-foreground" role="status">
-              Project details have changed since this Quote was created. Update the Draft to use the latest details.
-            </p>
-          ) : null}
-          {visibleItemCount === 0 ? (
-            <p className="mt-3 text-sm">
-              <a className="underline-offset-4 hover:underline" href="#quote-work-review">
-                Visible items · Needs attention
-              </a>
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="mt-1 text-sm text-muted-foreground">
-          This issued snapshot is not edited here. Client preview shows the document that was sent.
-        </p>
-      )}
-    </section>
-  );
   const detailsSection = (
     <section id="quote-edit-details" className="scroll-mt-24 px-4 py-4">
       <h2 className="text-base font-semibold">Quote details</h2>
@@ -585,42 +492,6 @@ export function QuoteWorkspace({
           </div>
         </dl>
       )}
-    </section>
-  );
-  const presentationSection = (
-    <section className="px-4 py-4">
-      <h2 className="text-base font-semibold">Client presentation</h2>
-      <div className="mt-3 grid gap-4">
-        {isEditable ? (
-          <>
-            {choicePending ? (
-              <p
-                className="text-sm text-muted-foreground"
-                role="status"
-                data-quote-choice-pending={choicePending}
-              >
-                {choicePending === "presentation"
-                  ? "Saving client presentation…"
-                  : "Saving quote display…"}
-              </p>
-            ) : null}
-            <QuotePresentationControl
-              value={quote.presentation_mode}
-              disabled={isSaving || choicePending != null}
-              onChange={handlePresentationModeChange}
-            />
-            <QuoteDisplayControl
-              quote={quote}
-              disabled={isSaving || choicePending != null}
-              onChange={handleDisplayOptionsChange}
-            />
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {presentationLabel}. Client will see: {clientDisplaySummary}
-          </p>
-        )}
-      </div>
     </section>
   );
   const workReviewSection = (
@@ -768,8 +639,8 @@ export function QuoteWorkspace({
   const clientFirstName = quote.client_name?.trim().split(/\s+/)[0] || "your client";
   const beforeSending = [
     { key: "document", label: "Quote document", ok: visibleItemCount > 0, missing: "Needs attention", blocking: true },
-    { key: "client", label: "Client name", ok: Boolean(quote.client_name?.trim()), missing: "Not added", blocking: false },
-    { key: "site", label: "Site address", ok: Boolean(quote.site_address?.trim()), missing: "Not added", blocking: false },
+    { key: "client", label: "Client on Quote", ok: Boolean(quote.client_name?.trim()), missing: "Not added", blocking: false },
+    { key: "site", label: "Site on Quote", ok: Boolean(quote.site_address?.trim()), missing: "Not added", blocking: false },
     { key: "terms", label: "Terms", ok: Boolean(quote.terms?.trim()), missing: "Optional", blocking: false },
   ];
   const beforeSendingCard = isEditable ? (
@@ -792,18 +663,64 @@ export function QuoteWorkspace({
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-muted-foreground">You choose the recipient when you send.</p>
-      {clientContextMissing ? (
-        <Link
-          href={`/app/projects/${projectId}/information#project-client-site`}
-          className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline"
+      <div className="mt-4 space-y-2" data-quote-draft-actions>
+        <Button
+          type="button"
+          className="min-h-11 w-full"
+          disabled={!canIssueQuoteDelivery(quote.status) || sendLockActive}
+          onClick={() => setSendOpen(true)}
         >
-          Add client details
-        </Link>
+          Send quote
+        </Button>
+        <p className="text-xs text-muted-foreground">You choose the client name and email when you send. Recipient: Chosen when sending.</p>
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 w-full"
+          onClick={() => {
+            const panel = globalThis.document.querySelector<HTMLDetailsElement>("[data-quote-wide] [data-quote-edit-details]");
+            if (panel) {
+              panel.open = true;
+              panel.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        >
+          Edit quote details
+        </Button>
+        <Button type="button" variant="quiet" className="min-h-11 w-full" onClick={handlePrint}>
+          <Printer className="mr-2 size-4" aria-hidden />
+          Download PDF
+        </Button>
+        <details className="pt-1 text-sm">
+          <summary className="cursor-pointer text-xs text-muted-foreground">More options</summary>
+          <div className="mt-2 space-y-2">
+            {canIssueQuoteDelivery(quote.status) && !sendLockActive ? (
+              <Button type="button" variant="ghost" className="w-full text-muted-foreground" onClick={() => void handleMarkSent()}>
+                Mark sent without email
+              </Button>
+            ) : null}
+            {canRefreshFromPricing ? (
+              <Button type="button" variant="ghost" className="w-full text-muted-foreground" disabled={isRevising} onClick={handleRefreshFromPricing}>
+                {isRevising ? "Updating…" : "Update from Pricing"}
+              </Button>
+            ) : null}
+          </div>
+        </details>
+      </div>
+      {clientContextMissing ? (
+        <div className="mt-3 text-xs text-muted-foreground" role="status" data-quote-client-warning="true">
+          <p>Client or site details are missing on this Quote. You can still send this Quote.</p>
+          <Link
+            href={`/app/projects/${projectId}/information#project-client-site`}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-foreground underline-offset-4 hover:underline"
+          >
+            Edit project client and site
+          </Link>
+        </div>
       ) : null}
       {projectDetailsDiffer ? (
         <p className="mt-2 text-xs text-muted-foreground" role="status">
-          Project details changed since this quote was made. Update the draft to use them.
+          Project details have changed since this Quote was created. Update the Draft to use the latest details.
         </p>
       ) : null}
     </section>
@@ -814,42 +731,37 @@ export function QuoteWorkspace({
       data-quote-view="document"
     >
       <div className="min-w-0 space-y-3">
-        <section className="space-y-3 rounded-2xl border border-border/70 bg-card px-4 py-4 print:hidden" data-quote-tools>
-          {isEditable ? (
-            <>
-              {choicePending ? (
-                <p className="text-sm text-muted-foreground" role="status" data-quote-choice-pending={choicePending}>
-                  {choicePending === "presentation" ? "Saving client presentation…" : "Saving quote display…"}
-                </p>
-              ) : null}
-              <QuotePresentationControl
-                value={quote.presentation_mode}
-                disabled={isSaving || choicePending != null}
-                onChange={handlePresentationModeChange}
-              />
-              <QuoteDisplayControl
-                quote={quote}
-                disabled={isSaving || choicePending != null}
-                onChange={handleDisplayOptionsChange}
-              />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {presentationLabel}. Client will see: {clientDisplaySummary}
-            </p>
-          )}
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" data-quote-exact-note>
-            <Eye className="size-4 shrink-0" aria-hidden />
-            Exactly what {clientFirstName} will see. Costs and margin are never included.
-          </p>
-        </section>
+        <QuoteClientViewBar
+          presentation={quote.presentation_mode}
+          display={resolveQuoteDisplayOptions(quote)}
+          clientName={clientFirstName}
+          disabled={isSaving || choicePending != null}
+          readOnly={!isEditable}
+          pendingLabel={choicePending ? "Saving…" : null}
+          onPresentationChange={handlePresentationModeChange}
+          onDisplayChange={handleDisplayOptionsChange}
+        />
         <details className="rounded-2xl border border-border/70 bg-card print:hidden" data-quote-edit-details>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
             {isEditable ? "Edit quote details" : "Quote details"}
-            <span className="text-xs font-normal text-muted-foreground">Title, dates, scope, work areas, terms</span>
+            <span className="text-xs font-normal text-muted-foreground">Title, dates, columns, terms</span>
           </summary>
           <div className="divide-y divide-border/60 border-t border-border/60">
-            {isWide ? detailsSection : null}
+            {isEditable ? null : (
+              <p className="px-4 py-3 text-sm text-muted-foreground">
+                This issued snapshot is not edited here. Create revision to change it.
+              </p>
+            )}
+            {detailsSection}
+            {isEditable && parseQuotePresentationMode(quote.presentation_mode) === "detailed" ? (
+              <section className="px-4 py-4" data-quote-customise-columns>
+                <QuoteDisplayControl
+                  quote={quote}
+                  disabled={isSaving || choicePending != null}
+                  onChange={handleDisplayOptionsChange}
+                />
+              </section>
+            ) : null}
             {workReviewSection}
             {termsSection}
           </div>
@@ -858,15 +770,24 @@ export function QuoteWorkspace({
           className="rounded-2xl border border-border/60 bg-card p-3 shadow-none sm:p-4 print:border-0 print:bg-transparent print:p-0 print:shadow-none"
           data-quote-customer-preview="wide"
         >
+          <h2 className="sr-only">What the client will see</h2>
           <div className="mx-auto w-full max-w-[760px] overflow-x-hidden">
             {quoteDocument}
           </div>
         </div>
       </div>
       <aside data-quote-sidebar="true" className="print:hidden">
-        <div data-quote-sidebar-stack="true" className="space-y-3 lg:sticky lg:top-0 lg:self-start">
+        <div data-quote-sidebar-stack="true" className="space-y-3 lg:sticky lg:top-0 lg:self-start xl:sticky">
           {beforeSendingCard}
-          {actionPanel}
+          {isEditable ? (
+            <>
+              <QuoteSummaryPanel quote={quote} margin={ledgerMargin} figures="full" showActions={false} />
+              <QuoteAcceptanceDetails quote={quote} acceptance={acceptance} timeZone={displayTimeZone} />
+              {deliveryAndHistory}
+            </>
+          ) : (
+            actionPanel
+          )}
         </div>
       </aside>
     </div>
@@ -964,121 +885,9 @@ export function QuoteWorkspace({
         </p>
       ) : null}
 
-      <div className="space-y-3 lg:hidden print:block" data-quote-narrow>
-      {(
-      <div
-        className="print:hidden"
-        role="tablist"
-        aria-label="Quote workspace view"
-        data-quote-view-control="true"
-      >
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/60 bg-card p-1">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={showReview}
-            className={cn(
-              "min-h-11 rounded-md px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              showReview
-                ? "bg-background font-semibold text-foreground"
-                : "text-muted-foreground"
-            )}
-            onClick={() => setViewMode("review")}
-          >
-            {reviewLabel}
-            {showReview ? <span className="sr-only"> selected</span> : null}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!showReview}
-            className={cn(
-              "min-h-11 rounded-md px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              !showReview
-                ? "bg-background font-semibold text-foreground"
-                : "text-muted-foreground"
-            )}
-            onClick={() => setViewMode("preview")}
-          >
-            Client preview
-            {!showReview ? <span className="sr-only"> selected</span> : null}
-          </button>
-        </div>
-      </div>
-      )}
-
-      <div className="space-y-3 print:hidden lg:hidden">{deliveryAndHistory}</div>
-
-      {(
-      <div
-        className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,20rem)] lg:gap-6 print:block xl:grid-cols-[minmax(0,1fr)_minmax(280px,320px)]"
-        data-quote-view={showReview ? (isEditable ? "finalise" : "details") : "preview"}
-      >
-        <div className="min-w-0 space-y-3">
-          <div
-            className={cn(
-              "divide-y divide-border/60 rounded-xl border border-border/60 bg-card shadow-none print:hidden",
-              !showReview && "hidden"
-            )}
-          >
-            {readinessSection}
-
-            {isWide ? null : detailsSection}
-
-            {presentationSection}
-
-            {workReviewSection}
-
-            {termsSection}
-          </div>
-
-          <div
-            className={cn(
-              "rounded-xl border border-border/60 bg-card p-3 shadow-none sm:p-4",
-              showReview ? "hidden print:block print:border-0 print:bg-transparent print:p-0 print:shadow-none" : "print:border-0 print:bg-transparent print:p-0 print:shadow-none"
-            )}
-            data-quote-customer-preview="true"
-            id="quote-client-preview"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
-              <div>
-                <p className="text-sm font-medium">What the client will see</p>
-                <p className="text-sm text-muted-foreground">
-                  Client will see: {clientDisplaySummary}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                onClick={() => setViewMode("review")}
-              >
-                {reviewLabel}
-              </Button>
-            </div>
-            <div className="mx-auto w-full max-w-[760px] overflow-x-hidden">
-              {quoteDocument}
-            </div>
-          </div>
-        </div>
-
-        <aside
-          data-quote-sidebar="true"
-          className="hidden print:hidden lg:block"
-        >
-          <div
-            data-quote-sidebar-stack="true"
-            className="space-y-3 lg:sticky lg:top-0 lg:self-start xl:sticky"
-          >
-            {actionPanel}
-          </div>
-        </aside>
-      </div>
-      )}
-      </div>
-
-      {/* Desktop (lg+): the mock layout, shown by CSS from the first paint. */}
-      <div className="hidden lg:block print:hidden" data-quote-wide>
+      {/* UI v5 (mock): one simple layout at every size — the document with its
+          controls, then the send card and ledger (stacked on phone). */}
+      <div data-quote-wide>
         {wideLayout}
       </div>
 
@@ -1092,10 +901,6 @@ export function QuoteWorkspace({
         isStatusPending={isStatusPending}
         onSave={handleSaveQuote}
         onPrint={handlePrint}
-        viewMode={viewMode}
-        reviewLabel={reviewLabel}
-        onShowReview={() => setViewMode("review")}
-        onShowPreview={() => setViewMode("preview")}
         onRefreshFromPricing={
           canRefreshFromPricing ? handleRefreshFromPricing : undefined
         }

@@ -104,15 +104,15 @@ export function QuoteMobileActionBar({
               {refreshLabel}
             </DropdownMenuItem>
           ) : null}
-          {viewMode === "preview" ? (
+          {viewMode === "preview" && onShowReview ? (
             <DropdownMenuItem className="min-h-11" onClick={onShowReview}>
               {reviewLabel}
             </DropdownMenuItem>
-          ) : (
+          ) : onShowPreview ? (
             <DropdownMenuItem className="min-h-11" onClick={onShowPreview}>
               Client preview
             </DropdownMenuItem>
-          )}
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 

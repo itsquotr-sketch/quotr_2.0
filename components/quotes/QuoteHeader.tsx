@@ -47,15 +47,13 @@ export function QuoteHeader({
             </h2>
             <StatusBadge variant={statusDef.variant}>{statusDef.label}</StatusBadge>
           </div>
-          <p className="text-sm font-medium text-foreground">
-            {formatQuoteNumberRevision(quote)}
-            {quoteIdentity ? ` · ${quoteIdentity}` : ""}
-          </p>
-          {context ? (
-            <p className="text-xs text-muted-foreground">{context}</p>
-          ) : null}
-          <p className="text-sm text-muted-foreground">{statusDef.description}</p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {/* UI v5: one quiet line — number, revision and dates. Client and site are in the job header. */}
+          <p className="sr-only">{statusDef.description}{context ? ` ${context}` : ""}</p>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground" data-quote-header-meta>
+            <span className="font-medium text-foreground">
+              {formatQuoteNumberRevision(quote)}
+              {quoteIdentity ? ` · ${quoteIdentity}` : ""}
+            </span>
             {quote.issue_date ? (
               <span>Issued {formatPricingDate(quote.issue_date)}</span>
             ) : null}
