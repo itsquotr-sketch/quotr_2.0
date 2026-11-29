@@ -49,5 +49,12 @@ check("Q13 one simple layout at every size (no Finalise / Client preview tabs)",
 check("Q14 compact client-view bar: 3 modes + Qty & unit / Item prices chips", read("components/quotes/QuoteClientViewBar.tsx").includes('label: "Qty & unit"') && read("components/quotes/QuoteClientViewBar.tsx").includes('label: "Item prices"') && qwDesk.includes("<QuoteClientViewBar"));
 check("Q16 draft action card: Send quote, Edit quote details, Download PDF; ledger shows figures only", qwDesk.includes("data-quote-draft-actions") && qwDesk.includes("Download PDF") && qwDesk.includes('figures="full" showActions={false}'));
 check("Q15 one QuoteTemplate source; costs-never-included note", qwDesk.split("<QuoteTemplate").length === 2 && read("components/quotes/QuoteClientViewBar.tsx").includes("Costs and margin are never included."));
+// UI v5 polish: description pop-up, tidy details, no phone summary.
+const popup = read("components/work-areas/WorkAreaDescriptionPopup.tsx");
+check("Q17 work area description edits in a pop-up on Quote and Estimate", qwDesk.includes("<WorkAreaDescriptionPopup") && read("components/assistant/AssistantShell.tsx").includes("<WorkAreaDescriptionPopup") && popup.includes("<Dialog") && popup.includes("updateWorkAreaQuoteDescription"));
+check("Q18 saving on Quote rebuilds the draft from Pricing, and waits for unsaved quote fields", qwDesk.includes("reviseQuoteFromFinalPricing({ projectId, quoteId })") && qwDesk.includes("canRefreshFromPricing && !hasUnsavedChanges") && qwDesk.includes("Saving also updates this draft from Pricing."));
+check("Q19 Edit quote details lists work areas without repeating every line", qwDesk.includes("data-quote-work-area-row") && !qwDesk.includes("openWorkAreas"));
+check("Q20 commercial summary is desktop-only on drafts (phone uses the money bar pop-up)", qwDesk.includes('<div className="hidden lg:block" data-quote-sidebar-summary>'));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

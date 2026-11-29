@@ -13,6 +13,7 @@ import { QuoteClientViewBar } from "@/components/quotes/QuoteClientViewBar";
 import { QuoteTemplate } from "@/components/quotes/QuoteTemplate";
 import { QuoteSummaryPanel } from "@/components/quotes/QuoteSummaryPanel";
 import { QuoteTermsCard } from "@/components/quotes/QuoteTermsCard";
+import { WorkAreaDescriptionPopup } from "@/components/work-areas/WorkAreaDescriptionPopup";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,7 +59,6 @@ import { QuoteAcceptanceDetails } from "@/components/quotes/QuoteAcceptanceDetai
 import { QuoteSendSheet } from "@/components/quotes/QuoteSendSheet";
 import { resolveDisplayTimezone } from "@/lib/org/timezone";
 import { formatQuoteDateTime } from "@/lib/quotes/display";
-import { quoteItemViewModel } from "@/lib/quotes/financial-view-model";
 import { arrayToTextList } from "@/lib/pricing/calculations";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import { formatPricingMoney } from "@/lib/pricing/format";
@@ -133,7 +133,6 @@ export function QuoteWorkspace({
   );
   const [termsText, setTermsText] = useState(initialData.quote.terms ?? "");
   const [notesText, setNotesText] = useState(initialData.quote.notes_to_client ?? "");
-  const [openWorkAreas, setOpenWorkAreas] = useState<Record<string, boolean>>({});
   const quoteDraftRef = useRef<QuoteInput>({});
 
   const {
@@ -410,22 +409,20 @@ export function QuoteWorkspace({
     </div>
   );
 
-  // UI v5: shared blocks — the phone keeps its Finalise / Client preview tabs;
-  // desktop (lg+) shows the quote document with these around it, as in the mock.
+  // UI v5 (mock): "Edit quote details" is one short form — title, dates and
+  // scope, then each work area with its client description (edited in a
+  // pop-up), then terms. The quote document below shows every line.
   const detailsSection = (
     <section id="quote-edit-details" className="scroll-mt-24 px-4 py-4">
-      <h2 className="text-base font-semibold">Quote details</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Shown on the client document. Dates and scope are optional.
-      </p>
+      <h2 className="text-sm font-semibold">Quote details</h2>
       {isEditable ? (
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="quote-title">Quote title</Label>
-            <p className="min-h-8 text-xs text-muted-foreground">Optional label on the quote.</p>
             <Input
               id="quote-title"
               className="min-h-11 text-base md:text-sm"
+              placeholder="Optional, e.g. Rear deck and steps"
               defaultValue={quote.title}
               onChange={(event) =>
                 handleQuoteChange({ title: event.target.value })
@@ -434,7 +431,6 @@ export function QuoteWorkspace({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="quote-issue-date">Issue date</Label>
-            <p className="min-h-8 text-xs text-muted-foreground">Shown on the client Quote.</p>
             <Input
               id="quote-issue-date"
               className="min-h-11 text-base md:text-sm"
@@ -446,12 +442,10 @@ export function QuoteWorkspace({
                 })
               }
             />
+            <p className="text-xs text-muted-foreground">Shown on the client Quote.</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="quote-valid-until">Valid until</Label>
-            <p className="min-h-8 text-xs text-muted-foreground">
-              Shown to the client. Does not block sending.
-            </p>
             <Input
               id="quote-valid-until"
               className="min-h-11 text-base md:text-sm"
@@ -463,14 +457,15 @@ export function QuoteWorkspace({
                 })
               }
             />
+            <p className="text-xs text-muted-foreground">Shown to the client. Does not block sending.</p>
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="quote-scope">Scope summary</Label>
-            <p className="min-h-8 text-xs text-muted-foreground">Optional client-facing summary.</p>
             <Textarea
               id="quote-scope"
               className="text-base md:text-sm"
               rows={3}
+              placeholder="Optional. A short summary at the top of the quote."
               defaultValue={quote.scope_summary ?? ""}
               onChange={(event) =>
                 handleQuoteChange({
@@ -494,87 +489,75 @@ export function QuoteWorkspace({
       )}
     </section>
   );
+  // A work area's description lives on the work area; the draft picks it up
+  // when it is rebuilt from Pricing, so Save in the pop-up does both.
+  // Rebuilding the draft rewrites its fields, so unsaved form edits are saved first.
+  const canEditDescriptions = isEditable && isDraftRefresh && canRefreshFromPricing && !hasUnsavedChanges;
+  const refreshDraftAfterDescription = async (): Promise<{ error?: string }> => {
+    const result = await reviseQuoteFromFinalPricing({ projectId, quoteId });
+    if (result.error) return { error: result.error };
+    router.refresh();
+    return {};
+  };
   const workReviewSection = (
-    <section id="quote-work-review" className="scroll-mt-24 space-y-2 px-4 py-4">
-      <h2 className="text-base font-semibold">Scope and Work Areas</h2>
-      <p className="text-sm text-muted-foreground">
+    <section id="quote-work-review" className="scroll-mt-24 px-4 py-4" data-quote-work-areas>
+      <h2 className="text-sm font-semibold">Work areas</h2>
+      <p className="mt-1 text-xs text-muted-foreground">
         {presentationLabel}. Hidden lines stay on the quote. They are not deleted.
       </p>
+      {isEditable && isDraftRefresh && hasUnsavedChanges ? (
+        <p className="mt-1 text-xs text-warning">Save your quote details to edit work area descriptions.</p>
+      ) : null}
       {workAreas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No Work Areas on this quote.</p>
+        <p className="mt-3 text-sm text-muted-foreground">No Work Areas on this quote.</p>
       ) : (
-        workAreas.map((section) => {
-          const visible = section.items.filter((item) => item.visible !== false);
-          const hidden = section.items.filter((item) => item.visible === false);
-          const grouped = presentation.groupedSections.find(
-            (row) => row.sectionTitle === section.sectionTitle
-          );
-          const areaKey = section.sectionTitle ?? "general";
-          return (
-            <details
-              key={areaKey}
-              className="rounded-xl border border-border/60 bg-card"
-              onToggle={(event) => {
-                const open = (event.currentTarget as HTMLDetailsElement).open;
-                setOpenWorkAreas((current) =>
-                  current[areaKey] === open
-                    ? current
-                    : { ...current, [areaKey]: open }
-                );
-              }}
-            >
-              <summary
-                className="min-h-11 cursor-pointer list-none px-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden"
-                aria-expanded={openWorkAreas[areaKey] === true}
+        <ul className="mt-3 space-y-2">
+          {workAreas.map((section) => {
+            const hidden = section.items.filter((item) => item.visible === false);
+            const grouped = presentation.groupedSections.find(
+              (row) => row.sectionTitle === section.sectionTitle
+            );
+            const name = section.sectionTitle?.trim() || "Work";
+            const workAreaId = section.items.find((item) => item.work_area_id)?.work_area_id ?? null;
+            return (
+              <li
+                key={section.sectionTitle ?? "general"}
+                className="rounded-xl border border-border/60 bg-card px-3 py-3"
+                data-quote-work-area-row
               >
-                <span className="flex items-start justify-between gap-3 text-sm">
-                  <span>
-                    <span className="font-medium">
-                      {section.sectionTitle?.trim() || "Work"}
-                    </span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {section.sectionDescription?.trim()
-                        ? "Client description added"
-                        : "No client description · optional"}
-                      {" · "}
-                      {visible.length} visible
-                      {hidden.length > 0 ? ` · ${hidden.length} hidden from the client` : ""}
-                      {" · Review"}
-                    </span>
-                  </span>
-                  {presentation.mode === "grouped" && grouped ? (
-                    <span className="shrink-0 tabular-nums">
-                      {formatPricingMoney(grouped.total)}
-                    </span>
-                  ) : null}
-                </span>
-              </summary>
-              <div className="space-y-2 border-t border-border/60 px-4 py-3 text-sm">
-                <p>
-                  {section.sectionDescription?.trim() ||
-                    "No client description. Optional. Update this draft from Pricing to bring in the latest client wording."}
-                </p>
-                <p className="text-muted-foreground">
-                  Hidden lines stay on the quote. They are not deleted.
-                </p>
-              <ul className="space-y-2">
-                {section.items.map((item) => {
-                  const line = quoteItemViewModel(item);
-                  return (
-                    <li key={item.id} className="flex justify-between gap-3">
-                      <span>
-                        {item.label}
-                        {item.visible === false ? " · Hidden from the client" : ""}
-                      </span>
-                      <span className="tabular-nums">{line.totalFormatted}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-              </div>
-            </details>
-          );
-        })
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="min-w-0 truncate text-sm font-semibold">{name}</p>
+                  <p className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {section.items.length} line{section.items.length === 1 ? "" : "s"}
+                    {hidden.length > 0 ? ` · ${hidden.length} hidden` : ""}
+                    {presentation.mode === "grouped" && grouped ? ` · ${formatPricingMoney(grouped.total)}` : ""}
+                  </p>
+                </div>
+                {workAreaId ? (
+                  <WorkAreaDescriptionPopup
+                    className="mt-2"
+                    projectId={projectId}
+                    workAreaId={workAreaId}
+                    workAreaName={name}
+                    description={section.sectionDescription ?? null}
+                    canEdit={canEditDescriptions}
+                    saveNote="Saving also updates this draft from Pricing."
+                    onSaved={refreshDraftAfterDescription}
+                  />
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {section.sectionDescription?.trim() || "No client description."}
+                  </p>
+                )}
+                {hidden.length > 0 ? (
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Hidden from the client: {hidden.map((item) => item.label).join(", ")}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
@@ -744,7 +727,7 @@ export function QuoteWorkspace({
         <details className="rounded-2xl border border-border/70 bg-card print:hidden" data-quote-edit-details>
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold marker:content-none [&::-webkit-details-marker]:hidden">
             {isEditable ? "Edit quote details" : "Quote details"}
-            <span className="text-xs font-normal text-muted-foreground">Title, dates, columns, terms</span>
+            <span className="text-xs font-normal text-muted-foreground">Title, dates, work areas, terms</span>
           </summary>
           <div className="divide-y divide-border/60 border-t border-border/60">
             {isEditable ? null : (
@@ -781,7 +764,10 @@ export function QuoteWorkspace({
           {beforeSendingCard}
           {isEditable ? (
             <>
-              <QuoteSummaryPanel quote={quote} margin={ledgerMargin} figures="full" showActions={false} />
+              {/* UI v5: desktop only — on phone the money bar's pop-up shows this. */}
+              <div className="hidden lg:block" data-quote-sidebar-summary>
+                <QuoteSummaryPanel quote={quote} margin={ledgerMargin} figures="full" showActions={false} />
+              </div>
               <QuoteAcceptanceDetails quote={quote} acceptance={acceptance} timeZone={displayTimeZone} />
               {deliveryAndHistory}
             </>

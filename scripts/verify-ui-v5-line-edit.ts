@@ -90,6 +90,6 @@ const page = read("app/(protected)/app/projects/[projectId]/page.tsx");
 const hook = read("components/assistant/mode/usePricingSheet.ts");
 check("L17 sheet loads with the page (no switch-over)", page.includes("getPricingWorkspaceDataWithContext(auth, projectId, summary.id)") && page.includes("initialPricingSheet={pricingSheet}") && hook.includes("if (nonce === 0 && activeId === initialDocId) return;"));
 check("L18 refresh adopts the fresh sheet", hook.includes("if (input.initialData) setData(input.initialData);"));
-check("L19 On the quote uses the existing description editor", shell.includes("<WorkAreaQuoteDescriptionEditor") && board.includes("renderQuoteText(area)"));
+check("L19 On the quote uses the description pop-up", shell.includes("<WorkAreaDescriptionPopup") && board.includes("renderQuoteText(area)"));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

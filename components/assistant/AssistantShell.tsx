@@ -29,7 +29,7 @@ import {
   type EstimatePresentationView,
 } from "@/components/assistant/mode/WorkAreaBreakdown";
 import { EstimateBoard } from "@/components/assistant/mode/EstimateBoard";
-import { WorkAreaQuoteDescriptionEditor } from "@/components/work-areas/WorkAreaQuoteDescriptionEditor";
+import { WorkAreaDescriptionPopup } from "@/components/work-areas/WorkAreaDescriptionPopup";
 import { EstimateSiteConditions } from "@/components/assistant/mode/EstimateSiteConditions";
 import {
   applyPricingToBoard,
@@ -4328,12 +4328,11 @@ export function AssistantShell({
                           renderQuoteText={
                             canRunEstimates
                               ? (area) => (
-                                  <WorkAreaQuoteDescriptionEditor
+                                  <WorkAreaDescriptionPopup
                                     projectId={project.id}
                                     workAreaId={area.id}
                                     workAreaName={area.name}
-                                    initialDescription={area.quoteText}
-                                    variant="compact"
+                                    description={area.quoteText}
                                   />
                                 )
                               : undefined

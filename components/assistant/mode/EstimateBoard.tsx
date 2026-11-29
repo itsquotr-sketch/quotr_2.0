@@ -214,7 +214,6 @@ export function EstimateBoard({
                 <div id={panelId}>
                   {renderQuoteText ? (
                     <div className="border-t border-border/70 bg-muted/30 px-4 py-3 sm:px-5" data-board-quote-text>
-                      <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-foreground/70">On the quote</p>
                       {renderQuoteText(area)}
                     </div>
                   ) : area.quoteText ? (

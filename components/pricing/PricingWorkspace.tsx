@@ -584,6 +584,15 @@ export function PricingWorkspace({
     });
   };
 
+  // UI v5: on phone the actions sit in the bottom bar, far from this message;
+  // bring a new save or review error into view so a tap never looks ignored.
+  useEffect(() => {
+    if (!saveError) return;
+    globalThis.document
+      .getElementById("pricing-save-error")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [saveError]);
+
   const jumpToSection = (sectionId: string) => {
     setWorkAreaPricingOpen(true);
     setGroupBy("work_area");
@@ -661,7 +670,7 @@ export function PricingWorkspace({
       </div>
 
       {saveError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p id="pricing-save-error" className="scroll-mt-24 text-sm text-destructive" role="alert">
           {saveError}
         </p>
       ) : null}
@@ -716,6 +725,41 @@ export function PricingWorkspace({
             targetMarginPercent={targetMarginPercent}
           />
 
+          <details className="rounded-xl border border-border/60 bg-card shadow-none" data-pricing-quote-details>
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
+              Quote details
+            </summary>
+            <div className="border-t border-border/60 p-3">
+              <PricingDetailsCard
+                title={document.title}
+                clientName={document.client_name}
+                siteAddress={document.site_address}
+                pricingDate={document.pricing_date}
+                validUntil={document.valid_until}
+                scopeSummary={document.scope_summary}
+                readOnly={!canEditPricing}
+                onChange={handleDocumentChange}
+              />
+            </div>
+          </details>
+
+          <details className="rounded-xl border border-border/60 bg-card shadow-none">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
+              Terms and exclusions
+            </summary>
+            <div className="border-t border-border/60">
+              <PricingTermsCard
+                assumptions={document.assumptions}
+                exclusions={document.exclusions}
+                terms={document.terms}
+                internalNotes={document.internal_notes}
+                readOnly={!canEditPricing}
+                onChange={handleDocumentChange}
+              />
+            </div>
+          </details>
+
+          {/* UI v5: kept last, for bulk edits and supplier price reviews only. */}
           <details
             className="rounded-xl border border-border/60 bg-card shadow-none"
             open={workAreaPricingOpen}
@@ -737,16 +781,16 @@ export function PricingWorkspace({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold leading-snug">Work Area pricing</span>
+                    <span className="text-sm font-semibold leading-snug">All lines · Work Area pricing</span>
                     {unresolvedPriceCount > 0 ? (
                       <span className="rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
                         {unresolvedPriceCount} Pricing required
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-1 block text-sm leading-5 text-foreground/75">
+                  <span className="mt-1 block text-xs leading-5 text-foreground/70">
                     {canEditPricing
-                      ? "Every line, grouped and in bulk. Single lines are quicker to change on the Estimate page."
+                      ? "Show, hide or delete many lines at once, and review supplier price changes. Single lines are edited on the Estimate page."
                       : "Review prices for each Work Area."}
                   </span>
                 </span>
@@ -822,41 +866,6 @@ export function PricingWorkspace({
               />
             ))}
             </div>
-            </div>
-          </details>
-
-
-          <details className="rounded-xl border border-border/60 bg-card shadow-none" data-pricing-quote-details>
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-              Quote details
-            </summary>
-            <div className="border-t border-border/60 p-3">
-              <PricingDetailsCard
-                title={document.title}
-                clientName={document.client_name}
-                siteAddress={document.site_address}
-                pricingDate={document.pricing_date}
-                validUntil={document.valid_until}
-                scopeSummary={document.scope_summary}
-                readOnly={!canEditPricing}
-                onChange={handleDocumentChange}
-              />
-            </div>
-          </details>
-
-          <details className="rounded-xl border border-border/60 bg-card shadow-none">
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-              Terms and exclusions
-            </summary>
-            <div className="border-t border-border/60">
-              <PricingTermsCard
-                assumptions={document.assumptions}
-                exclusions={document.exclusions}
-                terms={document.terms}
-                internalNotes={document.internal_notes}
-                readOnly={!canEditPricing}
-                onChange={handleDocumentChange}
-              />
             </div>
           </details>
 

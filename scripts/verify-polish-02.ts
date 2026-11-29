@@ -156,7 +156,8 @@ check(
   pricingWorkspace.includes("<details") &&
     pricingWorkspace.includes("Work Area pricing") &&
     pricingWorkspace.includes("setWorkAreaPricingOpen") &&
-    pricingWorkspace.includes("Single lines are quicker to change on the Estimate page.")
+    // UI v5 polish: the box is kept last for bulk edits and supplier price reviews.
+    pricingWorkspace.includes("Single lines are edited on the Estimate page.")
 );
 check(
   "duplicate Project identity block absent on Pricing",

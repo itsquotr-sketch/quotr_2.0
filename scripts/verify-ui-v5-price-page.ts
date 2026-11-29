@@ -54,5 +54,19 @@ check("P10 line detail starts closed unless a line needs a price", ws.includes("
 check("P11 phone Prepare quote matches desktop (marks reviewed, then creates)", bar.includes("onPrepare={onPrepareQuote}") && ws.includes("onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}"));
 check("P12 money rows open the area on Estimate", read("components/pricing/PricingMoneyRows.tsx").includes("?area=${row.id}") && read("app/(protected)/app/projects/[projectId]/page.tsx").includes("initialFocusWorkAreaId="));
 
+// UI v5 polish: hours, all three figures at every size, line box kept last.
+const hoursRows = pricingMoneyRows(
+  [
+    item({ id: "h1", item_type: "labour", calculation_mode: "productivity_labour", calculated_quantity: 6.5 }),
+    item({ id: "h2", item_type: "labour", unit: "hrs", quantity: 2 }),
+    item({ id: "h3", optional: true, item_type: "labour", calculation_mode: "productivity_labour", calculated_quantity: 9 }),
+  ],
+  areas
+);
+check("P13 labour hours summed per work area (optional lines left out)", hoursRows[0]?.hours === 8.5 && deck?.hours === null);
+const mr = read("components/pricing/PricingMoneyRows.tsx");
+check("P14 cost, price and margin shown at every size; hours in the meta line", !mr.includes("hidden text-right text-sm tabular-nums sm:block") && mr.includes("h labour") && mr.includes("data-pricing-money-meta"));
+check("P15 the All lines box sits after quote details and terms (bulk edits, supplier prices)", ws.indexOf("data-pricing-quote-details") < ws.indexOf("data-pricing-work-area-adjustments") && ws.includes("review supplier price changes"));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

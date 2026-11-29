@@ -79,7 +79,10 @@ check(
     workspace.includes("aria-expanded={termsOpen}") &&
     workspace.includes("Hidden lines stay on the quote") &&
     workspace.includes("presentQuoteClientDocument") &&
-    workspace.includes("quoteItemViewModel") &&
+    // UI v5 polish: line totals live in the quote document; Edit quote details lists each
+    // work area with its description pop-up instead of repeating every line.
+    workspace.includes("data-quote-work-areas") &&
+    workspace.includes("<WorkAreaDescriptionPopup") &&
     !workspace.includes("Direct cost") &&
     !workspace.includes("Expected gross margin") &&
     summary.includes("quoteDocumentViewModel") &&
