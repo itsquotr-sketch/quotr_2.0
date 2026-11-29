@@ -26,7 +26,7 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
     <AnalyticsScrollFrame>
       <PageHeader
         title="Analytics"
-        description="Estimates, quotes, and accepted work for this organisation. Accepted value is the contracted price ex GST, not cash received."
+        description="Quotes sent, accepted and their value. Amounts ex GST. Accepted value is the contract price, not cash received."
         wrapDescription
         alignWithContent
       />

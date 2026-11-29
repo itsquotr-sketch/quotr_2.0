@@ -17,8 +17,12 @@ import { formatPricingMoney } from "@/lib/pricing/format";
 import { analyticsTimingAttribute } from "@/lib/analytics/server-timing";
 
 /** Wraps from the content width, including a 200% browser zoom, instead of the viewport breakpoint. */
+// UI v5 (mock): one card of figures divided by hairlines. Each tile draws its
+// right and bottom line; the grid sits 1px past the card edge so the outer
+// lines are clipped and a short last row leaves plain card, not a grey gap.
+const summaryCardClass = "overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)";
 const summaryGridClass =
-  "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-stretch gap-2 lg:gap-3";
+  "-mb-px -mr-px grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-stretch [&>*]:border-b [&>*]:border-r [&>*]:border-border/70";
 
 type AnalyticsViewProps = {
   view: AnalyticsView;
@@ -71,7 +75,7 @@ export function AnalyticsView({
         </p>
       ) : null}
 
-      <section aria-labelledby="analytics-summary-heading">
+      <section aria-labelledby="analytics-summary-heading" className={summaryCardClass}>
         <h2 id="analytics-summary-heading" className="sr-only">
           Summary
         </h2>
@@ -209,7 +213,7 @@ export function AnalyticsView({
 
       {upgrade ? (
         <section
-          className="rounded-xl border border-border/60 bg-card px-4 py-4"
+          className="rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)"
           data-analytics-upgrade
         >
           <h2 className="text-sm font-medium">More detail on Business</h2>
@@ -246,7 +250,7 @@ function BusinessPanels({ view }: { view: BusinessAnalyticsView }) {
 
 function FunnelPanel({ view }: { view: BusinessAnalyticsView }) {
   return (
-    <section className="rounded-xl border border-border/60 bg-card px-4 py-4 xl:col-span-2">
+    <section className="rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift) xl:col-span-2">
       <h2 className="text-sm font-medium">Quote conversion</h2>
       <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">
         {view.acceptance.unavailableReason ? "—" : formatAcceptanceLine(view.acceptance)}
@@ -282,7 +286,7 @@ function RateSourcePanel({ view }: { view: BusinessAnalyticsView }) {
   const total = rows.reduce((sum, row) => sum + row.lines, 0);
   const shares = sharePercents(rows.map((row) => row.lines));
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
       <h2 className="text-sm font-medium">Rate sources</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         Estimate lines created in this range. Pricing required here is not the same count as a current Pricing document with no sell price. Quotr benchmark is the stored source, not a check that the price is accurate.
@@ -321,7 +325,7 @@ function PricingPanel({ view }: { view: BusinessAnalyticsView }) {
   const documents = view.pricing.documents;
   const affected = documents.length;
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
       <h2 className="text-sm font-medium">Pricing required</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         Current pricing documents, not estimate lines in the date range. Unknown cost is not treated as zero.
@@ -370,7 +374,7 @@ function PipelinePanel({ view }: { view: BusinessAnalyticsView }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
 
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
       <h2 className="text-sm font-medium">Current pipeline</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         Current status, not the selected period. A sent quote is pipeline, not revenue.
@@ -455,7 +459,7 @@ function VariationsPanel({ view }: { view: BusinessAnalyticsView }) {
   const count = view.variations.acceptedCount;
   const money = view.variations.adjustmentExGst;
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
       <h2 className="text-sm font-medium">Accepted variations</h2>
       <p className="mt-2 text-xl font-semibold tabular-nums">
         {count == null || money == null
@@ -494,7 +498,7 @@ function UpdatingSummary({ business }: { business: boolean }) {
       aria-busy="true"
     >
       {labels.map((label) => (
-        <div key={label} className="min-h-11 rounded-xl border border-border/60 bg-card px-3 py-2">
+        <div key={label} className="min-h-11 bg-card px-4 py-3">
           <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
           <p className="mt-1 text-lg font-semibold">Updating</p>
         </div>

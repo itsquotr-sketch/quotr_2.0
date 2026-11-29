@@ -19,7 +19,7 @@ export function WorkAreaPanel({ view }: { view: BusinessAnalyticsView }) {
   );
 
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-medium">Work areas</h2>
