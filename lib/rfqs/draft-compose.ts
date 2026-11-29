@@ -19,6 +19,20 @@ export function factIsSafe(key: string, label: string): boolean {
   return isSupplierFactLabel(key, label);
 }
 
+/**
+ * UI v5: a fact value the subbie can read, or null for internal machine
+ * values (encoded setups, "confirmed:0.7", "invalid", internal link flags).
+ */
+export function supplierFactValue(label: string, value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.includes("|")) return null;
+  if (/^(confirmed|assumed|invalid|unknown|null|undefined|n\/a)\b/i.test(trimmed)) return null;
+  // Internal flags ("Post embedment link: yes", "Spoil haulage choice: …") are not scope.
+  if (/\b(productivity|link|choice)\b/i.test(label)) return null;
+  return trimmed.replace(/_/g, " ");
+}
+
 export function composeJobDraft(facts: DraftFact[], preferredOrder: string[] = []): {
   requestedScope: string;
   measurementNotes: string;
@@ -51,7 +65,7 @@ export function composeJobDraft(facts: DraftFact[], preferredOrder: string[] = [
     fact.uncertain ? `${fact.text} (check this quantity)` : fact.text
   );
   return {
-    requestedScope: scope.map((fact) => fact.text).join("\n\n"),
+    requestedScope: scope.map((fact) => fact.text).join("\n"),
     measurementNotes: measurementLines.join("\n"),
     sources: ordered.map((fact) => ({
       field: fact.field,
