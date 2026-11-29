@@ -45,7 +45,7 @@ export function RfqList({
           <h1 className="text-xl font-semibold tracking-tight">Subbie prices</h1>
           <p className="text-sm text-foreground/70">Ask subcontractors to price work. Sending a request does not change the Quote or choose a supplier.</p>
         </div>
-        {canEdit ? (
+        {canEdit && rows.length > 0 ? (
           <Button
             className="h-11 min-h-11"
             render={
@@ -55,23 +55,60 @@ export function RfqList({
               />
             }
           >
-            New request
+            Request a price
           </Button>
         ) : null}
       </div>
-      <p className="text-sm text-foreground/70" data-rfq-queues>
-        {questions} open question{questions === 1 ? "" : "s"} · {awaiting} awaiting · {received} received
-      </p>
+      {rows.length > 0 ? (
+        <p className="text-sm text-foreground/70" data-rfq-queues>
+          {questions} open question{questions === 1 ? "" : "s"} · {awaiting} awaiting · {received} received
+        </p>
+      ) : null}
       {rows.length === 0 ? (
-        <p className="rounded-2xl bg-card shadow-(--shadow-lift) p-4 text-sm text-foreground/80">No requests yet.</p>
+        <div className="rounded-2xl bg-card px-5 py-8 text-center shadow-(--shadow-lift)" data-rfq-empty>
+          <p className="text-base font-semibold">No price requests yet</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-foreground/70">
+            Send part of the job — like electrical or tiling — to a subbie and track their price here.
+          </p>
+          {canEdit ? (
+            <Button
+              className="mt-4 h-11 min-h-11"
+              render={
+                <Link
+                  href={`/app/projects/${projectId}/requests/new`}
+                  onClick={() => document.documentElement.setAttribute("data-rfq-nav", "new")}
+                />
+              }
+            >
+              Request a price
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <ul className="grid gap-2">
           {rows.map((row) => (
             <li key={row.id}>
               <Link href={`/app/projects/${projectId}/requests/${row.id}`} className="grid min-h-11 gap-1 rounded-2xl bg-card shadow-(--shadow-lift) px-4 py-3 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="font-medium break-words">{row.scopeLabel || "Request"}</span>
-                  <span className="text-sm">{row.status === "draft" ? "Draft" : "Sent"}</span>
+                <span className="flex flex-wrap items-start justify-between gap-2">
+                  <span className="font-semibold break-words">{row.scopeLabel || "Request"}</span>
+                  <span
+                    className={
+                      row.status === "draft"
+                        ? "rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground/70"
+                        : row.respondedCount > 0
+                          ? "rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success"
+                          : "rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground"
+                    }
+                    data-rfq-row-state
+                  >
+                    {row.status === "draft"
+                      ? "Draft"
+                      : row.respondedCount > 0
+                        ? row.respondedCount === 1
+                          ? "Price received"
+                          : `${row.respondedCount} prices received`
+                        : "Awaiting price"}
+                  </span>
                 </span>
                 <span className="text-sm text-foreground/70">
                   {row.recipientCount} recipient{row.recipientCount === 1 ? "" : "s"}

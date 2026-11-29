@@ -65,8 +65,10 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
         <WithJobLedger view={ledger}>
         <div className="grid gap-6">
           <RfqList projectId={projectId} rows={rows} canEdit={memberCanEditProjects(access.role)} />
+          {/* UI v5: only when the business has saved subbie rates to compare. */}
+          {rateBook.rates.length > 0 ? (
           <details className="rounded-2xl bg-card shadow-(--shadow-lift) p-4" data-job-rate-disclosure>
-            <summary className="min-h-11 cursor-pointer text-sm font-medium">Confirmed rates for these work areas</summary>
+            <summary className="min-h-11 cursor-pointer text-sm font-medium">Saved subbie rates for these work areas</summary>
             <p className="pt-2 text-sm text-foreground/70">A rate match is not an accepted tender. Using one in Pricing is a separate choice.</p>
             <div className="pt-4">
               <JobRateSuggestions
@@ -79,6 +81,7 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
               />
             </div>
           </details>
+          ) : null}
         </div>
         </WithJobLedger>
         <JobMoneyBar view={ledger} />
