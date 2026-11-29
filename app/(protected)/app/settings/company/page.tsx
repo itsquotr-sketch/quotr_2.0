@@ -1,3 +1,4 @@
+import { SettingsPagesNav } from "@/components/settings/SettingsPagesNav";
 import { notFound, redirect } from "next/navigation";
 import { PageContainer } from "@/components/layout/page-containers";
 import { PageHeader } from "@/components/layout/page-header";
@@ -50,9 +51,10 @@ export default async function CompanySettingsPage({
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <PageHeader
         title="Company"
-        description="Business details, tax, work types, and documents."
+        description="Shown on your quotes and variations."
       />
       <PageContainer innerClassName="py-4 sm:py-6">
+        <SettingsPagesNav active="company" />
         <CompanySettingsContent
           initialSettings={settings}
           initialSection={initialSection}

@@ -1,3 +1,4 @@
+import { SettingsPagesNav } from "@/components/settings/SettingsPagesNav";
 import { SettingsContainer } from "@/components/layout/page-containers";
 import { PageHeader } from "@/components/layout/page-header";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -47,6 +48,7 @@ export default async function TeamSettingsPage() {
         }
       />
       <SettingsContainer>
+        <SettingsPagesNav active="team" />
         <TeamPageContent view={state} />
       </SettingsContainer>
     </div>

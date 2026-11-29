@@ -54,13 +54,29 @@ const COMPANY_SECTION_LABELS: Record<CompanySettingsSectionId, string> = {
   tax: "Tax",
   work: "Work types",
   branding: "Branding",
-  documents: "Documents",
+  documents: "Quote defaults",
 };
 
-const COMPANY_SECTIONS = COMPANY_SECTION_IDS.map((id) => ({
+/** UI v5 (mock): address and tax sit inside Business details. */
+const DETAILS_SECTIONS: readonly CompanySettingsSectionId[] = ["business", "address", "tax"];
+const NAV_SECTION_IDS: readonly CompanySettingsSectionId[] = [
+  "overview",
+  "business",
+  "documents",
+  "branding",
+  "work",
+];
+
+const COMPANY_SECTIONS = NAV_SECTION_IDS.filter((id) =>
+  (COMPANY_SECTION_IDS as readonly string[]).includes(id)
+).map((id) => ({
   id,
   label: COMPANY_SECTION_LABELS[id],
 }));
+
+function navSectionFor(id: CompanySettingsSectionId): CompanySettingsSectionId {
+  return DETAILS_SECTIONS.includes(id) ? "business" : id;
+}
 
 function stored(value: string | null | undefined): string {
   return value?.trim() ?? "";
@@ -268,6 +284,19 @@ export function CompanySettingsContent({
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  // UI v5: address and tax live inside Business details; a link to either
+  // opens Business details and brings that form into view.
+  useEffect(() => {
+    if (activeSection !== "address" && activeSection !== "tax") return;
+    // After the route settles, so its own scroll reset does not undo this.
+    const timer = window.setTimeout(() => {
+      globalThis.document
+        .getElementById(`company-${activeSection}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [activeSection]);
+
   function selectSection(id: string) {
     const next = parseCompanySettingsSection(id) ?? "overview";
     setActiveSection(next);
@@ -413,8 +442,19 @@ export function CompanySettingsContent({
     reason: "Payment terms and quote wording are copied into new documents.",
   };
 
-  function saveFooter(dirty: boolean) {
+  function saveFooter(dirty: boolean, compact = false) {
     if (!canEdit) return null;
+    // UI v5: inside Business details the first two forms get a small Save;
+    // the shared note shows once, under the last form.
+    if (compact) {
+      return (
+        <div className="flex justify-end" data-company-save-footer>
+          <Button type="submit" variant={dirty ? "default" : "outline"} disabled={saving || !dirty} className="h-11 min-h-11 w-full sm:w-auto">
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      );
+    }
     return (
       <Card data-company-save-footer className="rounded-xl border-border/60 shadow-none ring-0">
         <CardContent className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -446,7 +486,7 @@ export function CompanySettingsContent({
         if (savedMessage) setSavedMessage(null);
       }}
     >
-      <CompanySectionPicker activeId={activeSection} onChange={selectSection} />
+      <CompanySectionPicker activeId={navSectionFor(activeSection)} onChange={selectSection} />
 
       {canEdit ? null : (
         <p className="text-sm text-muted-foreground">
@@ -583,8 +623,9 @@ export function CompanySettingsContent({
         </div>
       ) : null}
 
-      {activeSection === "business" ? (
+      {DETAILS_SECTIONS.includes(activeSection) ? (
         <form
+          id="company-business"
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
@@ -664,12 +705,13 @@ export function CompanySettingsContent({
               </div>
             </div>
           </SectionCard>
-          {saveFooter(businessDirty)}
+          {saveFooter(businessDirty, true)}
         </form>
       ) : null}
 
-      {activeSection === "address" ? (
+      {DETAILS_SECTIONS.includes(activeSection) ? (
         <form
+          id="company-address"
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
@@ -794,12 +836,13 @@ export function CompanySettingsContent({
               </div>
             </div>
           </SectionCard>
-          {saveFooter(addressDirty)}
+          {saveFooter(addressDirty, true)}
         </form>
       ) : null}
 
-      {activeSection === "tax" ? (
+      {DETAILS_SECTIONS.includes(activeSection) ? (
         <form
+          id="company-tax"
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
