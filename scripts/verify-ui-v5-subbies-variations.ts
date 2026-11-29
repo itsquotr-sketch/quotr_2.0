@@ -24,5 +24,14 @@ check("V2 one Contract card: baseline, rows with change and running contract", v
 check("V3 row actions kept (continue / view / client document / delete / withdraw / revision)", ["Continue draft", "View Variation", "View client document", "Delete draft", "Withdraw Variation", "<CreateRevisionButton"].every((t) => vlist.includes(t)));
 check("V4 old summary tiles and per-row figure grid removed", !vlist.includes("function SummaryCard") && !vlist.includes("function MoneyScan"));
 
+// UI v5 polish: request steps, request page and cleaner job drafts.
+{
+  const composer = readFileSync("components/rfqs/RfqComposer.tsx", "utf8");
+  const detailView = readFileSync("components/rfqs/RfqDetailView.tsx", "utf8");
+  const compose = readFileSync("lib/rfqs/draft-compose.ts", "utf8");
+  check("S10 request steps: What to price, Subbies, Site and files, Review and send", composer.includes("\"What to price\", \"Subbies\", \"Site and files\", \"Review and send\"") && composer.includes("Draft from job details") && composer.includes("function ReviewBlock"));
+  check("S11 request page: one Prices card with Use this price / Send reminder / Record a price", detailView.includes("Use this price") && detailView.includes("Send reminder") && detailView.includes("Record a price they gave you") && !detailView.includes("Award"));
+  check("S12 job drafts drop internal machine values", compose.includes("export function supplierFactValue") && readFileSync("lib/rfqs/draft-facts.ts", "utf8").includes("supplierFactValue("));
+}
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
