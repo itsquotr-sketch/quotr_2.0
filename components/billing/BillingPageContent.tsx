@@ -226,67 +226,65 @@ export function BillingPageContent({
         </Card>
       ) : null}
 
+      {/* UI v5 (mock): Current plan, price and users on one card, the period
+          end as a note, then Manage billing / Upgrade. Same view and actions. */}
       {view.source === "stripe" || view.source === "override" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{view.planLabel ?? "Current plan"}</CardTitle>
-            <CardDescription>
-              <StatusBadge variant={billingBadgeVariant(view.kind)}>
-                {view.statusLabel}
-              </StatusBadge>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            {view.monthlyPriceLabel ? <p>{view.monthlyPriceLabel}</p> : null}
-            {view.planCode === "business" ? (
-              <div className="space-y-1 text-muted-foreground">
-                {view.activeUserCount != null ? (
-                  <p>
-                    {view.activeUserCount} active{" "}
-                    {view.activeUserCount === 1 ? "user" : "users"}
-                  </p>
-                ) : null}
-                {view.reservedUserCount != null &&
-                view.maxSelfServiceUsers != null ? (
-                  <p>
-                    {view.reservedUserCount} of {view.maxSelfServiceUsers} users
-                  </p>
-                ) : null}
-                {view.extraUserPriceLabel ? <p>{view.extraUserPriceLabel}</p> : null}
-              </div>
-            ) : view.planCode === "builder" ? (
-              <p className="text-muted-foreground">1 user</p>
-            ) : null}
-            {view.currentPeriodEnd ? (
-              <p className="text-muted-foreground">
-                Current period ends {view.currentPeriodEnd}.
+        <section className="rounded-2xl bg-card px-5 py-5 shadow-(--shadow-lift)" data-billing-current-plan>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Current plan</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">{view.planLabel ?? "Current plan"}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {[
+                  view.monthlyPriceLabel,
+                  view.planCode === "business"
+                    ? view.reservedUserCount != null && view.maxSelfServiceUsers != null
+                      ? `${view.reservedUserCount} of ${view.maxSelfServiceUsers} users`
+                      : view.activeUserCount != null
+                        ? `${view.activeUserCount} active ${view.activeUserCount === 1 ? "user" : "users"}`
+                        : null
+                    : view.planCode === "builder"
+                      ? "1 user"
+                      : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-            ) : null}
-          </CardContent>
-          <CardFooter className="flex flex-wrap gap-2">
-            {view.canManagePortal ? (
-              <Button
-                type="button"
-                disabled={isPending}
-                onClick={() => runAction("portal", () => startCustomerPortal())}
-              >
-                {pendingPlan === "portal" ? "Opening…" : "Manage billing"}
-              </Button>
-            ) : null}
-            {view.canUpgradeToBusiness ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isPending || confirmingUpgrade}
-                onClick={() => runAction("upgrade", () => upgradeToBusiness())}
-              >
-                {pendingPlan === "upgrade" || confirmingUpgrade
-                  ? "Updating…"
-                  : "Upgrade to Business"}
-              </Button>
-            ) : null}
-          </CardFooter>
-        </Card>
+              {view.planCode === "business" && view.extraUserPriceLabel ? (
+                <p className="text-sm text-muted-foreground">{view.extraUserPriceLabel}</p>
+              ) : null}
+            </div>
+            <StatusBadge variant={billingBadgeVariant(view.kind)}>{view.statusLabel}</StatusBadge>
+          </div>
+          {view.currentPeriodEnd ? (
+            <p className="mt-4 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+              Current period ends {view.currentPeriodEnd}.
+            </p>
+          ) : null}
+          <div className="mt-4 flex flex-wrap gap-2">
+          {view.canManagePortal ? (
+            <Button
+              type="button"
+              disabled={isPending}
+              onClick={() => runAction("portal", () => startCustomerPortal())}
+            >
+              {pendingPlan === "portal" ? "Opening…" : "Manage billing"}
+            </Button>
+          ) : null}
+          {view.canUpgradeToBusiness ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending || confirmingUpgrade}
+              onClick={() => runAction("upgrade", () => upgradeToBusiness())}
+            >
+              {pendingPlan === "upgrade" || confirmingUpgrade
+                ? "Updating…"
+                : "Upgrade to Business"}
+            </Button>
+          ) : null}
+          </div>
+        </section>
       ) : null}
 
       {!billingAccountHasStatusCard(view) ? (
@@ -326,10 +324,15 @@ export function BillingPageContent({
         <p className="text-sm text-muted-foreground">{view.checkoutBlockedReason}</p>
       ) : null}
 
-      <p className="text-sm text-muted-foreground">
-        Additional Business users are $35 + GST per user/month. Invite people
-        from Team.
-      </p>
+      {/* Shown once: the plan card already carries it on Business. */}
+      {(view.source === "stripe" || view.source === "override") &&
+      view.planCode === "business" &&
+      view.extraUserPriceLabel ? null : (
+        <p className="text-sm text-muted-foreground">
+          Additional Business users are $35 + GST per user/month. Invite people
+          from Team.
+        </p>
+      )}
       {view.billingManageBlockedReason ? (
         <p className="text-sm text-muted-foreground">
           {view.billingManageBlockedReason}

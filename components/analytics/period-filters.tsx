@@ -30,6 +30,8 @@ type PeriodFiltersProps = {
   rangeError?: string | null;
 };
 
+const QUICK = ["this_month", "last_month", "last_90_days", "year_to_date"] as const;
+
 export function PeriodFilters(props: PeriodFiltersProps) {
   const router = useRouter();
   const refresh = useAnalyticsRefresh();
@@ -205,14 +207,36 @@ export function PeriodFilters(props: PeriodFiltersProps) {
   );
 
   return (
-    <div ref={band} className="relative min-w-0" data-analytics-filters aria-busy={isPending || busy}>
+    <div ref={band} className="relative flex min-w-0 flex-wrap items-center gap-2" data-analytics-filters aria-busy={isPending || busy}>
+      {/* UI v5 (mock): the common ranges one tap away; the rest stay in the picker. */}
+      <div className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Quick date ranges" data-analytics-quick-ranges>
+        {QUICK.map((id) => {
+          const label = ANALYTICS_PERIODS.find((period) => period.id === id)?.label ?? id;
+          const on = selected === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={on}
+              onClick={(event) => go(id, undefined, undefined, event.timeStamp)}
+              className={
+                on
+                  ? "min-h-11 shrink-0 rounded-full border border-foreground bg-foreground px-3.5 text-sm font-semibold text-background outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+                  : "min-h-11 shrink-0 rounded-full border border-border bg-card px-3.5 text-sm font-semibold text-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+              }
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="dialog"
         data-analytics-range-trigger
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/60 bg-card px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] sm:w-auto sm:min-w-72"
+        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/60 bg-card px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] sm:w-auto sm:min-w-60"
       >
         <CalendarRange className="size-4 shrink-0" aria-hidden />
         <span className="min-w-0">

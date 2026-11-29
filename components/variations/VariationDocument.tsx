@@ -18,7 +18,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
 
 function MoneyRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 ${strong ? "font-semibold" : ""}`}>
+    <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 ${strong ? "mt-1 border-t-2 border-neutral-900 pt-2 text-lg font-bold" : ""}`}>
       <dt className="min-w-0">{label}</dt>
       <dd className="shrink-0 tabular-nums">{value}</dd>
     </div>
@@ -32,10 +32,9 @@ export function VariationDocument({ model }: { model: VariationDocumentModel }) 
   return (
     <article
       data-variation-document="true"
-      className="quote-template mx-auto w-full min-w-0 max-w-[960px] overflow-x-hidden rounded-xl border border-neutral-200 bg-white p-5 text-neutral-900 shadow-sm sm:p-7 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none"
-      style={model.brandPrimary ? { borderColor: model.brandPrimary } : undefined}
+      className="quote-template mx-auto w-full min-w-0 max-w-[960px] overflow-x-hidden rounded-2xl bg-white p-5 text-neutral-900 shadow-(--shadow-lift) sm:p-8 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-0 print:shadow-none"
     >
-      <header className="mb-5 flex flex-col gap-4 border-b border-neutral-200 pb-4 sm:flex-row sm:items-start sm:justify-between print:mb-4">
+      <header className="mb-6 flex flex-col gap-4 border-b-2 border-neutral-900 pb-5 sm:flex-row sm:items-start sm:justify-between print:mb-4" style={model.brandPrimary ? { borderColor: model.brandPrimary } : undefined}>
         <div className="min-w-0 flex-1 space-y-1">
           <QuoteCompanyLogo logoUrl={model.logoUrl} companyName={model.companyName} brandPrimary={model.brandPrimary} />
           {model.logoUrl && model.companyName ? <p className="break-words text-sm font-semibold">{model.companyName}</p> : null}
@@ -106,9 +105,9 @@ export function VariationDocument({ model }: { model: VariationDocumentModel }) 
         {model.additions.length > 0 ? (
           <div className="mt-3">
             <h3 className="text-sm font-semibold">Additions</h3>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 divide-y divide-neutral-200 border-y border-neutral-200">
               {model.additions.map((line) => (
-                <li key={line.description} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                <li key={line.description} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
                   <span className="min-w-0 break-words">{line.description}</span>
                   <span className="shrink-0 tabular-nums">{line.amountLabel}</span>
                 </li>
@@ -120,9 +119,9 @@ export function VariationDocument({ model }: { model: VariationDocumentModel }) 
           <div className="mt-4">
             <h3 className="text-sm font-semibold">Omissions</h3>
             <p className="mt-1 text-sm">{VARIATION_DOCUMENT_OMISSION_COPY}</p>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 divide-y divide-neutral-200 border-y border-neutral-200">
               {model.omissions.map((line) => (
-                <li key={line.description} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                <li key={line.description} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm">
                   <span className="min-w-0 break-words">{line.description}</span>
                   <span className="shrink-0 tabular-nums">{line.amountLabel}</span>
                 </li>

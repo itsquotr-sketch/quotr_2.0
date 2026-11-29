@@ -99,14 +99,14 @@ check(
 );
 check(
   "Variations stay outside the four primary stages",
-  nav.includes('title="Project information"') &&
+  nav.includes('title="Details"') &&
     nav.includes('title="Estimate"') &&
-    nav.includes('title="Pricing"') &&
+    nav.includes('title="Price"') &&
     nav.includes('title="Quote"') &&
     nav.includes('data-project-section-columns="four"') &&
     nav.includes("data-project-variations-row") &&
     nav.includes("Separate from Quote") &&
-    nav.includes("data-quote-variations-control")
+    read("components/projects/ProjectActionsMenu.tsx").includes("data-job-menu-variations")
 );
 check(
   "one primary action follows the existing status",
@@ -117,7 +117,7 @@ check(
     header.includes("hasUnsavedChanges") &&
     page.includes("<ProjectWorkspaceHeader") &&
     read("components/projects/ProjectHeader.tsx").includes(
-      "break-words text-lg font-semibold leading-6 tracking-tight [overflow-wrap:anywhere] md:text-xl"
+      "min-w-0 truncate text-lg font-semibold leading-7 tracking-tight md:text-2xl md:leading-8"
     ) &&
     summary.includes("Send quote") &&
     workspace.includes("overflow-x-hidden") &&

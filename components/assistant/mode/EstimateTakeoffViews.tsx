@@ -19,8 +19,8 @@ import { cn } from "@/lib/utils";
 
 const actionClassName = "h-11 min-h-11 w-full text-sm lg:w-auto";
 const pricingClassName =
-  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-white hover:bg-[var(--brand-orange)]/90 focus-visible:ring-[var(--brand-orange)] lg:w-auto";
-const primaryActionClassName = "sm:col-span-2 lg:col-span-1";
+  "h-11 min-h-11 w-full bg-[var(--brand-orange)] text-sm text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)] focus-visible:ring-[var(--brand-orange)] lg:w-auto";
+const primaryActionClassName = "col-span-2 lg:col-span-1";
 const controlClassName =
   "h-11 min-h-11 w-full min-w-0 rounded-md border border-border bg-card px-3 text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]";
 
@@ -51,7 +51,7 @@ function Actions({
   pricing = null,
 }: TakeoffActions) {
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap" data-takeoff-actions>
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap" data-takeoff-actions>
       {onRegenerate ? (
         <Button
           type="button"
@@ -87,7 +87,7 @@ function Actions({
       {onReviewWorkArea ? (
         <Button
           type="button"
-          variant="outline"
+          variant="quiet"
           className={actionClassName}
           data-takeoff-review-details
           onClick={onReviewWorkArea}
@@ -98,7 +98,7 @@ function Actions({
       {onEditJob ? (
         <Button
           type="button"
-          variant="outline"
+          variant="quiet"
           className={actionClassName}
           data-takeoff-edit-job
           onClick={onEditJob}
@@ -114,7 +114,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="text-xs leading-4 text-foreground/70">{label}</p>
-      <p className="mt-1 break-words text-2xl font-semibold leading-7 tabular-nums lg:text-lg lg:font-medium">{value}</p>
+      <p className="mt-0.5 break-words text-base font-semibold leading-6 tabular-nums">{value}</p>
     </div>
   );
 }
@@ -174,18 +174,19 @@ function IdentityCell({ row, kind }: { row: TakeoffRow; kind: "materials" | "lab
   if (kind === "labour") {
     return (
       <div className="min-w-0">
-        <p className="text-sm text-foreground/70">Labour role</p>
-        <p className="break-words text-sm" data-worker-type={row.id}>
+        {/* UI v5: the task first, the role as a quiet second line. */}
+        <p className="break-words font-medium [overflow-wrap:anywhere]" data-labour-activity={row.id}>
+          {row.activity ?? row.description}
+        </p>
+        <p className="mt-0.5 break-words text-sm text-foreground/70" data-worker-type={row.id}>
+          <span className="sr-only">Labour role: </span>
           {row.workerType ?? "Not specified"}
         </p>
         {row.pricedUsing ? (
-          <p className="mt-1 break-words text-sm text-foreground/80" data-priced-using={row.id}>
+          <p className="mt-0.5 break-words text-sm text-foreground/70" data-priced-using={row.id}>
             {row.pricedUsing}
           </p>
         ) : null}
-        <p className="mt-1 break-words font-medium [overflow-wrap:anywhere]" data-labour-activity={row.id}>
-          {row.activity ?? row.description}
-        </p>
       </div>
     );
   }
@@ -373,9 +374,15 @@ function TakeoffRows({
 }) {
   const materials = kind === "materials";
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
+  // UI v5: the Portion column only appears when a line actually has a portion.
+  const showPortion = rows.some((row) => Boolean(row.portion));
   const grid = materials
-    ? "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,0.7fr)_4.5rem_3.5rem_6.5rem_7rem_minmax(0,0.9fr)]"
-    : "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_4.5rem_minmax(0,0.9fr)_minmax(0,0.8fr)_6rem_minmax(0,0.8fr)_6.5rem]";
+    ? showPortion
+      ? "lg:grid-cols-[minmax(0,1.7fr)_minmax(0,0.7fr)_4.5rem_3.5rem_6.5rem_7rem_minmax(0,0.9fr)]"
+      : "lg:grid-cols-[minmax(0,2.4fr)_4.5rem_3.5rem_6.5rem_7rem_minmax(0,0.9fr)]"
+    : showPortion
+      ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.7fr)_4.5rem_minmax(0,0.9fr)_minmax(0,0.8fr)_6rem_minmax(0,0.8fr)_6.5rem]"
+      : "lg:grid-cols-[minmax(0,2.2fr)_4.5rem_minmax(0,0.9fr)_minmax(0,0.8fr)_6rem_minmax(0,0.8fr)_6.5rem]";
 
   function toggle(id: string) {
     setOpenIds((current) => {
@@ -390,7 +397,7 @@ function TakeoffRows({
     <div className="min-w-0" data-takeoff-desktop={kind}>
       <div className={cn("hidden text-sm text-foreground/70 lg:grid lg:gap-3", grid)}>
         <span>{materials ? "Material" : "Labour"}</span>
-        <span>Portion</span>
+        {showPortion ? <span>Portion</span> : null}
         {materials ? (
           <>
             <span className="text-right">Quantity</span>
@@ -431,7 +438,7 @@ function TakeoffRows({
               />
               <div className="hidden lg:contents">
                 <IdentityCell row={row} kind={kind} />
-                <Cell label="Portion" value={row.portion ?? "—"} />
+                {showPortion ? <Cell label="Portion" value={row.portion ?? "—"} /> : null}
                 {materials ? (
                   <>
                     <Cell label="Quantity" value={row.quantity ?? "—"} />
@@ -465,17 +472,14 @@ function TakeoffRows({
                   </>
                 )}
                 {row.reviewNote ? (
-                  <p className={cn("text-sm text-foreground/75", materials ? "lg:col-span-7" : "lg:col-span-8")}>
+                  <p className={cn("text-sm text-foreground/75", "lg:col-span-full")}>
                     {row.reviewNote}
                   </p>
                 ) : row.pricingRequired ? (
-                  <p className={cn("text-sm text-foreground/75", materials ? "lg:col-span-7" : "lg:col-span-8")}>
+                  <p className={cn("text-sm text-foreground/75", "lg:col-span-full")}>
                     {TAKEOFF_PRICING_EXPLANATION}
                   </p>
                 ) : null}
-                <div className={cn("hidden lg:block", materials ? "lg:col-span-7" : "lg:col-span-8")}>
-                  <ViewWorkAreaButton workAreaId={row.workAreaId} onViewWorkArea={onViewWorkArea} />
-                </div>
               </div>
             </li>
           );
@@ -620,7 +624,16 @@ function TakeoffBoard({
                 className="rounded-xl border border-border/60 bg-card px-4 py-3"
                 data-takeoff-group={group.workArea}
               >
-                <h3 className="text-base font-semibold leading-snug break-words">{group.workArea}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-semibold leading-snug break-words">{group.workArea}</h3>
+                  {/* Desktop: one link per work area instead of one per line. */}
+                  <span className="hidden lg:inline-flex">
+                    <ViewWorkAreaButton
+                      workAreaId={group.rows.find((row) => row.workAreaId)?.workAreaId ?? null}
+                      onViewWorkArea={actions.onViewWorkArea}
+                    />
+                  </span>
+                </div>
                 <TakeoffRows
                   rows={group.rows}
                   kind={kind}

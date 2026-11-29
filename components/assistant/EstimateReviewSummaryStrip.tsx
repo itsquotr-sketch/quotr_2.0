@@ -120,7 +120,7 @@ export function EstimateReviewSummaryStrip({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 shrink-0 px-2 text-xs font-medium text-[var(--brand-orange)]"
+              className="h-8 shrink-0 px-2 text-xs font-medium text-[var(--brand-ink)]"
               onClick={onToggleDetails}
               aria-expanded={detailsOpen}
               data-estimate-review-toggle

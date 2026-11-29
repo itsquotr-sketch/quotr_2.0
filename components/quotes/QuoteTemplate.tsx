@@ -394,7 +394,7 @@ export function QuoteTemplate({
     <article
       id="quote-template"
       className={cn(
-        "quote-template mx-auto w-full min-w-0 max-w-[960px] overflow-x-hidden rounded-xl border border-border/60 bg-white p-5 text-neutral-900 shadow-sm sm:p-7",
+        "quote-template mx-auto w-full min-w-0 max-w-[960px] overflow-x-hidden rounded-2xl bg-white p-5 text-neutral-900 shadow-(--shadow-lift) sm:p-8",
         "print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-0 print:text-[10pt] print:leading-normal print:shadow-none print:text-black"
       )}
       style={brandStyle}
@@ -409,8 +409,8 @@ export function QuoteTemplate({
     >
       <header
         className={cn(
-          "quote-template-header mb-5 flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-start sm:justify-between print:mb-4 print:gap-3 print:pb-3",
-          brandPrimary ? "border-[var(--quote-brand-primary)]" : "border-neutral-200"
+          "quote-template-header mb-6 flex flex-col gap-4 border-b-2 pb-5 sm:flex-row sm:items-start sm:justify-between print:mb-4 print:gap-3 print:pb-3",
+          brandPrimary ? "border-[var(--quote-brand-primary)]" : "border-neutral-900"
         )}
       >
         <div className="min-w-0 flex-1 space-y-1">
@@ -432,7 +432,7 @@ export function QuoteTemplate({
         <div className="shrink-0 sm:min-w-[220px] sm:text-right">
           <div className="flex items-center gap-2 sm:justify-end">
             <p
-              className="text-sm font-semibold uppercase tracking-wide text-neutral-900 print:text-[12pt]"
+              className="text-2xl font-semibold tracking-tight text-neutral-900 print:text-[16pt]"
               style={brandAccent ? { color: brandAccent } : undefined}
             >
               Quote
@@ -655,7 +655,7 @@ export function QuoteTemplate({
             Optional items are not included in this total.
           </p>
         ) : null}
-        <div className="ml-auto max-w-[240px] space-y-1 text-sm print:max-w-[220px] print:text-[10pt]">
+        <div className="ml-auto max-w-[300px] space-y-1.5 text-sm print:max-w-[220px] print:text-[10pt]">
           <div className="flex justify-between gap-4">
             <span className="text-neutral-500">
               {hasOptional
@@ -679,10 +679,10 @@ export function QuoteTemplate({
           </div>
           ) : null}
           <div
-            className="flex justify-between gap-4 border-t pt-1.5 text-sm font-semibold text-neutral-900 print:text-[11pt]"
+            className="mt-1 flex justify-between gap-4 border-t-2 border-neutral-900 pt-2 text-lg font-bold text-neutral-900 print:text-[11pt]"
             style={
               brandPrimary
-                ? { borderColor: brandColourTint(brandPrimary) }
+                ? { borderColor: brandPrimary }
                 : undefined
             }
           >

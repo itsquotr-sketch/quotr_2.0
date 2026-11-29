@@ -52,12 +52,13 @@ const onboarding = read("components/setup/OnboardingFrame.tsx");
 console.log("=== Dashboard and shell IA ===\n");
 
 check(
-  "desktop primary order is Dashboard, Projects, Analytics, Contacts, Rates",
-  sidebar.indexOf('href: "/app/dashboard"') < sidebar.indexOf('href: "/app/projects"') &&
-    sidebar.indexOf('href: "/app/projects"') < sidebar.indexOf('href: "/app/analytics"') &&
+  "desktop primary order is Today, Jobs, Rates, Analytics, Contacts (UI v5)",
+  sidebar.indexOf('href: "/app/dashboard", label: "Today"') > -1 &&
+    sidebar.indexOf('href: "/app/dashboard"') < sidebar.indexOf('href: "/app/projects", label: "Jobs"') &&
+    sidebar.indexOf('href: "/app/projects"') < sidebar.indexOf('href: "/app/rates"') &&
+    sidebar.indexOf('href: "/app/rates"') < sidebar.indexOf('href: "/app/analytics"') &&
     sidebar.indexOf('href: "/app/analytics"') < sidebar.indexOf('href: "/app/contacts"') &&
-    sidebar.indexOf('href: "/app/contacts"') < sidebar.indexOf('href: "/app/rates"') &&
-    sidebar.indexOf("Organisation") > sidebar.indexOf('href: "/app/rates"')
+    sidebar.indexOf('label="Business"') > sidebar.indexOf('href: "/app/contacts"')
 );
 check(
   "organisation nav is Company then Team, and Setup is not a primary item",
@@ -72,7 +73,7 @@ check(
     sidebar.includes("whitespace-nowrap")
 );
 check(
-  "bottom navigation is Dashboard, Projects, New, Rates, and Menu",
+  "bottom navigation is Today, Jobs, New job, Rates, and More",
   mobileNav.indexOf('href="/app/dashboard"') <
     mobileNav.indexOf('href="/app/projects"') &&
     mobileNav.indexOf('href="/app/projects"') <
@@ -81,7 +82,9 @@ check(
       mobileNav.indexOf('href="/app/rates"') &&
     mobileNav.indexOf('href="/app/rates"') < mobileNav.indexOf("<MobileMenuSheet") &&
     mobileNav.includes('data-mobile-nav="five"') &&
-    mobileNav.includes('aria-label="New project"') &&
+    mobileNav.includes('aria-label="New job"') &&
+    mobileNav.includes('label="Today"') &&
+    mobileNav.includes('label="Jobs"') &&
     mobileNav.includes("NewProjectDialog") &&
     mobileNav.includes("grid-cols-5") &&
     mobileNav.includes("min-w-0") &&
@@ -105,7 +108,7 @@ check(
     menu.includes("Organisation") &&
     menu.includes("Account") &&
     menu.includes("SheetTitle") &&
-    menu.includes(">Menu<") &&
+    menu.includes(">More<") &&
     menu.includes("setOpen(false)") &&
     menu.includes("overflow-y-auto") &&
     menu.includes('height: "100dvh"') &&
@@ -151,14 +154,17 @@ check(
     read("components/dashboard/DashboardWorkPanel.tsx").includes("Nothing needs attention")
 );
 check(
-  "sidebar matches the prototype width, black surface, and labelled sections",
+  "sidebar matches the v5 width, light paper surface, New job action, and labelled sections",
   sidebar.includes("w-56") &&
-    sidebar.includes("bg-[#141311]") &&
+    sidebar.includes("bg-sidebar") &&
+    !sidebar.includes("bg-[#141311]") &&
+    !sidebar.includes("text-white") &&
+    sidebar.includes("data-sidebar-new-job") &&
+    sidebar.includes("canCreateProject") &&
     sidebar.includes('label="Work"') &&
-    sidebar.includes('label="Organisation"') &&
+    sidebar.includes('label="Business"') &&
     sidebar.includes("whitespace-nowrap") &&
     sidebar.includes('variant="wordmark"') &&
-    sidebar.includes("bg-white") &&
     sidebar.includes("Notifications") &&
     sidebar.includes("FeedbackLink") &&
     sidebar.includes("SidebarAccount")
@@ -169,18 +175,20 @@ check(
     dash.includes("data-dashboard-grid") &&
     dash.includes("lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]") &&
     dash.indexOf("data-dashboard-kpis") < dash.indexOf("data-dashboard-grid") &&
-    dash.includes("order-2") &&
     dash.includes("order-1") &&
-    !dash.includes("order-3") &&
+    dash.includes("order-2") &&
+    dash.includes("order-3") &&
+    dash.includes("DashboardUpNext") &&
     dash.includes("DashboardWorkPanel") &&
     !dash.includes("<RecentActivityCard") &&
     !dash.includes("<UserMenu") &&
     !dash.includes("DashboardProjectList")
 );
 check(
-  "phone stack is the shared panel, then active projects",
+  "phone stack is Up next, then Also waiting and activity, then active jobs",
   dash.indexOf("order-1") < dash.indexOf("order-2") &&
-    !dash.includes("order-3") &&
+    dash.indexOf("order-2") < dash.indexOf("order-3") &&
+    dash.indexOf("<DashboardUpNext") < dash.indexOf("<DashboardActiveProjects") &&
     read("components/dashboard/RecentActivityCard.tsx").includes(
       "if (visible.length === 0) return null"
     )
@@ -200,7 +208,8 @@ check(
   read("app/(protected)/app/projects/page.tsx").includes(
     'params.filter ? parseProjectListFilter(params.filter) : "active"'
   ) &&
-    read("components/projects/DashboardProjectList.tsx").includes("Search projects") &&
+    // UI v5: the search is labelled "Search jobs".
+    read("components/projects/DashboardProjectList.tsx").includes("Search jobs") &&
     read("components/projects/DashboardProjectList.tsx").includes("DASHBOARD_FILTER_OPTIONS") &&
     read("components/projects/DashboardProjectList.tsx").includes("PROJECT_REGISTER_PAGE_SIZE = 24") &&
     read("components/projects/DashboardProjectList.tsx").includes("Load more") &&
@@ -355,15 +364,14 @@ const attention = deriveDashboardAttention({
 
 const panel = read("components/dashboard/DashboardWorkPanel.tsx");
 check(
-  "attention and activity share one accessible tab panel",
-  panel.includes("Tabs.List") &&
-    panel.includes("Tabs.Tab") &&
-    panel.includes("Tabs.Panel") &&
-    panel.includes("keepMounted") &&
-    panel.includes('value="attention"') &&
-    panel.includes('value="activity"') &&
-    panel.includes('aria-label="Needs attention and recent activity"') &&
-    !dash.includes("order-3") &&
+  "Up next is the first attention item; Also waiting keeps the rest in order (UI v5)",
+  panel.includes("export function DashboardUpNext") &&
+    panel.includes("const [top] = attention") &&
+    panel.includes("attention.slice(1)") &&
+    panel.includes('aria-labelledby="dashboard-up-next-heading"') &&
+    panel.includes('aria-labelledby="dashboard-also-waiting-heading"') &&
+    panel.includes('aria-labelledby="dashboard-activity-heading"') &&
+    panel.includes("aria-expanded={expanded}") &&
     !existsSync("components/dashboard/DashboardAttention.tsx")
 );
 check(
@@ -389,11 +397,11 @@ check(
     overviewCounts.quotesSentCount === 1 &&
     overviewCounts.wonCount === 2 &&
     WORK_OVERVIEW_MEASURES.find((item) => item.key === "wonCount")?.context ===
-      "Accepted projects" &&
+      "Accepted jobs" &&
     WORK_OVERVIEW_MEASURES.find((item) => item.key === "quotesSentCount")
       ?.label === "Quotes out" &&
     WORK_OVERVIEW_MEASURES.find((item) => item.key === "activeCount")?.context ===
-      "Current pipeline" &&
+      "In the pipeline" &&
     loader.includes('if (status === "estimating" || status === "estimate_ready")') &&
     read("lib/projects/actions.ts").includes("function getDashboardPipelineSummary")
 );
@@ -454,7 +462,8 @@ const registerGrid = read("lib/projects/register-columns.ts");
 check(
   "projects header and rows share one grid",
   registerGrid.includes("minmax(0,1fr)") &&
-    registerGrid.includes("minmax(13rem,15rem)") &&
+    // UI v5 (mock): Job · Stage · Value incl GST · Next step · Updated.
+    registerGrid.includes("minmax(11rem,14rem)") &&
     read("components/projects/ProjectRow.tsx").includes("PROJECT_REGISTER_GRID") &&
     read("components/projects/DashboardProjectList.tsx").includes("PROJECT_REGISTER_GRID") &&
     read("components/projects/ProjectRow.tsx").includes("whitespace-nowrap text-sm")

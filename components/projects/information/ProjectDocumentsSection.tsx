@@ -367,7 +367,7 @@ export function ProjectDocumentsSection({
             })}
             {listed.length > names.length ? (
               <li className="text-sm text-muted-foreground">
-                {listed.length - names.length} more in Project information
+                {listed.length - names.length} more in Job details
               </li>
             ) : null}
           </ul>
@@ -409,7 +409,7 @@ export function ProjectDocumentsSection({
             href={`/app/projects/${projectId}/information#project-documents`}
             className="inline-flex h-11 min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
           >
-            Manage files in Project information
+            Manage files in Job details
           </Link>
         </div>
         <ResponsivePanel
@@ -513,7 +513,8 @@ export function ProjectDocumentsSection({
         </Button>
         <p className="text-xs leading-4 text-foreground/75 sm:self-center">JPG, PNG, PDF, DOCX or XLSX. 15 MB each.</p>
       </div>
-      <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {documents.length > 0 ? (
+      <div className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4" data-project-document-filters>
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -553,6 +554,7 @@ export function ProjectDocumentsSection({
           <option value="archived">Archived</option>
         </select>
       </div>
+      ) : null}
 
       {centre.documentsUnavailable ? (
         <p className="mt-3 text-sm leading-5" role="alert">File unavailable</p>
@@ -561,7 +563,7 @@ export function ProjectDocumentsSection({
         <p className="mt-3 text-sm leading-5" role="alert">{fileAlert}</p>
       ) : null}
 
-      {photos.length > 0 || categoryFilter === "all" || categoryFilter === "photos" ? (
+      {photos.length > 0 || (!noProjectFiles && (categoryFilter === "all" || categoryFilter === "photos")) ? (
         <div className="mt-4 min-w-0" data-project-photo-gallery="true">
           <h4 className="text-base font-semibold leading-snug">Photos</h4>
           {photos.length > 0 ? (
@@ -601,7 +603,9 @@ export function ProjectDocumentsSection({
 
       <div className="mt-4 min-w-0 space-y-4">
         {noProjectFiles && !filtering ? (
-          <p className="text-sm leading-5 text-foreground/75">No project files yet</p>
+          <p className="rounded-lg border border-dashed border-border px-3 py-4 text-sm leading-5 text-foreground/75" data-project-documents-empty>
+            No photos or files yet. Add site photos, plans or the client&apos;s drawings.
+          </p>
         ) : null}
         {filtering && filtered.length === 0 && visibleDrafts.length === 0 ? (
           <p className="text-sm leading-5 text-foreground/75">No files match these filters</p>
@@ -651,6 +655,7 @@ export function ProjectDocumentsSection({
         ))}
       </div>
 
+      {centre.variationUnavailable || variationGroups.length > 0 ? (
       <section className="mt-4 min-w-0" data-variation-attachment-index="true">
         <h4 className="text-sm font-medium leading-5">Variation attachments</h4>
         {centre.variationUnavailable ? (
@@ -691,6 +696,7 @@ export function ProjectDocumentsSection({
           </ul>
         )}
       </section>
+      ) : null}
 
       <ResponsivePanel
         open={chooser != null}

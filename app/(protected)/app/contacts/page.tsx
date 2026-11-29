@@ -28,10 +28,10 @@ export default async function ContactsCustomersPage({
     <ContactsPageFrame
       section="customers"
       archived={archived}
-      description="Save customer details for faster project setup."
+      description="Clients you quote and subbies you ask for prices."
       actions={
         !archived && canCreate ? (
-          <CustomerFormDialog mode="create" triggerLabel="New customer" />
+          <CustomerFormDialog mode="create" triggerLabel="Add client" />
         ) : null
       }
     >

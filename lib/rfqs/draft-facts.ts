@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAnthropicMessage, getAnthropicModel } from "@/lib/ai/anthropic";
-import { composeJobDraft, factIsSafe, type DraftFact, type DraftSource } from "@/lib/rfqs/draft-compose";
+import { composeJobDraft, factIsSafe, supplierFactValue, type DraftFact, type DraftSource } from "@/lib/rfqs/draft-compose";
 import { withholdReason, type PrivateProjectRecords } from "@/lib/rfqs/draft-privacy";
 import { selectWorkAreaScope, type ScheduleSuggestion } from "@/lib/rfqs/scope-selection";
 
@@ -65,7 +65,8 @@ export async function draftRfqJobFacts(
       withheld.push({ source: fact.label?.trim() || "Commercial fact", reason: "This is a commercial record, not a supplier scope fact." });
       continue;
     }
-    const text = factText(fact.value, fact.unit);
+    const raw = factText(fact.value, fact.unit);
+    const text = raw ? supplierFactValue(fact.label ?? "", raw) : null;
     if (!text) continue;
     const uncertain = fact.source === "assumption" || (fact.confidence != null && Number(fact.confidence) < 0.6);
     const measurement = Boolean(fact.unit) || Boolean(fact.key?.toLowerCase().includes("quant")) || Boolean(fact.label?.toLowerCase().includes("quant"));

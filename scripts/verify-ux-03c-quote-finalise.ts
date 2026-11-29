@@ -65,7 +65,7 @@ check(
     !workspace.includes(">Final review<") &&
     !workspace.includes("Back to Pricing") &&
     !workspace.includes(">Client and delivery<") &&
-    nav.includes('title="Pricing"')
+    nav.includes('title="Price"')
 );
 
 check(
@@ -80,7 +80,7 @@ check(
 
 check(
   "customisation and send stay on existing authority",
-  workspace.includes("QuotePresentationControl") &&
+  workspace.includes("QuoteClientViewBar") /* UI v5 compact presentation bar */ &&
     workspace.includes("QuoteDisplayControl") &&
     workspace.includes("Hidden from the client") &&
     workspace.includes("Update from Pricing") &&

@@ -841,7 +841,7 @@ function LockNotice({
     <div className="grid gap-3 rounded-lg border border-border bg-background p-4 text-sm" data-rfq-pricing-lock>
       <p>{message}</p>
       {href ? (
-        <Link href={href} className={`inline-flex min-h-11 w-fit items-center rounded-md bg-[var(--brand-orange)] px-4 text-sm font-medium text-white ${focusClass}`}>
+        <Link href={href} className={`inline-flex min-h-11 w-fit items-center rounded-md bg-[var(--brand-orange)] px-4 text-sm font-medium text-[var(--on-brand)] ${focusClass}`}>
           {quote ? "Open Quote" : "Open Pricing"}
         </Link>
       ) : null}
@@ -913,7 +913,7 @@ function AppliedSummary({
           <Link
             href={pricingHref}
             className={emphasizePricing
-              ? `inline-flex min-h-11 w-fit items-center rounded-md bg-[var(--brand-orange)] px-4 text-sm font-medium text-white ${focusClass}`
+              ? `inline-flex min-h-11 w-fit items-center rounded-md bg-[var(--brand-orange)] px-4 text-sm font-medium text-[var(--on-brand)] ${focusClass}`
               : `inline-flex min-h-11 w-fit items-center text-sm font-medium underline ${focusClass}`}
           >
             Open Pricing
@@ -964,7 +964,7 @@ function SameVersionChange({
         ) : null}
       </label>
       {intent === "update" ? (
-        <button type="button" className={`inline-flex min-h-11 w-fit items-center rounded-md bg-[var(--brand-orange)] px-4 text-sm font-medium text-white ${focusClass}`} disabled={saving} onClick={onSave}>
+        <button type="button" className={`inline-flex min-h-11 w-fit items-center rounded-md bg-[var(--brand-orange)] px-4 text-sm font-medium text-[var(--on-brand)] ${focusClass}`} disabled={saving} onClick={onSave}>
           Save this decision
         </button>
       ) : null}

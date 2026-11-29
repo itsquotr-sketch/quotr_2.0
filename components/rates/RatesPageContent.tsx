@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { SettingsSectionNav } from "@/components/layout/section-nav";
 import { getRatesPageState } from "@/lib/rates/actions";
+import { buildRatesWorkspaceSummary } from "@/lib/rates/rates-workspace-summary";
 import type { RatesPageRate, RatesPageState } from "@/lib/rates/types";
 import {
   parseRatesSection,
@@ -24,8 +25,16 @@ const RatesNonDefaultSections = dynamic(
   () =>
     import("./RatesNonDefaultSections").then((mod) => mod.RatesNonDefaultSections),
   {
+    // UI v5: a skeleton in the shape of every rate section while the code loads.
     loading: () => (
-      <div className="h-40 rounded-lg border border-dashed border-border/70 bg-muted/10" />
+      <div className="space-y-3" role="status" aria-busy="true" data-rates-loading>
+        <span className="sr-only">Loading rates…</span>
+        <div className="h-5 w-40 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <div className="h-11 w-full max-w-md animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
+        {[0, 1, 2].map((key) => (
+          <div key={key} className="h-16 animate-pulse rounded-2xl bg-card shadow-(--shadow-lift) motion-reduce:animate-none" />
+        ))}
+      </div>
     ),
   }
 );
@@ -130,6 +139,14 @@ export function RatesPageContent({
 
   const view = viewFor(activeSection);
   const navActive = navIdFor(activeSection);
+  // UI v5 (mock): each tab shows how many of its rates still need a price.
+  const needCounts = useMemo(
+    () =>
+      new Map<string, number>(
+        buildRatesWorkspaceSummary(state).sections.map((section) => [section.id, section.pricingRequired])
+      ),
+    [state]
+  );
   const showNonDefault =
     view === "materials" ||
     view === "labour" ||
@@ -202,7 +219,10 @@ export function RatesPageContent({
         </select>
       </label>
       <SettingsSectionNav
-        items={[...RATES_SECTIONS]}
+        items={RATES_SECTIONS.map((section) => ({
+          ...section,
+          count: needCounts.get(section.id) ?? 0,
+        }))}
         activeId={navActive}
         onChange={selectSection}
         label="Rates sections"

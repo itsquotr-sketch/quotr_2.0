@@ -22,6 +22,7 @@ import { PricingReviewChecklist } from "@/components/pricing/PricingReviewCheckl
 import { PricingSummaryPanel } from "@/components/pricing/PricingSummaryPanel";
 import { PricingTermsCard } from "@/components/pricing/PricingTermsCard";
 import { PricingWorkAreaSection } from "@/components/pricing/PricingWorkAreaSection";
+import { PricingMoneyRows } from "@/components/pricing/PricingMoneyRows";
 import {
   addPricingItem,
   applyPricingFinalSell,
@@ -85,6 +86,8 @@ type PricingWorkspaceProps = {
   estimateUpdateRequired?: string | null;
   gstRegistered?: boolean | null;
   defaultGstRate?: number | null;
+  /** Job target margin % for the ledger bar (job target, else company default). */
+  targetMarginPercent?: number | null;
   scopeStillOpen?: boolean;
   scopeReviewBlock?: string | null;
 };
@@ -99,6 +102,7 @@ export function PricingWorkspace({
   estimateUpdateRequired = null,
   gstRegistered,
   defaultGstRate = null,
+  targetMarginPercent = null,
   scopeStillOpen = false,
   scopeReviewBlock = null,
 }: PricingWorkspaceProps) {
@@ -108,7 +112,10 @@ export function PricingWorkspace({
   const [groupBy, setGroupBy] = useState<PricingGroupBy>("work_area");
   const [openRequest, setOpenRequest] = useState<string | null>(null);
   const [openRequestNonce, setOpenRequestNonce] = useState(0);
-  const [workAreaPricingOpen, setWorkAreaPricingOpen] = useState(true);
+  // UI v5: line detail starts closed (lines are edited on Estimate) unless something needs a price.
+  const [workAreaPricingOpen, setWorkAreaPricingOpen] = useState(
+    () => initialData.items.some((item) => pricingItemViewModel(item).pricingRequired)
+  );
   const revealedWorkAreaRef = useRef<string | null | undefined>(undefined);
   const [revealedWorkAreaId, setRevealedWorkAreaId] = useState<
     string | null | undefined
@@ -315,11 +322,11 @@ export function PricingWorkspace({
     });
   };
 
-  const handleMarkReviewed = async () => {
-    if (reviewInFlight.current || saveInFlight.current) return;
+  const handleMarkReviewed = async (): Promise<boolean> => {
+    if (reviewInFlight.current || saveInFlight.current) return false;
     if (estimateUpdateRequired?.trim()) {
       setSaveError(estimateUpdateRequired.trim());
-      return;
+      return false;
     }
     const provisionalBlock = ceilingProvisionalDecision({
       lines: items.map((item) => ceilingProvisionalLineFromPricingItem(item)),
@@ -328,7 +335,7 @@ export function PricingWorkspace({
     }).block;
     if (provisionalBlock) {
       setSaveError(provisionalBlock);
-      return;
+      return false;
     }
     reviewInFlight.current = true;
     const dirty = hasUnsavedRef.current;
@@ -349,17 +356,22 @@ export function PricingWorkspace({
       });
       if (!result.ok) {
         setSaveError(result.error);
-        return;
+        return false;
       }
       setDocument((current) => ({
         ...current,
         status: "reviewed",
         reviewed_at: new Date().toISOString(),
       }));
+      return true;
     } finally {
       reviewInFlight.current = false;
       setReviewLabel(null);
     }
+  };
+
+  const markReviewedOnly = async () => {
+    await handleMarkReviewed();
   };
 
   const handleSaveItem = useCallback(
@@ -572,6 +584,15 @@ export function PricingWorkspace({
     });
   };
 
+  // UI v5: on phone the actions sit in the bottom bar, far from this message;
+  // bring a new save or review error into view so a tap never looks ignored.
+  useEffect(() => {
+    if (!saveError) return;
+    globalThis.document
+      .getElementById("pricing-save-error")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [saveError]);
+
   const jumpToSection = (sectionId: string) => {
     setWorkAreaPricingOpen(true);
     setGroupBy("work_area");
@@ -617,20 +638,6 @@ export function PricingWorkspace({
 
       <PricingAttention items={items} onJump={jumpToSection} />
 
-      <PricingSummaryPanel
-        className="md:hidden"
-        compact
-        document={document}
-        projectId={projectId}
-        items={items}
-        quoteSummary={quoteSummary}
-        pricingChangedAfterQuote={pricingChangedAfterQuote}
-        scopeQuoteBlock={scopeFinalisationBlock ?? scopeReview?.blocking ?? null}
-        estimateUpdateRequired={estimateUpdateRequired}
-        gstRegistered={gstRegistered}
-        defaultGstRate={defaultGstRate}
-        onTaxBasisUpdated={setDocument}
-      />
 
       {quoteSummary != null ? (
         <p className="text-xs leading-relaxed text-muted-foreground md:hidden">
@@ -663,7 +670,7 @@ export function PricingWorkspace({
       </div>
 
       {saveError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p id="pricing-save-error" className="scroll-mt-24 text-sm text-destructive" role="alert">
           {saveError}
         </p>
       ) : null}
@@ -680,6 +687,79 @@ export function PricingWorkspace({
             }}
             onError={setSaveError}
           />
+          <PricingDecisionCard
+            document={document}
+            items={items}
+            workAreas={workAreas}
+            recommendedSell={latestEstimateRecommendedSell}
+            disabled={isSaving || excludedFromTotalBlock != null}
+            readOnly={!canEditPricing}
+            scopeUnresolved={scopeStillOpen}
+            pricesUnresolved={unresolvedPriceCount > 0}
+            onApplyFinalSell={handleApplyFinalSell}
+            targetMarginPercent={targetMarginPercent}
+          />
+
+          {/* UI v5 (mock): money only — work areas with cost, price, margin. Lines are edited on Estimate. */}
+          <PricingMoneyRows
+            projectId={projectId}
+            items={activeItems}
+            workAreas={workAreas}
+            targetMarginPercent={targetMarginPercent}
+          />
+
+          {/* Phone: summary after the price card and money rows (mock order). */}
+          <PricingSummaryPanel
+            className="md:hidden"
+            compact
+            document={document}
+            projectId={projectId}
+            items={items}
+            quoteSummary={quoteSummary}
+            pricingChangedAfterQuote={pricingChangedAfterQuote}
+            scopeQuoteBlock={scopeFinalisationBlock ?? scopeReview?.blocking ?? null}
+            estimateUpdateRequired={estimateUpdateRequired}
+            gstRegistered={gstRegistered}
+            defaultGstRate={defaultGstRate}
+            onTaxBasisUpdated={setDocument}
+            targetMarginPercent={targetMarginPercent}
+          />
+
+          <details className="rounded-xl border border-border/60 bg-card shadow-none" data-pricing-quote-details>
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
+              Quote details
+            </summary>
+            <div className="border-t border-border/60 p-3">
+              <PricingDetailsCard
+                title={document.title}
+                clientName={document.client_name}
+                siteAddress={document.site_address}
+                pricingDate={document.pricing_date}
+                validUntil={document.valid_until}
+                scopeSummary={document.scope_summary}
+                readOnly={!canEditPricing}
+                onChange={handleDocumentChange}
+              />
+            </div>
+          </details>
+
+          <details className="rounded-xl border border-border/60 bg-card shadow-none">
+            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
+              Terms and exclusions
+            </summary>
+            <div className="border-t border-border/60">
+              <PricingTermsCard
+                assumptions={document.assumptions}
+                exclusions={document.exclusions}
+                terms={document.terms}
+                internalNotes={document.internal_notes}
+                readOnly={!canEditPricing}
+                onChange={handleDocumentChange}
+              />
+            </div>
+          </details>
+
+          {/* UI v5: kept last, for bulk edits and supplier price reviews only. */}
           <details
             className="rounded-xl border border-border/60 bg-card shadow-none"
             open={workAreaPricingOpen}
@@ -701,16 +781,16 @@ export function PricingWorkspace({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-semibold leading-snug">Work Area pricing</span>
+                    <span className="text-sm font-semibold leading-snug">Edit many lines at once</span>
                     {unresolvedPriceCount > 0 ? (
                       <span className="rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-                        {unresolvedPriceCount} Pricing required
+                        {unresolvedPriceCount} need a price
                       </span>
                     ) : null}
                   </span>
-                  <span className="mt-1 block text-sm leading-5 text-foreground/75">
+                  <span className="mt-1 block text-xs leading-5 text-foreground/70">
                     {canEditPricing
-                      ? "Review and edit prices for each Work Area."
+                      ? "Show, hide or delete several lines together, and review supplier price changes. To change one line, open its work area above."
                       : "Review prices for each Work Area."}
                   </span>
                 </span>
@@ -789,52 +869,6 @@ export function PricingWorkspace({
             </div>
           </details>
 
-          <PricingDecisionCard
-            document={document}
-            items={items}
-            workAreas={workAreas}
-            recommendedSell={latestEstimateRecommendedSell}
-            disabled={isSaving || excludedFromTotalBlock != null}
-            readOnly={!canEditPricing}
-            scopeUnresolved={scopeStillOpen}
-            pricesUnresolved={unresolvedPriceCount > 0}
-            onApplyFinalSell={handleApplyFinalSell}
-          />
-
-          <details className="rounded-xl border border-border/60 bg-card shadow-none" data-pricing-quote-details>
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-              Quote details
-            </summary>
-            <div className="border-t border-border/60 p-3">
-              <PricingDetailsCard
-                title={document.title}
-                clientName={document.client_name}
-                siteAddress={document.site_address}
-                pricingDate={document.pricing_date}
-                validUntil={document.valid_until}
-                scopeSummary={document.scope_summary}
-                readOnly={!canEditPricing}
-                onChange={handleDocumentChange}
-              />
-            </div>
-          </details>
-
-          <details className="rounded-xl border border-border/60 bg-card shadow-none">
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-              Terms and exclusions
-            </summary>
-            <div className="border-t border-border/60">
-              <PricingTermsCard
-                assumptions={document.assumptions}
-                exclusions={document.exclusions}
-                terms={document.terms}
-                internalNotes={document.internal_notes}
-                readOnly={!canEditPricing}
-                onChange={handleDocumentChange}
-              />
-            </div>
-          </details>
-
           {/* Desktop/tablet review control; mobile uses PricingMobileActionBar CTA. */}
           {document.status === "reviewed" ? (
             <div
@@ -849,7 +883,7 @@ export function PricingWorkspace({
           ) : canEditPricing ? (
             <div className="hidden md:block">
               <PricingReviewChecklist
-                onMarkReviewed={handleMarkReviewed}
+                onMarkReviewed={markReviewedOnly}
                 disabled={isSaving}
                 pendingLabel={reviewLabel}
                 blockedReason={
@@ -879,6 +913,8 @@ export function PricingWorkspace({
           defaultGstRate={defaultGstRate}
           onTaxBasisUpdated={setDocument}
           recommendedSell={latestEstimateRecommendedSell}
+          targetMarginPercent={targetMarginPercent}
+          onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}
           scopeUnresolved={scopeStillOpen}
           pricesUnresolved={unresolvedPriceCount > 0}
         />
@@ -902,13 +938,15 @@ export function PricingWorkspace({
         scopeUnresolved={scopeStillOpen}
         pricesUnresolved={unresolvedPriceCount > 0}
         onSaveDocument={canEditPricing ? handleSaveDocument : undefined}
-        onMarkReviewed={canEditPricing ? handleMarkReviewed : undefined}
+        onMarkReviewed={canEditPricing ? markReviewedOnly : undefined}
+        onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}
         reviewLabel={reviewLabel}
         onRecalibrate={() => {
           globalThis.document
             .getElementById("recalibration-banner")
             ?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
+        targetMarginPercent={targetMarginPercent}
       />
     </div>
     </SupplierPriceProvider>

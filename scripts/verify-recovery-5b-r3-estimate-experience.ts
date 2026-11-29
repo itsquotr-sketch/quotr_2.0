@@ -195,9 +195,11 @@ check(28, "CompletedSetupDisclosure title defaults to 'Estimate Basis'", complet
 
 check(
   29,
-  "Desktop expanded by default (lazy useState with matchMedia)",
-  estimateBasisExpandedAt(1280) &&
-    estimateBasisExpandedAt(1024) &&
+  // UI v5 (owner-approved overhaul 2026-11-26): the recap starts closed at every
+  // width because Details now carries the brief, work areas and conditions.
+  "Estimate Basis starts closed (lazy useState with matchMedia kept)",
+  !estimateBasisExpandedAt(1280) &&
+    !estimateBasisExpandedAt(1024) &&
     !estimateBasisExpandedAt(768) &&
     shell.includes("readEstimateBasisDesktop") &&
     shell.includes("estimateBasisStartsExpanded") &&

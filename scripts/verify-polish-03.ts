@@ -79,9 +79,9 @@ check(
 );
 const sidebar = read("components/app-sidebar.tsx");
 check(
-  "expanded sidebar uses wordmark on light backing",
+  "expanded sidebar uses wordmark on the light paper sidebar (UI v5)",
   sidebar.includes('variant="wordmark"') &&
-    sidebar.includes("bg-white") &&
+    sidebar.includes("bg-sidebar") &&
     /w-56/.test(sidebar)
 );
 const appShell = read("components/layout/app-shell.tsx");
@@ -268,12 +268,13 @@ check(
   ) &&
     activityCard.includes("if (visible.length === 0) return null") &&
     !dash.includes("<RecentActivityCard") &&
-    !dash.includes("order-3") &&
+    dash.includes("<DashboardActivityPanel") &&
     !activityCard.includes("Smith Deck")
 );
 check(
-  "New Project CTA not displaced",
-  dash.includes("<NewProjectDialog intent={isEmpty ? \"first-job\" : \"default\"} />") &&
+  "New job CTA not displaced (shell action + first-job empty state, UI v5)",
+  dash.includes('<NewProjectDialog intent="first-job" />') &&
+    read("components/app-sidebar.tsx").includes("data-sidebar-new-job") &&
     dash.includes("<DashboardWorkPanel")
 );
 

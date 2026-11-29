@@ -61,7 +61,7 @@ function projectToFormState(project: Project) {
 
 export function EditProjectDialog({
   project,
-  triggerLabel = "Edit project",
+  triggerLabel = "Edit job",
   triggerClassName,
   hideTrigger = false,
   compactTrigger = false,
@@ -185,10 +185,10 @@ export function EditProjectDialog({
       {hideTrigger ? null : (
       <Button
         type="button"
-        variant="outline"
+        variant={compactTrigger ? "quiet" : "outline"}
         size={compactTrigger ? "default" : "touch"}
         className={cn(
-          compactTrigger ? "hidden h-8 min-h-8 px-2.5 md:inline-flex" : "min-h-11 px-2.5 md:px-3",
+          compactTrigger ? "hidden h-10 min-h-10 px-3.5 md:inline-flex" : "min-h-11 px-2.5 md:px-3",
           triggerClassName
         )}
         onClick={() => handleOpenChange(true)}
@@ -200,9 +200,9 @@ export function EditProjectDialog({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem)] overflow-y-auto overscroll-contain sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit project details</DialogTitle>
+            <DialogTitle>Edit job details</DialogTitle>
             <DialogDescription>
-              Update project information. This does not change assistant
+              Update the job details. This does not change assistant
               progress.
             </DialogDescription>
           </DialogHeader>

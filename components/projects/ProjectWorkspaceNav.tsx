@@ -42,7 +42,7 @@ export function ProjectWorkspaceNav({
 }: ProjectWorkspaceNavProps) {
   return (
     <div className="shrink-0 border-b bg-background">
-      <div className={cn("mx-auto w-full px-4 py-1 sm:px-6 lg:px-8", LAYOUT_MAX_WIDTH.workspace)}>
+      <div className={cn("mx-auto w-full px-4 sm:px-6 lg:px-8", LAYOUT_MAX_WIDTH.workspace)}>
         <ProjectSectionHeader
           projectId={projectId}
           activeTab={activeTab}

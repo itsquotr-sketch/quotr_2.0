@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 import { beginSectionNavigation } from "@/components/projects/section-pending";
 import { CreateFinalPricingDialog } from "@/components/pricing/CreateFinalPricingDialog";
 import {
@@ -27,7 +28,7 @@ type ProjectSectionHeaderProps = ProjectWorkflowInput & {
 };
 
 const focusClass =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export function ProjectSectionHeader({
   projectContext,
@@ -79,7 +80,7 @@ export function ProjectSectionHeader({
     {
       id: "information",
       step: "1",
-      label: "Project information",
+      label: "Details",
       href: informationHref,
       disabled: false,
       hint: "",
@@ -95,7 +96,7 @@ export function ProjectSectionHeader({
     {
       id: "pricing",
       step: "3",
-      label: "Pricing",
+      label: "Price",
       href: pricingCanCreate || pricingNeedsUpdate ? null : pricing.href,
       disabled: pricingNeedsUpdate
         ? false
@@ -129,16 +130,20 @@ export function ProjectSectionHeader({
       data-estimate-needs-update={quantityConflict ? "true" : "false"}
       className="overflow-x-hidden"
     >
-      <div className="hidden lg:block" data-project-progression="rail">
-        <div className="flex min-w-0 flex-wrap items-stretch gap-1">
+      <div data-project-progression="rail">
+        <span className="sr-only" data-project-stage-current>
+          {requestsCurrent ? "Subbie prices" : `Step ${activeSection.step}. ${activeSection.label}`}
+        </span>
+        <div className="flex min-w-0 items-end gap-6">
           <div
-            className="grid min-w-[16rem] flex-1 grid-cols-4 gap-1 lg:grid-cols-4"
+            className="grid min-w-0 flex-1 grid-cols-4 gap-0 lg:flex lg:flex-none lg:items-center lg:gap-6"
             data-project-section-columns="four"
           >
             <Stage
               step="1"
-              title="Project information"
+              title="Details"
               status={projectContext}
+              done={estimate.status !== "Not started"}
               href={informationCurrent ? null : informationHref}
               current={informationCurrent}
               column="information"
@@ -154,7 +159,7 @@ export function ProjectSectionHeader({
             />
             <Stage
               step="3"
-              title="Pricing"
+              title="Price"
               status={pricingLabel}
               reason={conflictStatus ? null : pricingLockReason(pricing)}
               href={pricing.viewing ? null : pricing.href}
@@ -178,13 +183,13 @@ export function ProjectSectionHeader({
             />
           </div>
           <div
-            className="flex min-w-0 items-stretch gap-1"
+            className="ml-auto hidden min-w-0 items-center gap-5 lg:flex"
             data-project-variations-row
             aria-label="Separate from Quote"
           >
             <Destination
-              title="Requests"
-              status="Subcontractor prices"
+              title="Subbie prices"
+              status="Subcontractor requests"
               href={requestsCurrent ? null : requestsHref}
               current={requestsCurrent}
               column="requests"
@@ -203,96 +208,20 @@ export function ProjectSectionHeader({
         </div>
       </div>
 
-      <div className="grid gap-1 lg:hidden">
-        <label className="grid gap-1">
-          <span className="sr-only">Project section</span>
-          <span className="sr-only" data-project-stage-current>
-            {requestsCurrent ? "Requests" : `Step ${activeSection.step}. ${activeSection.label}`}
+      <div className="lg:hidden" data-project-section-mobile>
+        {requestsCurrent || variations.viewing ? (
+          <p className="py-1.5 text-sm font-semibold leading-5" data-project-tool-current>
+            {requestsCurrent ? "Subbie prices" : "Variations"}
+            <span className="font-normal text-muted-foreground"> · from the Job menu</span>
+          </p>
+        ) : (
+          <span className="sr-only" data-project-section-context>
+            {activeDetail}
           </span>
-          <select
-            aria-label="Project section"
-            data-project-section-select
-            value={requestsCurrent ? "requests" : topLevel}
-            className={cn(
-              "h-11 min-h-11 w-full rounded-md border border-border bg-card px-3 text-base text-foreground",
-              focusClass
-            )}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === "requests") {
-                if (!requestsCurrent) {
-                  beginSectionNavigation("Requests");
-                  router.push(requestsHref);
-                }
-                return;
-              }
-              const next = sections.find((section) => section.id === value);
-              if (!next || next.disabled) return;
-              if (!requestsCurrent && next.id === workflowInput.activeTab) return;
-              if (next.id === "pricing" && productivityReview) {
-                openProductivityReview();
-                return;
-              }
-              if (next.id === "pricing" && (pricingCanCreate || pricingNeedsUpdate)) {
-                setCreatePricingOpen(true);
-                return;
-              }
-              if (!next.href) return;
-              beginSectionNavigation(next.label);
-              router.push(next.href);
-            }}
-          >
-            <option value="requests">Requests</option>
-            {sections.map((section) => {
-              const hint =
-                section.hint === "Needs details" ||
-                section.hint === "Needs updating" ||
-                section.hint === "Review productivity" ||
-                section.hint === "Complete the Estimate first"
-                  ? section.hint
-                  : "";
-              return (
-              <option key={section.id} value={section.id} disabled={section.disabled}>
-                {section.disabled && hint
-                  ? `${section.step}. ${section.label} — ${hint}`
-                  : `${section.step}. ${section.label}`}
-              </option>
-              );
-            })}
-          </select>
-          {activeDetail ? (
-            <span className="text-xs leading-4 text-foreground/75" data-project-section-context>
-              {activeDetail}
-            </span>
-          ) : (
-            <span className="sr-only" data-project-section-context />
-          )}
-        </label>
-        {topLevel === "quote" ? (
-          <div
-            className="grid grid-cols-2 gap-2"
-            role="group"
-            aria-label="Quote section"
-            data-quote-variations-control
-          >
-            <SectionChoice
-              label="Quote"
-              href={quote.href}
-              current={quote.viewing}
-              disabled={quote.href == null && !quote.viewing}
-            />
-            <SectionChoice
-              label="Variations"
-              href={variations.href}
-              current={variations.viewing}
-              disabled={variations.locked}
-              reason={variationsLockReason(variations)}
-            />
-          </div>
-        ) : null}
+        )}
       </div>
       {conflictStatus ? (
-        <p className="mt-1.5 text-xs leading-4 text-foreground/75 lg:hidden" data-estimate-update-required="true">
+        <p className="py-1.5 text-xs leading-4 font-medium text-warning lg:hidden" data-estimate-update-required="true">
           {conflictStatus}
         </p>
       ) : null}
@@ -348,6 +277,7 @@ function Stage({
   current,
   column,
   onCreate,
+  done,
 }: {
   step: string;
   title: string;
@@ -357,10 +287,20 @@ function Stage({
   current: boolean;
   column: string;
   onCreate?: () => void;
+  /** Override for stages without a lifecycle status (Details). */
+  done?: boolean;
 }) {
   const detail = [statusDetail(status), reason].filter(Boolean).join(" · ");
+  const bare = statusDetail(status);
+  const state: StepState =
+    done ?? ["Ready", "Sent", "Accepted"].includes(bare)
+      ? "done"
+      : ["Needs attention", "Needs updating", "Needs details", "Previous estimate"].includes(bare)
+        ? "attn"
+        : "plain";
   return (
     <Destination
+      state={state}
       title={title}
       status={detail}
       href={href}
@@ -382,6 +322,7 @@ function Destination({
   onCreate,
   step,
   compact = false,
+  state = "plain",
 }: {
   title: string;
   status: string;
@@ -392,48 +333,54 @@ function Destination({
   onCreate?: () => void;
   step?: string;
   compact?: boolean;
+  state?: StepState;
 }) {
   const locked = href == null && !current && !onCreate;
   const detail = compact ? [statusDetail(status), reason].filter(Boolean).join(" · ") : status;
   const accessibleName = [title, statusDetail(detail)].filter(Boolean).join(", ");
   const body = compact ? (
     <>
-      <span className="truncate text-sm font-semibold leading-4">{title}</span>
+      <span className="truncate">{title}</span>
       <span className="sr-only">{detail}</span>
-      {current ? <span className="shrink-0 text-xs font-medium leading-4">Current</span> : null}
+      {current ? <span className="sr-only">Current</span> : null}
     </>
   ) : (
     <>
       <span
         className={cn(
-          "inline-flex size-5 shrink-0 items-center justify-center rounded-full border text-xs font-medium leading-4",
-          current
-            ? "border-[var(--brand-orange)] text-[var(--brand-orange)]"
-            : "border-border text-foreground/60",
-          locked && "border-border/70 text-foreground/45"
+          "inline-flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] text-[11px] font-semibold tabular-nums lg:size-[22px]",
+          state === "done" && !current
+            ? "border-foreground bg-foreground text-background"
+            : state === "attn"
+              ? "border-warning bg-warning-soft text-warning"
+              : current
+                ? "border-foreground bg-card text-foreground"
+                : "border-border bg-card text-muted-foreground"
         )}
+        aria-hidden
       >
-        {step}
+        {state === "done" && !current ? <Check className="size-3" strokeWidth={3} /> : step}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1">
-          <span className="truncate text-sm font-semibold leading-4">{title}</span>
-          {current ? <span className="shrink-0 text-xs font-medium leading-4">Current</span> : null}
-        </span>
-        <span className="block truncate text-xs leading-4 text-foreground/75" title={status}>
-          {status}
-        </span>
+      <span className="truncate">{title}</span>
+      <span
+        className="hidden max-w-[13rem] truncate text-xs font-medium text-muted-foreground lg:inline"
+        title={status}
+      >
+        · {statusDetail(status)}
       </span>
+      {current ? <span className="sr-only">Current</span> : null}
     </>
   );
   const className = cn(
     focusClass,
+    "relative min-h-11 min-w-0 items-center font-semibold whitespace-nowrap transition-colors",
     compact
-      ? "inline-flex h-11 min-h-11 max-w-full min-w-0 items-center gap-1.5 rounded-md border px-2.5 text-left"
-      : "flex h-11 min-h-11 w-full min-w-0 items-center gap-1.5 rounded-md border px-2 text-left",
-    current && "border-foreground/70 bg-muted/60 text-foreground",
-    !current && !locked && "border-border/80 bg-card hover:border-foreground/25 hover:bg-muted/40",
-    locked && "border-border/70 bg-muted/40 text-foreground/55 hover:border-border/70 hover:bg-muted/40"
+      ? "inline-flex gap-1.5 text-sm"
+      : "flex w-full justify-center gap-1 px-0 text-[13px] tracking-tight lg:w-auto lg:justify-start lg:gap-2 lg:text-sm lg:tracking-normal",
+    current
+      ? "text-foreground after:absolute after:inset-x-1 after:bottom-0 after:h-[3px] after:rounded-t-[3px] after:bg-[var(--brand-orange)] lg:after:inset-x-0"
+      : "text-muted-foreground hover:text-foreground",
+    locked && "opacity-55 hover:text-muted-foreground"
   );
   if (onCreate) {
     return (
@@ -487,48 +434,4 @@ function Destination({
   );
 }
 
-function SectionChoice({
-  label,
-  href,
-  current,
-  disabled,
-  reason,
-}: {
-  label: string;
-  href: string | null;
-  current: boolean;
-  disabled: boolean;
-  reason?: string | null;
-}) {
-  const className = cn(
-    "inline-flex min-h-11 items-center justify-center gap-1 rounded-md border px-3 text-center text-sm font-medium",
-    focusClass,
-    current
-      ? "border-foreground/80 bg-muted/50 font-semibold text-foreground"
-      : "border-border bg-white text-foreground/80 hover:border-foreground/30 hover:bg-muted/50",
-    disabled && !current && "border-border/70 bg-muted/50 text-foreground/50 hover:border-border/70 hover:bg-muted/50"
-  );
-  const content: ReactNode = (
-    <>
-      {label}
-      {current ? <span className="text-xs font-medium">Current</span> : null}
-    </>
-  );
-  if (href && !current) {
-    return (
-      <Link href={href} className={className} data-project-column={label === "Variations" ? "variations" : "quote"}>
-        {content}
-      </Link>
-    );
-  }
-  return (
-    <p
-      className={cn(className, disabled && "text-foreground/50")}
-      aria-current={current ? "page" : undefined}
-      data-project-column={label === "Variations" ? "variations" : "quote"}
-    >
-      {content}
-      {reason ? <span className="sr-only">. {reason}</span> : null}
-    </p>
-  );
-}
+type StepState = "done" | "attn" | "plain";

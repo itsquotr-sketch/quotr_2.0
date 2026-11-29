@@ -11,7 +11,8 @@ type ProjectWorkspaceHeaderProps = {
 };
 
 /**
- * Desktop: back + full ProjectHeader metadata.
+ * Desktop: back to Jobs + full ProjectHeader metadata (UI v5).
+ * Phone: no back link (the Jobs tab is in the bottom bar), compact header.
  * Mobile: compact Back / title / actions only (3.1B.7F-R2).
  */
 export function ProjectWorkspaceHeader({
@@ -19,14 +20,14 @@ export function ProjectWorkspaceHeader({
   subtitle,
 }: ProjectWorkspaceHeaderProps) {
   return (
-    <div className="min-w-0 space-y-1">
+    <div className="min-w-0 md:space-y-1">
       <Link
-        href="/app/dashboard"
-        aria-label="Back to Dashboard"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
+        href="/app/projects"
+        aria-label="Back to Jobs"
+        className="hidden min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted-foreground md:inline-flex transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <ArrowLeft className="size-4" />
-        Dashboard
+        Jobs
       </Link>
       <ProjectHeader project={project} subtitle={subtitle} />
     </div>

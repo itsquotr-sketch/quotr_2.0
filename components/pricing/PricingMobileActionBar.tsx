@@ -31,6 +31,9 @@ import {
   mobileNavBottomClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
+import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
+import { JobLedgerCard } from "@/components/jobs/JobLedgerCard";
+import { pricingLedgerView } from "@/lib/jobs/ledger";
 
 type PricingMobileActionBarProps = {
   document: PricingDocument;
@@ -42,6 +45,8 @@ type PricingMobileActionBarProps = {
   needsRecalibration?: boolean;
   onSaveDocument?: () => void;
   onMarkReviewed?: () => Promise<void>;
+  /** UI v5 (G7): "Prepare quote" marks pricing reviewed, then creates the quote (same as desktop). */
+  onPrepareQuote?: () => Promise<boolean>;
   reviewLabel?: string | null;
   onRecalibrate?: () => void;
   canEdit?: boolean;
@@ -54,6 +59,7 @@ type PricingMobileActionBarProps = {
   recommendedSell?: number | null;
   scopeUnresolved?: boolean;
   pricesUnresolved?: boolean;
+  targetMarginPercent?: number | null;
 };
 
 export function PricingMobileActionBar({
@@ -66,6 +72,7 @@ export function PricingMobileActionBar({
   needsRecalibration = false,
   onSaveDocument,
   onMarkReviewed,
+  onPrepareQuote,
   reviewLabel = null,
   onRecalibrate,
   canEdit = true,
@@ -78,6 +85,7 @@ export function PricingMobileActionBar({
   recommendedSell = null,
   scopeUnresolved = false,
   pricesUnresolved = false,
+  targetMarginPercent = null,
 }: PricingMobileActionBarProps) {
   const isReviewed = document.status === "reviewed";
   const isConverted = document.status === "converted_to_quote";
@@ -133,24 +141,43 @@ export function PricingMobileActionBar({
       )}
       data-pricing-mobile-action-bar="true"
     >
-      <div className={cn("mx-auto flex max-w-lg flex-col gap-3 px-4", mobileActionInnerClass)}>
-        <div className="min-w-0" data-pricing-mobile-total="true">
-          <p className="text-xs font-medium text-muted-foreground">
-            {priceCopy.totalLabel === "Your final price" && (view.showGst || showOverrideGst)
+      <div className={cn("mx-auto flex max-w-lg items-center gap-3 px-4", mobileActionInnerClass)}>
+        <MoneyBarTotal
+          data-pricing-mobile-total="true"
+          className="min-w-0 flex-1"
+          label={
+            priceCopy.totalLabel === "Your final price" && (view.showGst || showOverrideGst)
               ? "Total incl. GST"
-              : priceCopy.totalLabel}
-          </p>
-          <p className="text-lg font-semibold tabular-nums tracking-tight">
-            {showOverrideGst
+              : priceCopy.totalLabel
+          }
+          value={
+            showOverrideGst
               ? formatPricingMoney(document.total_incl_gst)
               : view.showGst
               ? view.totalInclGstFormatted
-              : view.subtotalSellFormatted}
-          </p>
-        </div>
+              : view.subtotalSellFormatted
+          }
+          sub={view.costKnown && document.subtotal_sell > 0 ? `${view.marginLabel} margin` : null}
+          sheetTitle="Job ledger"
+          sheet={
+            <JobLedgerCard
+              showLink={false}
+              view={pricingLedgerView({
+                document,
+                items,
+                gstRegistered,
+                defaultGstRate,
+                recommendedSell,
+                scopeUnresolved,
+                pricesUnresolved,
+                targetMarginPercent,
+              })}
+            />
+          }
+        />
         {canEdit || quoteSummary ? (
         <div
-          className="flex w-full flex-col gap-2"
+          className="flex max-w-[58%] shrink-0 flex-col items-stretch gap-2 [&_a]:w-auto [&_button]:w-auto"
           data-pricing-mobile-actions="true"
         >
           {!canEdit ? (
@@ -186,6 +213,16 @@ export function PricingMobileActionBar({
                   {reviewBlock}
                 </p>
               ) : null}
+              {onPrepareQuote && !reviewBlock && !quoteBlockedReason ? (
+                <CreateQuoteButton
+                  projectId={projectId}
+                  pricingDocumentId={document.id}
+                  isReviewed={false}
+                  quoteSummary={null}
+                  presentation="bar"
+                  onPrepare={onPrepareQuote}
+                />
+              ) : (
               <Button
                 type="button"
                 className="h-11 min-h-11 w-full"
@@ -197,6 +234,7 @@ export function PricingMobileActionBar({
               >
                 {reviewLabel ?? "Mark as reviewed"}
               </Button>
+              )}
               {hasUnsavedChanges && onSaveDocument ? (
                 <Button
                   type="button"

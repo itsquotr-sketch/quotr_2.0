@@ -27,7 +27,8 @@ function read(path: string): string {
 
 const decision = read("components/pricing/PricingDecisionCard.tsx");
 const priceCopy = read("lib/pricing/incomplete-price-label.ts");
-const summary = read("components/pricing/PricingSummaryPanel.tsx");
+// UI v5: the summary's figure rules live in lib/jobs/ledger.ts (shared with the job ledger on every page).
+const summary = read("components/pricing/PricingSummaryPanel.tsx") + read("lib/jobs/ledger.ts");
 const description = read("components/work-areas/WorkAreaQuoteDescriptionEditor.tsx");
 const group = read("components/pricing/PricingGroupControl.tsx");
 const header = read("components/pricing/PricingHeader.tsx");
@@ -72,11 +73,13 @@ check(
 );
 check(
   "mobile summary sizes to its content and keeps the disclosure",
-  summary.includes("h-auto") &&
+  summary.includes("<JobLedger") &&
+    read("components/jobs/JobLedger.tsx").includes("h-auto") &&
     !summary.includes("min-h-[") &&
     summary.includes("Client sell ex GST") &&
     summary.includes("Cost, margin and GST") &&
-    summary.includes("compact && (view.showGst || showOverrideGst)")
+    summary.includes("const leadInclGst = gstShown && !sellIncomplete") &&
+    summary.includes('label: "Client sell incl GST", value: inclGstValue')
 );
 check(
   "client description actions wrap and do not auto-accept a suggestion",

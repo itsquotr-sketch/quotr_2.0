@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { PublicRfqView } from "@/lib/rfqs/load";
 import { saveRfqScheduleResponse, uploadRfqResponsePdf } from "@/lib/rfqs/public-actions";
 import { scheduleExtended, scheduleRoleLabel, scheduleUnitLabel } from "@/lib/rfqs/schedule";
-
-const fieldClass = "h-11 min-h-11 w-full rounded-md border border-border bg-white px-3 text-base";
+import { GstChoice, publicFieldClass as fieldClass, publicTextareaClass } from "@/components/rfqs/rfq-public-parts";
+import { cn } from "@/lib/utils";
 
 type OpenView = Extract<PublicRfqView, { state: "open" }>;
 type LineDraft = {
@@ -117,67 +117,73 @@ export function RfqScheduleResponse({
 
   return (
     <div className="grid gap-4" data-rfq-schedule-response>
-      <div className="grid gap-3">
+      <div className="divide-y divide-border/70 rounded-xl border border-border">
         {view.schedule.map((item) => (
-          <article key={item.id} className="grid gap-3 rounded-xl border border-border bg-white p-4 text-sm">
-            <div className="min-w-0">
-              <p className="font-medium break-words">{item.scope}</p>
-              {item.specification ? <p className="break-words">{item.specification}</p> : null}
-              <p>{item.unit === "lump_sum" ? "Lump sum, one total" : `${item.quantity ?? ""} × ${scheduleUnitLabel(item.unit)}`}</p>
-              <p className="text-foreground/70">{scheduleRoleLabel(item.role)}</p>
+          <article key={item.id} className="grid gap-3 p-3 text-sm sm:p-4">
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <div className="min-w-0">
+                <p className="font-semibold break-words">{item.scope}</p>
+                {item.specification ? <p className="break-words text-muted-foreground">{item.specification}</p> : null}
+              </div>
+              <p className="tabular-nums text-muted-foreground">
+                {item.unit === "lump_sum" ? "Lump sum, one total" : `${item.quantity ?? ""} × ${scheduleUnitLabel(item.unit)}`} · {scheduleRoleLabel(item.role)}
+              </p>
             </div>
             <PriceControls item={item} line={lines[item.id]} onChange={(patch) => update(item.id, patch)} />
           </article>
         ))}
       </div>
 
-      <section className="grid gap-3 rounded-xl border border-border bg-white p-4">
-        <h2 className="text-base font-semibold">Qualifications</h2>
-        <label className="grid gap-1 text-sm">Inclusions
-          <textarea className="min-h-20 w-full rounded-md border border-border px-3 py-2 text-base" value={included} onChange={(event) => setIncluded(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm">Exclusions
-          <textarea className="min-h-20 w-full rounded-md border border-border px-3 py-2 text-base" value={excluded} onChange={(event) => setExcluded(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm">Assumptions
-          <textarea className="min-h-20 w-full rounded-md border border-border px-3 py-2 text-base" value={assumptions} onChange={(event) => setAssumptions(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm">GST treatment
-          <select className={fieldClass} value={gst} onChange={(event) => setGst(event.target.value)}>
-            <option value="extra">GST will be added</option>
-            <option value="none">No GST</option>
-            <option value="unknown">Not stated</option>
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">Availability
-          <input className={fieldClass} value={leadTime} onChange={(event) => setLeadTime(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm">Valid until
-          <input className={fieldClass} type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm">Message
-          <textarea className="min-h-20 w-full rounded-md border border-border px-3 py-2 text-base" value={message} onChange={(event) => setMessage(event.target.value)} />
-        </label>
-      </section>
+      <GstChoice value={gst} onChange={setGst} />
+      <details className="rounded-xl border border-border px-3" open={Boolean(included || excluded || assumptions || leadTime || validUntil || message) || undefined}>
+        <summary className="min-h-11 cursor-pointer text-sm font-medium leading-[2.75rem]">Qualifications: what’s included, left out and more</summary>
+        <div className="grid gap-3 pb-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-medium">Inclusions
+              <textarea className={publicTextareaClass} value={included} onChange={(event) => setIncluded(event.target.value)} />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">Exclusions
+              <textarea className={publicTextareaClass} value={excluded} onChange={(event) => setExcluded(event.target.value)} />
+            </label>
+          </div>
+          <label className="grid gap-1.5 text-sm font-medium">Assumptions
+            <textarea className={publicTextareaClass} value={assumptions} onChange={(event) => setAssumptions(event.target.value)} />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-sm font-medium">Availability
+              <input className={fieldClass} value={leadTime} onChange={(event) => setLeadTime(event.target.value)} />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">Valid until
+              <input className={fieldClass} type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
+            </label>
+          </div>
+          <label className="grid gap-1.5 text-sm font-medium">Message
+            <textarea className={publicTextareaClass} value={message} onChange={(event) => setMessage(event.target.value)} />
+          </label>
+        </div>
+      </details>
 
-      <section className="grid gap-2 rounded-xl border border-border bg-white p-4 text-sm" data-rfq-schedule-review>
+      <section className="grid gap-2 rounded-xl bg-muted/50 p-3 text-sm sm:p-4" data-rfq-schedule-review>
         <h2 className="text-base font-semibold">Review before you submit</h2>
         <p>Status: {complete ? "Complete" : "Partial"}{qualified ? " · Qualified" : ""}. A partial price is not a complete bid.</p>
-        <p>Base total ex GST: {money(base)}. Optional and alternative totals are separate.</p>
-        <p>Optional items ex GST: {money(optional)}</p>
-        <p>Alternatives ex GST: {money(alternative)}</p>
+        <dl className="grid gap-1 tabular-nums">
+          <div className="flex justify-between gap-3 text-base font-semibold"><dt>Base total ex GST</dt><dd>{money(base)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Optional items ex GST</dt><dd>{money(optional)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Alternatives ex GST</dt><dd>{money(alternative)}</dd></div>
+        </dl>
+        <p className="text-muted-foreground">Optional and alternative totals are separate from the base total.</p>
         <p>Priced required items: {review.filter((row) => row.item.role === "required" && row.line?.decision === "priced").map((row) => row.item.scope).join(", ") || "None"}</p>
         <p>Not priced: {notPriced.map((row) => `${row.item.scope} (${row.line?.reason || "reason needed"})`).join(", ") || "None"}</p>
         {qualified ? <p>This response will be labelled Qualified.</p> : null}
       </section>
 
-      <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input type="checkbox" checked={confirm} onChange={(event) => setConfirm(event.target.checked)} />
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-5" checked={confirm} onChange={(event) => setConfirm(event.target.checked)} />
         I confirm this is my response for this schedule
       </label>
       <div className="flex flex-wrap gap-2">
+        <Button type="button" className="h-11 min-h-11 px-5" disabled={pending || busy || !confirm} onClick={() => void submit(true)}>Send prices</Button>
         <Button type="button" variant="outline" className="h-11 min-h-11" disabled={pending || busy} onClick={() => void submit(false)}>Save draft</Button>
-        <Button type="button" className="h-11 min-h-11" disabled={pending || busy || !confirm} onClick={() => void submit(true)}>Submit response</Button>
       </div>
       <PdfUpload token={view.token} responseId={draft?.id ?? null} onNeedDraft={() => submit(false)} />
     </div>
@@ -196,31 +202,34 @@ function PriceControls({
   const pricedLabel = item.unit === "lump_sum" ? "Total ex GST" : "Unit price ex GST";
   return (
     <div className="grid gap-2">
-      <label className="flex min-h-11 items-center gap-2">
-        <input type="radio" name={`decision-${item.id}`} checked={line.decision === "priced"} onChange={() => onChange({ decision: "priced" })} />
-        Price this item
-      </label>
-      <label className="flex min-h-11 items-center gap-2">
-        <input type="radio" name={`decision-${item.id}`} checked={line.decision === "not_priced"} onChange={() => onChange({ decision: "not_priced" })} />
-        Not priced
-      </label>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1" role="radiogroup" aria-label={`${item.scope}: price or not`}>
+        {([["priced", "Price this item"], ["not_priced", "Not priced"]] as const).map(([value, label]) => (
+          <label key={value} className={cn("flex min-h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold focus-within:ring-2 focus-within:ring-[var(--brand-orange)]", line.decision === value ? "bg-card shadow-sm" : "text-foreground/70")}>
+            <input type="radio" className="sr-only" name={`decision-${item.id}`} checked={line.decision === value} onChange={() => onChange({ decision: value })} />
+            {label}
+          </label>
+        ))}
+      </div>
       {line.decision === "priced" ? (
-        <label className="grid gap-1">
+        <label className="grid gap-1.5 font-medium">
           {pricedLabel}
           <input className={fieldClass} inputMode="decimal" value={line.unitPrice} onChange={(event) => onChange({ unitPrice: event.target.value })} />
-          <span>Extended total ex GST: {extendedLabel(item, line.unitPrice)}</span>
+          <span className="font-normal tabular-nums text-muted-foreground">Extended total ex GST: {extendedLabel(item, line.unitPrice)}</span>
         </label>
       ) : null}
       {line.decision === "not_priced" && item.role === "required" ? (
-        <label className="grid gap-1">
+        <label className="grid gap-1.5 font-medium">
           Reason
           <input className={fieldClass} value={line.reason} onChange={(event) => onChange({ reason: event.target.value })} />
         </label>
       ) : null}
-      <label className="grid gap-1">
-        Item qualification
-        <input className={fieldClass} value={line.qualification} onChange={(event) => onChange({ qualification: event.target.value })} />
-      </label>
+      <details>
+        <summary className="min-h-11 cursor-pointer leading-[2.75rem] text-muted-foreground">Add a note on this item</summary>
+        <label className="grid gap-1.5 font-medium">
+          Item qualification
+          <input className={fieldClass} value={line.qualification} onChange={(event) => onChange({ qualification: event.target.value })} />
+        </label>
+      </details>
     </div>
   );
 }
@@ -236,9 +245,10 @@ function PdfUpload({
 }) {
   const [error, setError] = useState<string | null>(null);
   return (
-    <label className="grid gap-1 text-sm">
-      Optional PDF quotation. This file is evidence beside your prices. Quotr does not read it into the totals.
-      <input className="block min-h-11 w-full text-sm" type="file" accept="application/pdf,.pdf" onChange={async (event) => {
+    <label className="grid gap-1.5 text-sm font-medium">
+      PDF quotation (optional)
+      <span className="text-xs font-normal text-muted-foreground">This file is evidence beside your prices. Quotr does not read it into the totals.</span>
+      <input className="block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:rounded-xl file:border file:border-border file:bg-white file:px-3 file:font-semibold" type="file" accept="application/pdf,.pdf" onChange={async (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
         const id = responseId ?? await onNeedDraft();

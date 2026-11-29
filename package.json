@@ -13,7 +13,8 @@
     "db:preview:push": "node scripts/db-target.mjs preview push",
     "db:production:status": "node scripts/db-target.mjs production status",
     "db:production:push-dry": "node scripts/db-target.mjs production push-dry",
-    "db:production:push": "node scripts/db-target.mjs production push"
+    "db:production:push": "node scripts/db-target.mjs production push",
+    "ui:guard": "node scripts/ui-v5-guard.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

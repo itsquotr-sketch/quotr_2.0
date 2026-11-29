@@ -14,6 +14,7 @@ import { AssistantProgress } from "@/components/assistant/AssistantProgress";
 import { CollapsibleStageCard } from "@/components/assistant/CollapsibleStageCard";
 import { StepperNav } from "@/components/assistant/StepperNav";
 import { ProjectCaptureBlock } from "@/components/assistant/ProjectCaptureBlock";
+import { openSiteConditions } from "@/lib/project-conditions/open-site-conditions";
 import type { ProjectDocumentCentreModel } from "@/lib/projects/document-model";
 import { ConstraintBlock } from "@/components/assistant/ConstraintBlock";
 import { conditionDisplayLabel, ProjectConditionsBlock } from "@/components/assistant/ProjectConditionsBlock";
@@ -23,9 +24,25 @@ import { BillingAccessDenied } from "@/components/billing/BillingAccessDenied";
 import { EstimateOverview } from "@/components/assistant/mode/EstimateOverview";
 import {
   EstimateViewControl,
+  LineRows,
   WorkAreaBreakdown,
   type EstimatePresentationView,
 } from "@/components/assistant/mode/WorkAreaBreakdown";
+import { EstimateBoard } from "@/components/assistant/mode/EstimateBoard";
+import { WorkAreaDescriptionPopup } from "@/components/work-areas/WorkAreaDescriptionPopup";
+import { EstimateSiteConditions } from "@/components/assistant/mode/EstimateSiteConditions";
+import {
+  applyPricingToBoard,
+  boardPricing,
+  buildEstimateBoard,
+  type BoardLineMoney,
+} from "@/lib/estimate/board-model";
+import { usePricingSheet } from "@/components/assistant/mode/usePricingSheet";
+import { LinePanelEditor } from "@/components/assistant/mode/LineEditForm";
+import { pricingItemViewModel } from "@/lib/pricing/financial-view-model";
+import { pricingLedgerView } from "@/lib/jobs/ledger";
+import { projectWorkAreaBreakdown } from "@/lib/assistant/presentation/work-area-breakdown";
+import { siteConditionImpact } from "@/lib/project-conditions/labour-impact";
 import {
   ESTIMATE_SECTION_PARAM,
   estimateSectionQuery,
@@ -298,7 +315,6 @@ import type { SafeResultsRead } from "@/lib/scope-discovery/application/types";
 import type { PricingSummary } from "@/lib/pricing/types";
 import type { QuoteSummary } from "@/lib/quotes/types";
 import { Button } from "@/components/ui/button";
-import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-labels";
 import { cn } from "@/lib/utils";
 import type {
   EstimateEditTarget,
@@ -313,6 +329,8 @@ type AssistantShellProps = {
   pendingAnalysisCount?: number;
   pendingNoteProposal?: NoteProposal | null;
   pricingSummary?: PricingSummary | null;
+  /** UI v5: the pricing sheet loaded with the page (Estimate board lines). */
+  initialPricingSheet?: import("@/lib/pricing/types").PricingWorkspaceData | null;
   quoteSummary?: QuoteSummary | null;
   /** Server-authoritative Scope Discovery flag — never from client env. */
   scopeDiscoveryEnabled?: boolean;
@@ -321,6 +339,8 @@ type AssistantShellProps = {
   canUploadFiles?: boolean;
   canRunEstimates?: boolean;
   initialEstimateSection?: EstimatePresentationView;
+  /** UI v5: open this work area on the Estimate board (?area= from Price). */
+  initialFocusWorkAreaId?: string | null;
   initialReviewProductivity?: boolean;
   labourRates?: readonly OrganisationRate[];
 };
@@ -427,6 +447,7 @@ export function AssistantShell({
   pendingAnalysisCount = 0,
   pendingNoteProposal = null,
   pricingSummary = null,
+  initialPricingSheet = null,
   quoteSummary = null,
   scopeDiscoveryEnabled = false,
   scopeDiscoveryInitialResults = null,
@@ -434,6 +455,7 @@ export function AssistantShell({
   canUploadFiles = false,
   canRunEstimates = true,
   initialEstimateSection = "overview",
+  initialFocusWorkAreaId = null,
   initialReviewProductivity = false,
   labourRates = [],
 }: AssistantShellProps) {
@@ -651,7 +673,7 @@ export function AssistantShell({
   const [estimateView, setEstimateViewState] = useState<EstimatePresentationView>(
     initialEstimateSection
   );
-  const [focusWorkAreaId, setFocusWorkAreaId] = useState<string | null>(null);
+  const [focusWorkAreaId, setFocusWorkAreaId] = useState<string | null>(initialFocusWorkAreaId);
   const setEstimateView = useCallback((view: EstimatePresentationView) => {
     setEstimateViewState(view);
     if (typeof window === "undefined") return;
@@ -729,6 +751,26 @@ export function AssistantShell({
   const [liveConstraints, setLiveConstraints] = useState<ConstraintRow[]>(
     () => initialState.submittedConstraints
   );
+  // UI v5: open access / carry could still raise labour (ledger note only).
+  const openSiteNote = useMemo(
+    () =>
+      openSiteConditions({
+        constraints: liveConstraints,
+        workAreaTypes: displayWorkAreas
+          .filter((wa) => wa.status !== "excluded")
+          .map((wa) => wa.type),
+      })?.text ?? null,
+    [displayWorkAreas, liveConstraints]
+  );
+  // UI v5: the pricing sheet on the Estimate page, so lines are edited where
+  // they are reviewed (owner decision 2026-11-26).
+  const pricingSheet = usePricingSheet({
+    projectId: project.id,
+    pricingId: pricingSummary?.id ?? null,
+    estimateId: generationProjection?.estimateId ?? null,
+    enabled: true,
+    initialData: initialPricingSheet,
+  });
   const [projectConditionsFocusKey, setProjectConditionsFocusKey] = useState<
     string | null
   >(null);
@@ -3532,12 +3574,15 @@ export function AssistantShell({
     (estimate?.lineItems ?? []).map((item) => item.notes)
   );
   const stageReviewDetail = deckCountSummary ?? productivityReviewDetail;
-  if (
-    estimateNavProjection &&
-    estimateNavProjection.quantityConflictDetail !== stageReviewDetail
-  ) {
-    estimateNavProjection.setQuantityConflictDetail(stageReviewDetail);
-  }
+  // Publish the review note to the tab strip after render (setting another
+  // component's state during render triggers a React error).
+  const publishQuantityConflictDetail = estimateNavProjection?.setQuantityConflictDetail;
+  const publishedQuantityConflictDetail = estimateNavProjection?.quantityConflictDetail;
+  useEffect(() => {
+    if (!publishQuantityConflictDetail) return;
+    if (publishedQuantityConflictDetail === stageReviewDetail) return;
+    publishQuantityConflictDetail(stageReviewDetail);
+  }, [publishQuantityConflictDetail, publishedQuantityConflictDetail, stageReviewDetail]);
   useEffect(() => {
     if (!canRunEstimates) {
       estimateNavProjection?.setEstimateUpdate(null);
@@ -3861,6 +3906,58 @@ export function AssistantShell({
     included: card.included.map((item) => item.label),
     excluded: card.notIncluded.map((item) => item.label),
   }));
+  // UI v5 Estimate board: work areas + lines from the same breakdown the old
+  // "By work area" view used, with each line's cost / sell / hours.
+  const estimateBoardAreas = builderReviewView
+    ? buildEstimateBoard({
+        breakdown: projectWorkAreaBreakdown(builderReviewView, estimateScope),
+        money: new Map<string, BoardLineMoney>(
+          (estimate?.lineItems ?? []).map((item) => [
+            item.id,
+            {
+              cost: Number.isFinite(item.recommendedCost) ? item.recommendedCost : null,
+              sell: Number.isFinite(item.recommendedSell) ? item.recommendedSell : null,
+              hours: item.labourHours ?? null,
+            },
+          ])
+        ),
+        specs: new Map(jobPlan.cards.map((card) => [card.workAreaId, card.summary || null])),
+        quoteText: new Map(
+          displayWorkAreas.map((area) => [area.id, area.quoteDescription?.trim() || null])
+        ),
+      })
+    : null;
+  const estimateBoardView =
+    estimateBoardAreas && pricingSheet.data
+      ? applyPricingToBoard(
+          estimateBoardAreas,
+          pricingSheet.data.items,
+          (item) => pricingItemViewModel(item).pricingRequired
+        )
+      : estimateBoardAreas;
+  const estimateBoardTargetMargin =
+    estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null;
+  const siteConditionPercent = siteConditionImpact(liveConstraints).totalPercent;
+  const estimateBoardTotals =
+    estimateBoardView && pricingSheet.data
+      ? estimateBoardView.reduce(
+          (totals, area) => {
+            for (const line of area.lines) {
+              const p = boardPricing(line);
+              if (p.optional || p.excluded || line.cost == null) continue;
+              totals.cost += line.cost;
+              if (line.kind === "materials") totals.materials += line.cost;
+              else if (line.kind === "labour") {
+                totals.labour += line.cost;
+                totals.hours += line.hours ?? 0;
+              } else if (line.kind === "subbies") totals.subbies += line.cost;
+              else totals.other += line.cost;
+            }
+            return totals;
+          },
+          { cost: 0, materials: 0, labour: 0, subbies: 0, other: 0, hours: 0 }
+        )
+      : null;
   const estimateRegenerate =
     canRunEstimates && displayEstimateStale ? handleRegenerateEstimate : undefined;
   const estimateRegenerateLabel =
@@ -4085,11 +4182,13 @@ export function AssistantShell({
                       {productivityApplyProgressCopy(productivityProgress)}
                     </p>
                   ) : null}
+                  {estimateBoardAreas ? null : (
                   <EstimateViewControl
                     view={estimateView}
                     onChange={setEstimateView}
                   />
-                  {estimateView === "work_areas" && builderReviewView ? (
+                  )}
+                  {!estimateBoardAreas && estimateView === "work_areas" && builderReviewView ? (
                     <>
                     {rateRecoveryNotice ? (
                       <p
@@ -4146,7 +4245,7 @@ export function AssistantShell({
                       }
                     />
                     </>
-                  ) : estimateView === "materials" && builderReviewView ? (
+                  ) : !estimateBoardAreas && estimateView === "materials" && builderReviewView ? (
                     <MaterialsTakeoff
                       view={builderReviewView}
                       onViewWorkArea={openWorkArea}
@@ -4160,7 +4259,7 @@ export function AssistantShell({
                       pricing={estimatePricing}
                       decisionNotice={takeoffDecisionNotice}
                     />
-                  ) : estimateView === "labour" && builderReviewView ? (
+                  ) : !estimateBoardAreas && estimateView === "labour" && builderReviewView ? (
                     <LabourTakeoff
                       view={builderReviewView}
                       decisions={conditionDecisionPanel}
@@ -4175,7 +4274,7 @@ export function AssistantShell({
                       pricing={estimatePricing}
                       decisionNotice={takeoffDecisionNotice}
                     />
-                  ) : estimateView === "checks" && builderReviewView ? (
+                  ) : !estimateBoardAreas && estimateView === "checks" && builderReviewView ? (
                     <AssumptionsChecks
                       view={builderReviewView}
                       decisions={conditionDecisionPanel}
@@ -4198,6 +4297,8 @@ export function AssistantShell({
                     pricingDocumentId={pricingSummary?.id ?? null}
                     isRegenerating={updatingEstimate}
                     productivityProgress={productivityProgress}
+                    targetMarginPercent={estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null}
+                    siteNote={openSiteNote}
                     onCompleteDetails={
                       canRunEstimates && estimateOverview.primary === "complete_details"
                         ? openDeckDetails
@@ -4218,7 +4319,118 @@ export function AssistantShell({
                       setEstimateView("work_areas");
                     }}
                     onViewWorkArea={openWorkArea}
-                    onEditJob={canRunEstimates ? () => openEditJob(null) : undefined}
+                    siteConditionPercent={siteConditionPercent}
+                    boardTotals={estimateBoardTotals}
+                    board={
+                      estimateBoardAreas ? (
+                        <EstimateBoard
+                          areas={estimateBoardView ?? estimateBoardAreas}
+                          renderQuoteText={
+                            canRunEstimates
+                              ? (area) => (
+                                  <WorkAreaDescriptionPopup
+                                    projectId={project.id}
+                                    workAreaId={area.id}
+                                    workAreaName={area.name}
+                                    description={area.quoteText}
+                                  />
+                                )
+                              : undefined
+                          }
+                          onAddLine={
+                            canRunEstimates
+                              ? async (areaId) => {
+                                  const result = await pricingSheet.add(areaId);
+                                  return result.item ? `pricing:${result.item.id}` : null;
+                                }
+                              : undefined
+                          }
+                          initialFilter={
+                            estimateView === "materials" ? "materials" : estimateView === "labour" ? "labour" : "all"
+                          }
+                          focusAreaId={focusWorkAreaId}
+                          onFocusApplied={() => setFocusWorkAreaId(null)}
+                          renderLineActions={(line, close) => (
+                            <>
+                            {canRunEstimates ? (
+                              <LinePanelEditor
+                                line={line}
+                                sheet={pricingSheet}
+                                targetMarginPercent={estimateBoardTargetMargin}
+                                onClose={close}
+                              />
+                            ) : null}
+                            {line.raw.reviewNote || (line.raw.pricingRequired && !pricingSheet.data) ? (
+                              <section data-board-line-needs-input>
+                                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-warning">
+                                  Needs your input
+                                </p>
+                                <LineRows
+                                  lines={[line.raw]}
+                                  workAreaId={line.areaId}
+                                  workAreaName={line.areaName}
+                                  projectId={project.id}
+                                  onConfirmProductivity={
+                                    canRunEstimates
+                                      ? (workAreaId, key, value) =>
+                                          handleJobPlanSpecFact({
+                                            workAreaId,
+                                            key,
+                                            label:
+                                              key === "deck.posts_install_hours_per_ea" ||
+                                              key === "deck.concrete_place_hours_per_bag"
+                                                ? "Revised productivity"
+                                                : "Productivity scope",
+                                            value,
+                                            valueType: "text",
+                                          })
+                                      : undefined
+                                  }
+                                  onFlooringDecision={
+                                    canRunEstimates
+                                      ? (input) =>
+                                          handleFactSave({
+                                            workAreaId: input.workAreaId,
+                                            key: input.factKey,
+                                            label: input.label,
+                                            value: input.value,
+                                            inputType: "select",
+                                            nestedItemId: input.nestedItemId,
+                                          })
+                                      : undefined
+                                  }
+                                />
+                              </section>
+                            ) : null}
+                            </>
+                          )}
+                        />
+                      ) : null
+                    }
+                    afterBoard={
+                      estimateBoardAreas ? (
+                        <EstimateSiteConditions
+                          constraints={liveConstraints}
+                          workAreaTypes={displayWorkAreas
+                            .filter((wa) => wa.status !== "excluded")
+                            .map((wa) => wa.type)}
+                          onSave={canRunEstimates ? handleConstraintSave : undefined}
+                          savingKey={savingConstraintKey}
+                          error={constraintError}
+                        />
+                      ) : null
+                    }
+                    pricingLedger={
+                      estimateBoardAreas && pricingSheet.data
+                        ? pricingLedgerView({
+                            document: pricingSheet.data.document,
+                            items: pricingSheet.data.items,
+                            defaultGstRate: initialState.defaultGstRate ?? null,
+                            targetMarginPercent: estimateBoardTargetMargin,
+                            href: `/app/projects/${project.id}/pricing/${pricingSheet.data.document.id}`,
+                          })
+                        : null
+                    }
                     marginControl={
                       canRunEstimates && !displayEstimateStale ? (
                         <span data-mobile-margin-edit="true">
@@ -4246,6 +4458,7 @@ export function AssistantShell({
                   />
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                   <CompletedSetupDisclosure
+                    title="What this estimate is based on"
                     className="min-w-0 flex-1"
                     summaryLine={setupSummaryLine}
                     chips={setupChips}
@@ -4318,16 +4531,6 @@ export function AssistantShell({
                       ) : null}
                     </div>
                   </CompletedSetupDisclosure>
-                  {canRunEstimates ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-11 min-h-11 shrink-0"
-                      onClick={() => openEditJob(null)}
-                    >
-                      {ASSISTANT_ACTION_LABELS.editJobDetails}
-                    </Button>
-                  ) : null}
                   </div>
                 </>
                   )}

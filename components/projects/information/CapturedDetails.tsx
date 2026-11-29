@@ -29,13 +29,12 @@ export function CapturedDetails({ summary, groups }: CapturedDetailsProps) {
 
   return (
     <div className="min-w-0" data-captured-details="true">
-      <dl className="grid grid-cols-2 gap-2 rounded-md bg-muted/40 p-2 sm:grid-cols-4" data-captured-summary>
-        <SummaryItem label="Work Areas" value={String(summary.workAreaCount)} />
-        <SummaryItem label="Captured facts" value={String(summary.factCount)} />
-        <SummaryItem label="Conditions" value={String(summary.conditionCount)} />
-        <SummaryItem label="Needing details" value={String(summary.needingDetailsCount)} />
-      </dl>
-      <label className="mt-3 grid gap-1">
+      {/* UI v5: counts now sit in the card header; the four tiles are gone. */}
+      <p className="sr-only" data-captured-summary>
+        {summary.workAreaCount} work areas, {summary.factCount} captured details, {summary.needingDetailsCount} needing details
+      </p>
+      {groups.length > 2 ? (
+      <label className="mb-3 grid gap-1">
         <span className="text-xs leading-4 text-foreground/70">Search captured details</span>
         <input
           type="search"
@@ -46,15 +45,16 @@ export function CapturedDetails({ summary, groups }: CapturedDetailsProps) {
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
+      ) : null}
       {visible.length === 0 ? (
-        <p className="mt-3 text-sm leading-5 text-foreground/75">No matching captured details.</p>
+        <p className="text-sm leading-5 text-foreground/75">No matching captured details.</p>
       ) : (
-        <div className="mt-3 space-y-2">
+        <div className="space-y-2">
           {visible.map((group) => {
             const open = openIds.has(group.id);
             const panelId = `captured-detail-${group.id}`;
             return (
-              <section key={group.id} className="rounded-md border border-border/70 bg-muted/40" data-captured-group={group.name}>
+              <section key={group.id} className="rounded-lg border border-border/70 bg-background" data-captured-group={group.name}>
                 <button
                   type="button"
                   className="flex min-h-11 w-full items-start gap-3 px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
@@ -74,12 +74,24 @@ export function CapturedDetails({ summary, groups }: CapturedDetailsProps) {
                     <span className="block break-words text-base font-medium leading-snug [overflow-wrap:anywhere]">
                       {group.name}
                     </span>
-                    <span className="mt-0.5 block text-sm leading-5 text-foreground/75">
-                      {[group.status, group.completeness].filter(Boolean).join(" · ")}
-                      {group.status || group.completeness ? " · " : ""}
-                      {group.factCount} captured
-                      {" · "}
-                      {group.conditionCount} conditions
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-sm leading-5 text-foreground/75">
+                      <span
+                        className={
+                          group.missingLabels.length > 0
+                            ? "rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning"
+                            : group.status === "Excluded"
+                              ? "rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground/70"
+                              : "rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success"
+                        }
+                        data-captured-status
+                      >
+                        {group.missingLabels.length > 0
+                          ? `${group.missingLabels.length} still open`
+                          : group.status === "Excluded"
+                            ? "Excluded"
+                            : "Ready"}
+                      </span>
+                      <span>{group.factCount} details captured</span>
                     </span>
                   </span>
                   <span className="shrink-0 text-xs font-medium leading-5 text-foreground/70" data-captured-disclosure="neutral">
@@ -152,11 +164,3 @@ export function CapturedDetails({ summary, groups }: CapturedDetailsProps) {
   );
 }
 
-function SummaryItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs leading-4 text-foreground/70">{label}</dt>
-      <dd className="mt-0.5 text-sm leading-5 tabular-nums">{value}</dd>
-    </div>
-  );
-}

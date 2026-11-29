@@ -1,0 +1,73 @@
+/* Quotr UI v5 tokens for quotr_2.0 — paste into app/globals.css (replace the matching :root values).
+   Keeps shadcn variable names so every components/ui primitive re-themes without code changes.
+   Source: get-quotr.com (DM Sans, cream paper, ink, safety orange) + prototype v5. */
+
+:root {
+  /* Surfaces */
+  --app-surface: #f3f1ea;          /* canvas — a shade deeper than cards */
+  --background: var(--app-surface);
+  --foreground: #242723;           /* ink */
+  --card: #fdfcf9;                 /* sheet */
+  --card-foreground: #242723;
+  --popover: #ffffff;
+  --popover-foreground: #242723;
+  --sidebar: #faf9f5;              /* brand paper */
+  --sidebar-foreground: #3e4938;
+  --sidebar-border: rgba(36, 39, 35, 0.12);
+  --sidebar-accent: #fdfcf9;
+  --sidebar-accent-foreground: #242723;
+  --sidebar-primary: #ff790a;
+  --sidebar-primary-foreground: #171813;
+  --sidebar-ring: #9a4100;
+
+  /* Actions */
+  --primary: #242723;              /* ink — selected/strong states (shadcn primary). Actions use --brand-orange */
+  --primary-foreground: #faf9f5;
+  --on-brand: #171813;             /* text on orange: 6.8:1 (white was 2.6:1) */
+  --brand-orange-hover: #eb6000;
+  --brand-ink: #9a4100;            /* orange as TEXT/links: 6.5:1 on cards */
+  --brand-orange: #ff790a;
+  --brand-orange-muted: rgb(255 121 10 / 0.14);
+  --accent: #fff1e6;
+  --accent-foreground: #9a4100;    /* links / accent text on light (7:1) */
+  --secondary: #f2f0e9;
+  --secondary-foreground: #242723;
+
+  /* Text levels */
+  --muted: #f2f0e9;                /* inset (inputs, wells) */
+  --muted-foreground: #5f6858;     /* metadata, 4.9:1 on canvas */
+
+  /* Lines & focus */
+  --border: rgba(36, 39, 35, 0.12);
+  --input: rgba(36, 39, 35, 0.14);
+  --ring: #9a4100;
+
+  /* Semantic (always paired with a text label) */
+  --destructive: #b42318;
+  --success: #2f6b3a;  --success-soft: #e7f0e6;
+  --warning: #8a5a00;  --warning-soft: #fbf1d9;
+  --info: #2f5470;     --info-soft: #e6eef4;
+
+  /* Pipeline tints (Today) */
+  --tint-lead: #f7f6f1;  --tint-pricing: #eef3f7;  --tint-sent: #fff3e8;  --tint-won: #eef5ed;
+
+  /* Shape & depth */
+  --radius: 0.75rem;               /* cards 12–16px, controls 8px via the existing radius scale */
+  --shadow-lift: 0 0 0 1px rgba(36,39,35,.07), 0 1px 2px -1px rgba(36,39,35,.08), 0 2px 6px rgba(36,39,35,.04);
+  --shadow-raised: 0 0 0 1px rgba(36,39,35,.08), 0 8px 24px -6px rgba(36,39,35,.18), 0 2px 6px rgba(36,39,35,.06);
+}
+
+/* Register the new semantic colours with Tailwind v4 (add inside the existing @theme inline block): */
+/*
+  --color-success: var(--success);       --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);       --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);             --color-info-soft: var(--info-soft);
+  --shadow-lift: var(--shadow-lift);     --shadow-raised: var(--shadow-raised);
+  --font-sans: var(--font-dm-sans);
+*/
+
+/* app/layout.tsx:
+   import { DM_Sans } from "next/font/google";
+   const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans", display: "swap" });
+   <html className={`${dmSans.variable} h-full antialiased`}>
+*/

@@ -39,10 +39,11 @@ check(
     selectBlock.includes("Estimate view") &&
     selectBlock.includes("data-estimate-view-dropdown") &&
     selectBlock.includes('id: "overview"') === false &&
-    control.includes('id: "overview", label: "Overview"') &&
-    control.includes('id: "materials", label: "Materials takeoff"') &&
-    control.includes('id: "labour", label: "Labour takeoff"') &&
-    control.includes('id: "checks", label: "Assumptions & checks"')
+    // UI v5 mock wording (owner-approved overhaul 2026-11-26).
+    control.includes('id: "overview", label: "Summary"') &&
+    control.includes('id: "materials", label: "Materials"') &&
+    control.includes('id: "labour", label: "Labour"') &&
+    control.includes('id: "checks", label: "Checks"')
 );
 
 check(

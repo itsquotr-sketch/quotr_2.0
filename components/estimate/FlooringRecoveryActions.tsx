@@ -57,7 +57,7 @@ export function FlooringRecoveryActions({
       {href ? (
         <Link
           href={href}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--brand-orange)] underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--brand-ink)] underline-offset-4 hover:underline"
           data-flooring-recovery-open="true"
         >
           Open this rate

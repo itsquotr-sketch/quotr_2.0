@@ -317,7 +317,8 @@ check(
 );
 check(
   "Continue advances before awaiting the set write",
-  /advance\(candidate\);\s*void Promise\.resolve\(\s*onAnswerValue/.test(clarifySrc)
+  // UI v5 step 0: the handler also declares its failure flag between the two; behaviour unchanged.
+  /advance\(candidate\);\s*(let failed = false;\s*)?void Promise\.resolve\(\s*onAnswerValue/.test(clarifySrc)
 );
 
 console.log(`\n${passed} passed, ${failed} failed`);

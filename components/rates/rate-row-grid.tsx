@@ -6,11 +6,11 @@ import { cn } from "@/lib/utils";
  * cannot drift. Numeric columns are fixed; the name column is the only one
  * that wraps.
  *
- * Labour, subcontract, and plant:
- * Item | Your rate | Quotr benchmark | Unit | Status | Charge-out | Action
+ * Labour, subcontract, and plant (UI v5 mock):
+ * Item (unit, source, benchmark underneath) | Your cost | Charge-out | Action
  */
 export const moneyRateColumns =
-  "lg:grid-cols-[minmax(0,1.6fr)_5.75rem_6.25rem_3.75rem_8.25rem_6.5rem_5.75rem]";
+  "lg:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem]";
 
 /** Materials families: no charge-out column. */
 export const materialRateColumns =
@@ -113,7 +113,7 @@ export function RateField({
           "min-w-0 text-sm tabular-nums lg:block",
           align === "end" && "text-right",
           attention
-            ? "font-medium text-[var(--brand-orange)]"
+            ? "font-medium text-[var(--brand-ink)]"
             : "text-foreground"
         )}
       >

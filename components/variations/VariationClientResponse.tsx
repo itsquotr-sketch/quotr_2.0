@@ -164,16 +164,19 @@ export function VariationClientResponse(props: {
   const sheetOpen = mode != null && !isDesktop;
 
   return (
-    <section className="mt-6 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm shadow-sm" data-variation-client-response="true">
-      <h2 className="text-base font-semibold text-neutral-900">Respond to this Variation</h2>
-      <p className="mt-1 text-sm text-neutral-600">Review the scope and adjustment, then accept or decline.</p>
-      <div className="mt-3">{summary}</div>
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Button type="button" className="h-11 w-full sm:w-auto" onClick={() => { setMode("accept"); setFinalConfirm(false); setError(null); }}>
-          Accept Variation
-        </Button>
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-card px-4 py-4 text-sm shadow-(--shadow-lift) sm:px-5" data-variation-client-response="true">
+      {/* UI v5 (mock): the decision card — what changes, the new total, two choices. */}
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className="text-xs font-medium text-muted-foreground">Respond to this Variation</h2>
+        <p className="text-2xl font-semibold tabular-nums tracking-tight">{doc.inclLabel} <span className="text-sm font-normal text-muted-foreground">incl GST</span></p>
+        <p className="text-sm text-muted-foreground">New contract total {doc.proposedInclLabel} incl GST. Review the scope and adjustment below, then accept or decline.</p>
+      </div>
+      <div className="flex w-full shrink-0 flex-col-reverse gap-2 sm:w-auto sm:flex-row">
         <Button type="button" variant="ghost" className="h-11 w-full text-muted-foreground sm:w-auto" onClick={() => { setMode("decline"); setFinalConfirm(false); setError(null); }}>
           Decline Variation
+        </Button>
+        <Button type="button" className="h-11 w-full px-5 sm:w-auto" onClick={() => { setMode("accept"); setFinalConfirm(false); setError(null); }}>
+          Accept Variation
         </Button>
       </div>
       <Dialog open={dialogOpen} onOpenChange={(open) => { if (!open) close(); }}>

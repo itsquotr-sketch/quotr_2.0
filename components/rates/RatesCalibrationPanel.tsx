@@ -82,7 +82,7 @@ export function RatesCalibrationPanel({
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Pricing Required</dt>
-            <dd className="mt-0.5 text-sm font-medium tabular-nums text-[var(--brand-orange)]">
+            <dd className="mt-0.5 text-sm font-medium tabular-nums text-[var(--brand-ink)]">
               {workspace.coverage.pricingRequired}
             </dd>
           </div>
@@ -104,7 +104,7 @@ export function RatesCalibrationPanel({
                 className="grid grid-cols-1 items-center gap-1 py-2.5 sm:grid-cols-[8.5rem_minmax(0,1fr)_auto] sm:gap-3"
               >
                 <span className="text-sm font-medium">{section.label}</span>
-                <span className="text-sm text-[var(--brand-orange)]">
+                <span className="text-sm text-[var(--brand-ink)]">
                   {section.pricingRequired} pricing required
                 </span>
                 <button

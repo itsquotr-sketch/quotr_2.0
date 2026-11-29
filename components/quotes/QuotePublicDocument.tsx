@@ -56,7 +56,7 @@ export function QuotePublicDocument({
       : null;
 
   return (
-    <div className="mx-auto w-full max-w-[960px] space-y-4 px-3 py-4 pb-28 sm:px-4 sm:py-6 sm:pb-6">
+    <div className="mx-auto w-full max-w-[880px] space-y-4 px-3 py-4 pb-28 sm:px-4 sm:py-8 sm:pb-10" data-quote-public-page>
       <QuotePublicShell
         quote={quote}
         superseded={superseded}

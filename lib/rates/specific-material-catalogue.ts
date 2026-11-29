@@ -84,7 +84,7 @@ import {
 import {
   PLASTERBOARD_10MM_AQUALINE_2400_COST,
   PLASTERBOARD_10MM_STANDARD_2400_COST,
-} from "@/lib/estimate/ceilings-plasterboard-derived-cost";
+} from "@/lib/estimate/plasterboard-base-costs";
 import {
   CEILING_STEEL_QUOTR_COST,
 } from "@/lib/estimate/ceilings-steel";

@@ -2,12 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { JobLedger, LedgerMarginBar, LedgerRow } from "@/components/jobs/JobLedger";
+import type { QuoteLedgerMargin } from "@/lib/quotes/ledger-margin";
 import { quoteDocumentViewModel } from "@/lib/quotes/financial-view-model";
 import {
   canMarkQuoteAccepted,
@@ -19,6 +15,8 @@ import type { Quote } from "@/lib/quotes/types";
 
 type QuoteSummaryPanelProps = {
   quote: Quote;
+  /** Internal margin from the linked pricing while it still matches this quote. Never on the client quote. */
+  margin?: QuoteLedgerMargin | null;
   showActions?: boolean;
   figures?: "full" | "total";
   onSendQuote?: () => void;
@@ -29,33 +27,9 @@ type QuoteSummaryPanelProps = {
   onMarkExpired?: () => Promise<{ error?: string }>;
 };
 
-function SummaryRow({
-  label,
-  value,
-  prominent,
-}: {
-  label: string;
-  value: string;
-  prominent?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span
-        className={
-          prominent
-            ? "text-right text-lg font-semibold tabular-nums tracking-tight"
-            : "text-right text-sm font-medium tabular-nums"
-        }
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
 export function QuoteSummaryPanel({
   quote,
+  margin = null,
   showActions = true,
   figures = "full",
   onSendQuote,
@@ -96,42 +70,19 @@ export function QuoteSummaryPanel({
   const canMarkDeclined = canMarkQuoteDeclined(quote.status) && quote.status !== "declined";
   const canMarkExpired = canMarkQuoteExpired(quote.status) && quote.status !== "expired";
 
+  // Quote ledger: the stored snapshot only. Cost and margin never appear on the quote stage.
   return (
-    <Card
-      className="h-auto rounded-xl border-border/60 shadow-none ring-0 [--card-spacing:--spacing(3)]"
+    <JobLedger
+      title="Commercial summary"
+      subtitle="Stored on this quote snapshot."
+      headline={{
+        label: view.showGst ? "Total incl. GST" : "Total",
+        value: view.totalInclGstFormatted,
+      }}
       data-quote-commercial-summary="true"
-    >
-      <CardHeader className="gap-1 pb-2">
-        <CardTitle className="text-base font-semibold">Commercial summary</CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Stored on this quote snapshot.
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {figures === "full" ? (
-          <>
-            <SummaryRow
-              label={view.showGst ? "Price ex GST" : "Price"}
-              value={view.subtotalFormatted}
-            />
-            {view.showGst ? (
-              <SummaryRow
-                label={view.gstLabel}
-                value={view.gstAmountFormatted}
-              />
-            ) : null}
-          </>
-        ) : null}
-        <div className={figures === "full" ? "border-t pt-3" : ""}>
-          <SummaryRow
-            label={view.showGst ? "Total incl. GST" : "Total"}
-            value={view.totalInclGstFormatted}
-            prominent
-          />
-        </div>
-
-        {showActions ? (
-        <div className="space-y-2 border-t pt-3">
+      footer={
+        showActions ? (
+          <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">
             Status actions
           </p>
@@ -214,9 +165,37 @@ export function QuoteSummaryPanel({
               {pendingAction === "expired" ? "Updating…" : "Mark expired"}
             </Button>
           ) : null}
-        </div>
-        ) : null}
-      </CardContent>
-    </Card>
+          </div>
+        ) : null
+      }
+    >
+      {figures === "full" ? (
+        <>
+          <LedgerRow
+            label={view.showGst ? "Price ex GST" : "Price"}
+            value={view.subtotalFormatted}
+          />
+          {view.showGst ? (
+            <LedgerRow label={view.gstLabel} value={view.gstAmountFormatted} />
+          ) : null}
+        </>
+      ) : null}
+      {margin?.state === "matched" ? (
+        <>
+          <LedgerRow
+            label="Margin"
+            value={`${margin.marginLabel} · ${margin.profitLabel}`}
+            internal
+            strong
+            separated={figures === "full"}
+          />
+          <LedgerMarginBar marginPercent={margin.marginPercent} targetPercent={margin.targetPercent} />
+        </>
+      ) : margin?.state === "changed" ? (
+        <p className="text-xs leading-4 text-muted-foreground" data-quote-ledger-margin="changed">
+          Pricing has changed since this quote, so its margin is shown on Pricing.
+        </p>
+      ) : null}
+    </JobLedger>
   );
 }

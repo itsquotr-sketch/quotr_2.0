@@ -98,9 +98,9 @@ check(
 
 console.log("\n--- BRAND ---\n");
 check(
-  "sidebar uses official wordmark in a light chip",
+  "sidebar uses official wordmark directly on the light paper sidebar (UI v5)",
   sidebar.includes('variant="wordmark"') &&
-    sidebar.includes("bg-white") &&
+    sidebar.includes("bg-sidebar") &&
     /h-\[22px\]/.test(sidebar) &&
     !sidebar.includes("object-fill") &&
     /w-56/.test(sidebar)
@@ -159,21 +159,24 @@ check(
     /lg:grid-cols-\[minmax\(0,2fr\)_minmax\(18rem,1fr\)\]/.test(dash)
 );
 check(
-  "Projects list is the active-work section",
+  "Active jobs list is the active-work section",
   dash.includes("DashboardActiveProjects") &&
-    read("components/dashboard/DashboardActiveProjects.tsx").includes("Active projects") &&
+    read("components/dashboard/DashboardActiveProjects.tsx").includes("Active jobs") &&
     read("components/dashboard/DashboardActiveProjects.tsx").includes("data-dashboard-projects")
 );
 check(
-  "Recent activity sits in the shared working panel",
+  "Recent activity has its own card beside Also waiting (UI v5)",
   dash.includes("data-dashboard-activity") &&
-    dash.includes("DashboardWorkPanel") &&
-    !dash.includes("order-3") &&
-    read("components/dashboard/DashboardWorkPanel.tsx").includes('value="activity"')
+    dash.includes("<DashboardWorkPanel") &&
+    dash.includes("<DashboardActivityPanel") &&
+    read("components/dashboard/DashboardWorkPanel.tsx").includes("data-dashboard-activity-panel")
 );
 check(
-  "mobile stack is the shared panel, then active projects",
-  dash.indexOf("order-1") < dash.indexOf("order-2") && !dash.includes("order-3")
+  "mobile stack is Up next, then Also waiting and activity, then active jobs (UI v5)",
+  dash.indexOf("order-1") < dash.indexOf("order-2") &&
+    dash.indexOf("order-2") < dash.indexOf("order-3") &&
+    dash.indexOf("<DashboardUpNext") < dash.indexOf("<DashboardWorkPanel") &&
+    dash.indexOf("<DashboardWorkPanel") < dash.indexOf("<DashboardActiveProjects")
 );
 check(
   "overview is 2-column on small screens and 4 on desktop",
@@ -181,10 +184,11 @@ check(
 );
 check(
   "Projects workspace groups search, filters, and list",
-  projectList.includes("rounded-xl") &&
-    projectList.includes("Search projects") &&
+  // UI v5 (mock): one card with search and stage chips; the list says "jobs".
+  projectList.includes("rounded-2xl") &&
+    projectList.includes("Search jobs") &&
     projectList.includes("DASHBOARD_FILTER_OPTIONS") &&
-    projectList.includes('id="dashboard-status-filter"')
+    projectList.includes("data-jobs-filters")
 );
 const filterOptions = read("lib/projects/status.ts");
 check(
@@ -206,9 +210,11 @@ check(
     dash.includes("Start your first job")
 );
 check(
-  "New project remains prominent",
-  dash.includes("<NewProjectDialog intent={isEmpty ? \"first-job\" : \"default\"} />") &&
-    projectList.includes("New project")
+  "New job remains prominent (shell action + empty states, no duplicate header button)",
+  dash.includes('<NewProjectDialog intent="first-job" />') &&
+    !dash.includes("actions={") &&
+    projectList.includes("New job") &&
+    read("components/app-sidebar.tsx").includes("data-sidebar-new-job")
 );
 check(
   "calibration prompt remains compact",

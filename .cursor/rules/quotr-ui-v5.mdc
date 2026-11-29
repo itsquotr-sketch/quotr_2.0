@@ -1,0 +1,28 @@
+---
+description: Quotr UI v5 — presentation-layer rules for components and app routes
+globs: components/**,app/**
+alwaysApply: false
+---
+
+# Quotr UI v5
+
+Before changing UI, read `.interface-design/system.md` and the matching screen in `docs/ui-v5/redesign/` (desktop + phone).
+
+## Do
+- Use `components/ui/*` primitives and the CSS variables in `app/globals.css` (shadcn names). No hex values in components.
+- Money: display values from the commercial engine / persisted records only (`lib/commercial-engine`, pricing items, quote snapshot). Format with `lib/financial-presentation/format.ts`. Always say ex GST / incl GST.
+- One primary (orange) action per view — the stage's next step. Status = colour + label.
+- Phone first: 390px width, no horizontal scroll, ≥44px targets, bottom sheets for edits.
+- Keep every existing capability reachable (check the screen map in `docs/ui-v5/QUOTR_UI_V5_INSTALL_PLAN.md`).
+
+## Don't
+- Don't compute sell, margin, GST or totals in components. Site-condition percentages come from `getLabourAdjustmentParts` — never hard-code them.
+- UI copy says **Job**; code, routes and DB keep `project`.
+- Don't change routes, server actions, Supabase queries, RLS or migrations in a UI PR.
+- Don't show cost, margin, rate source or internal labels on `/q`, `/v`, `/r` or print pages.
+- Don't add duplicate actions (e.g. page-level New job).
+- Don't touch auth/password flows (see preview-auth-stability rule).
+
+## Verify (every change)
+Run the guard before saying a change is done: `node scripts/ui-v5-guard.mjs --phase <phase>` (`--quick` while iterating). Fix every FAIL; never edit `docs/ui-v5/guard-baseline.json` to pass. Then:
+`npx tsc --noEmit` · `npm run lint` · `npm run build:safe` · commercial guard scripts (plan §4) · the phase's UX verify scripts · visual check at 390 and 1440 against the reference screens.

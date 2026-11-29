@@ -1,3 +1,4 @@
+import { SettingsPagesNav } from "@/components/settings/SettingsPagesNav";
 import { SettingsContainer } from "@/components/layout/page-containers";
 import { PageHeader } from "@/components/layout/page-header";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -40,11 +41,12 @@ export default async function BillingSettingsPage({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <PageHeader
-        title="Billing"
-        description="Trial, plan, and subscription for this organisation."
+        title="Plan & billing"
+        description="Your Quotr plan, users and invoices."
         actions={<UserMenu />}
       />
       <SettingsContainer>
+        <SettingsPagesNav active="billing" />
         <BillingPageContent
           initialView={view}
           checkout={checkout}

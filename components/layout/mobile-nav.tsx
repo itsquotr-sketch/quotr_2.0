@@ -31,13 +31,13 @@ export function MobileNav() {
       <div className="grid w-full min-w-0 grid-cols-5 items-stretch pb-[env(safe-area-inset-bottom)]">
         <NavLink
           href="/app/dashboard"
-          label="Dashboard"
+          label="Today"
           icon={LayoutDashboard}
           active={isDashboardRoute(pathname)}
         />
         <NavLink
           href="/app/projects"
-          label="Projects"
+          label="Jobs"
           icon={Briefcase}
           active={isProjectsRoute(pathname)}
         />
@@ -48,11 +48,11 @@ export function MobileNav() {
                 trigger={
                   <button
                     type="button"
-                    aria-label="New project"
+                    aria-label="New job"
                     aria-current={newCurrent ? "page" : undefined}
                     data-mobile-new-project
                     className={cn(
-                      "absolute bottom-0 left-1/2 z-10 inline-flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-[var(--brand-orange)] text-white shadow-md outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                      "absolute bottom-0 left-1/2 z-10 inline-flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[var(--on-brand)] shadow-md outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                       newCurrent && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                     )}
                   >
@@ -66,14 +66,14 @@ export function MobileNav() {
             <span
               className={cn(
                 "max-w-full whitespace-nowrap text-center text-[11px] font-medium leading-none min-[360px]:text-xs",
-                newCurrent ? "text-[var(--brand-orange)]" : "text-muted-foreground"
+                newCurrent ? "text-[var(--brand-ink)]" : "text-muted-foreground"
               )}
               aria-hidden
             >
-              New
+              New job
             </span>
           ) : (
-            <span className="sr-only">New project unavailable</span>
+            <span className="sr-only">New job unavailable</span>
           )}
         </div>
         <NavLink
@@ -106,7 +106,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={cn(
         itemClass,
-        active ? "text-[var(--brand-orange)]" : "text-muted-foreground"
+        active ? "text-[var(--brand-ink)]" : "text-muted-foreground"
       )}
     >
       <Icon className="size-[22px] shrink-0" strokeWidth={active ? 2.25 : 2} aria-hidden />

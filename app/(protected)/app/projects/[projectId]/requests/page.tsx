@@ -14,6 +14,9 @@ import { loadJobRateBook } from "@/lib/subcontractors/rate-actions";
 import { loadJobPricingForRates } from "@/lib/subcontractors/rate-use-actions";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { getOnboardingAccess } from "@/lib/setup/actions";
+import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
+import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
+import { loadJobLedgerForPage } from "@/lib/jobs/load-job-ledger";
 import { SectionPendingContent } from "@/components/projects/section-pending";
 import { memberCanEditPricing, memberCanEditProjects } from "@/lib/team/permissions";
 import { notFound } from "next/navigation";
@@ -33,16 +36,17 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
     getOnboardingAccess(),
   ]);
   if (!project) notFound();
-  const [rows, rateBook, ratePricing] = await Promise.all([
+  const [rows, rateBook, ratePricing, ledger] = await Promise.all([
     loadProjectRfqs(auth.supabase, projectId),
     loadJobRateBook(projectId),
     loadJobPricingForRates(projectId),
+    loadJobLedgerForPage(auth, projectId),
   ]);
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">
       <header className="shrink-0 border-b bg-background">
         <WorkspaceHeaderBar actions={<UserMenu className="hidden md:inline-flex" />}>
-          <ProjectWorkspaceHeader project={project} subtitle="Requests" />
+          <ProjectWorkspaceHeader project={project} subtitle="Subbie prices" />
         </WorkspaceHeaderBar>
       </header>
       <ProjectWorkspaceNav
@@ -58,10 +62,13 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
       />
       <WorkspaceContainer className="bg-muted/30" innerClassName="bg-muted/30 py-6">
         <SectionPendingContent>
+        <WithJobLedger view={ledger}>
         <div className="grid gap-6">
           <RfqList projectId={projectId} rows={rows} canEdit={memberCanEditProjects(access.role)} />
-          <details className="rounded-xl border border-border bg-card p-4" data-job-rate-disclosure>
-            <summary className="min-h-11 cursor-pointer text-sm font-medium">Confirmed rates for these work areas</summary>
+          {/* UI v5: only when the business has saved subbie rates to compare. */}
+          {rateBook.rates.length > 0 ? (
+          <details className="rounded-2xl bg-card shadow-(--shadow-lift) p-4" data-job-rate-disclosure>
+            <summary className="min-h-11 cursor-pointer text-sm font-medium">Saved subbie rates for these work areas</summary>
             <p className="pt-2 text-sm text-foreground/70">A rate match is not an accepted tender. Using one in Pricing is a separate choice.</p>
             <div className="pt-4">
               <JobRateSuggestions
@@ -74,7 +81,10 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
               />
             </div>
           </details>
+          ) : null}
         </div>
+        </WithJobLedger>
+        <JobMoneyBar view={ledger} />
         </SectionPendingContent>
       </WorkspaceContainer>
     </div>

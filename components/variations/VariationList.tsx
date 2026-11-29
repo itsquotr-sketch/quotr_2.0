@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { Lock, MoreHorizontal } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -104,197 +105,181 @@ export function VariationList(props: {
     router.refresh();
   }
 
-  const summaryRows = props.summary
-    ? [
-        ["Original accepted contract", formatContractMoney(props.summary.originalAcceptedInclGst, currency)],
-        ["Accepted Variation adjustments, ex GST", formatSignedAdjustment(props.summary.acceptedAdjustmentExGst, currency)],
-        ["Revised accepted contract", formatContractMoney(props.summary.revisedAcceptedInclGst, currency)],
-        ["Issued or pending Variations — ex GST", formatSignedAdjustment(props.summary.pendingIssuedExGst, currency)],
-        ["Draft Variations", String(props.summary.draftCount)],
-      ]
-    : [];
+  // UI v5 (mock): one Contract card — the accepted quote as the baseline,
+  // each Variation as a row with its change and the running contract.
+  const baselineRow = props.summary ? (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_2.75rem]" data-variation-baseline>
+      <div className="min-w-0">
+        <p className="font-semibold">
+          {props.acceptedQuoteHref ? (
+            <Link href={props.acceptedQuoteHref} className="underline-offset-4 hover:underline">
+              Accepted quote
+            </Link>
+          ) : (
+            "Accepted quote"
+          )}
+        </p>
+        <span className="mt-1 inline-flex rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Baseline</span>
+        <span className="sr-only">The accepted Quote remains the contract baseline.</span>
+      </div>
+      <p className="hidden text-right text-sm text-muted-foreground sm:block">—</p>
+      <p className="text-right text-sm tabular-nums">
+        <span className="block text-xs text-muted-foreground">Contract</span>
+        {formatContractMoney(props.summary.originalAcceptedInclGst, currency)}
+      </p>
+      <span className="hidden sm:block" />
+    </li>
+  ) : null;
 
   return (
     <div data-variation-list="true" className="min-w-0">
-      <div className="flex min-w-0 flex-col gap-5">
-      <div className="order-1 flex flex-wrap items-end justify-between gap-3">
+      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-xl font-semibold tracking-tight">Variations</h2>
           <p className="mt-1 text-sm text-muted-foreground">Changes to the agreed scope and price.</p>
         </div>
         {props.eligible ? (
-          <Button type="button" size="touch" className="hidden lg:inline-flex" onClick={openCreate}>
+          <Button type="button" size="touch" onClick={openCreate}>
             Create Variation
           </Button>
         ) : null}
       </div>
 
-      {props.eligible ? (
-        <Button type="button" size="touch" className="order-2 w-full sm:w-auto lg:hidden" onClick={openCreate}>
-          Create Variation
-        </Button>
-      ) : null}
-
       {!props.eligible ? (
-        <p className="order-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm shadow-none" data-variation-unavailable="true">
-          {props.reason}
-        </p>
+        <div className="rounded-2xl bg-card px-5 py-8 text-center shadow-(--shadow-lift)" data-variation-unavailable="true">
+          <Lock className="mx-auto size-6 text-muted-foreground" aria-hidden />
+          <p className="mt-2 text-base font-semibold">Variations open after the quote is accepted</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+            {props.reason ?? "The accepted quote becomes the contract baseline. Changes after that are priced and sent here."}
+          </p>
+        </div>
       ) : null}
 
-      {notice ? <p role="status" className="order-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm">{notice}</p> : null}
-      {error && !createOpen && deleteTarget == null ? <p role="alert" className="order-2 rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm">{error}</p> : null}
+      {notice ? <p role="status" className="rounded-xl border border-border/60 bg-card px-4 py-3 text-sm">{notice}</p> : null}
+      {error && !createOpen && deleteTarget == null ? <p role="alert" className="rounded-xl border border-destructive/40 bg-card px-4 py-3 text-sm">{error}</p> : null}
 
-      {props.eligible && props.rows.length === 0 ? (
-        <p className="order-3 rounded-xl border border-border/60 bg-card px-4 py-4 text-sm shadow-none lg:order-4">{VARIATION_EMPTY_LIST}</p>
-      ) : null}
-
-      {props.rows.length > 0 ? (
-        <ul className="order-3 space-y-3 lg:order-4">
-          {props.rows.map((row) => (
-            <li key={row.id} className="rounded-xl border border-border/60 bg-card p-4 text-sm shadow-none">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Variation {row.variationNumber}</p>
-                  <p className="mt-1 break-words text-base font-semibold leading-snug">{row.title}</p>
-                  <p className="mt-1 text-muted-foreground">
-                    {row.revisionNumber == null ? "Current revision pending" : `Revision ${row.revisionNumber}`}
-                  </p>
-                </div>
-                <StatusBadge
-                  variant={variationBadgeVariant({
-                    status: row.status,
-                    latestAttempt:
-                      row.deliveryLabel === "Issued · Delivery failed"
-                        ? "failed"
-                        : row.deliveryLabel === "Issued · Sent"
-                          ? "sent"
-                          : null,
-                  })}
+      {props.eligible ? (
+        <section className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)" data-variation-contract aria-label="Contract">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <h3 className="text-base font-semibold">Contract</h3>
+            <span className="text-xs text-muted-foreground">Incl GST</span>
+          </div>
+          <ul className="divide-y divide-border/70 border-t border-border/70">
+            {baselineRow}
+            {props.rows.map((row) => (
+              <li
+                key={row.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_2.75rem]"
+                data-variation-row={row.id}
+              >
+                <Link
+                  href={`/app/projects/${props.projectId}/variations/${row.id}`}
+                  className="min-w-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {row.deliveryLabel ?? row.statusLabel}
-                </StatusBadge>
-              </div>
-              {row.status === "accepted" || row.status === "rejected" ? (
-                <p className="mt-3 break-words text-muted-foreground" data-variation-list-scan="true">
-                  {row.statusLabel}
-                  {row.status === "accepted" && row.acceptedAt ? ` · ${row.acceptedAt}` : ""}
-                  {row.status === "rejected" && row.declinedAt ? ` · ${row.declinedAt}` : ""}
-                  {row.inclGst != null ? ` · ${formatSignedAdjustment(row.inclGst, currency)}` : ""}
+                  <span className="block break-words font-semibold">
+                    V{row.variationNumber} · {row.title}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground" data-variation-list-scan="true">
+                    {row.revisionNumber == null ? "Current revision pending" : `Revision ${row.revisionNumber}`}
+                    {row.issuedAt ? ` · Issued ${row.issuedAt}` : row.createdAt ? ` · Created ${row.createdAt}` : ""}
+                    {row.status === "accepted" && row.acceptedAt ? ` · Accepted ${row.acceptedAt}` : ""}
+                    {row.status === "rejected" && row.declinedAt ? ` · Declined ${row.declinedAt}` : ""}
+                  </span>
+                  <span className="mt-1.5 inline-flex">
+                    <StatusBadge
+                      variant={variationBadgeVariant({
+                        status: row.status,
+                        latestAttempt:
+                          row.deliveryLabel === "Issued · Delivery failed"
+                            ? "failed"
+                            : row.deliveryLabel === "Issued · Sent"
+                              ? "sent"
+                              : null,
+                      })}
+                    >
+                      {row.deliveryLabel ?? row.statusLabel}
+                    </StatusBadge>
+                  </span>
+                </Link>
+                <p className={`text-right text-sm tabular-nums ${row.inclGst == null ? "font-semibold text-warning" : "font-semibold"}`}>
+                  <span className="block text-xs font-normal text-muted-foreground">
+                    {row.status === "accepted" ? "Adjustment applied" : "Change"}
+                  </span>
+                  {row.inclGst == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(row.inclGst, currency)}
                 </p>
-              ) : null}
-              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-                <MoneyScan
-                  label="Net adjustment ex GST"
-                  value={row.netExGst == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(row.netExGst, currency)}
-                  attention={row.netExGst == null}
-                />
-                <MoneyScan
-                  label="GST"
-                  value={row.gst == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(row.gst, currency)}
-                  attention={row.gst == null}
-                />
-                <MoneyScan
-                  label="Adjustment incl GST"
-                  value={row.inclGst == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(row.inclGst, currency)}
-                  attention={row.inclGst == null}
-                  prominent
-                />
-                {row.createdAt ? <MoneyScan label="Created" value={row.createdAt} /> : null}
-                {row.issuedAt ? <MoneyScan label="Issued" value={row.issuedAt} /> : null}
-                {row.withdrawnAt ? <MoneyScan label="Withdrawn" value={row.withdrawnAt} /> : null}
-                {row.status === "accepted" ? (
-                  <>
-                    {row.acceptedAt ? <MoneyScan label="Accepted" value={row.acceptedAt} /> : null}
-                    {row.responseSource ? <MoneyScan label="Customer response" value={row.responseSource} /> : null}
-                    {row.responderName ? <MoneyScan label="Responder" value={row.responderName} /> : null}
-                    {row.inclGst != null ? <MoneyScan label="Adjustment applied" value={formatSignedAdjustment(row.inclGst, currency)} /> : null}
-                    {row.revisedContractInclGst != null ? <MoneyScan label="Revised accepted contract" value={formatContractMoney(row.revisedContractInclGst, currency)} /> : null}
-                  </>
-                ) : null}
-                {row.status === "rejected" ? (
-                  <>
-                    {row.declinedAt ? <MoneyScan label="Declined" value={row.declinedAt} /> : null}
-                    {row.responseSource ? <MoneyScan label="Customer response" value={row.responseSource} /> : null}
-                    {row.responderName ? <MoneyScan label="Responder" value={row.responderName} /> : null}
-                    {row.declineReason ? <MoneyScan label="Reason" value={row.declineReason} /> : null}
-                  </>
-                ) : null}
-              </dl>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button variant="outline" size="touch" render={<Link href={`/app/projects/${props.projectId}/variations/${row.id}`} />}>
-                  {row.status === "draft" ? "Continue draft" : "View Variation"}
-                </Button>
-                {row.status === "issued" && row.currentRevisionId ? (
-                  <CreateRevisionButton
-                    projectId={props.projectId}
-                    variationId={row.id}
-                    revisionId={row.currentRevisionId}
-                    onDone={(href) => router.push(href)}
-                    onError={setNotice}
-                  />
-                ) : null}
-                {row.status === "draft" || row.status === "issued" ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="inline-flex h-11 min-h-11 items-center rounded-xl border px-3 text-sm">
-                      Actions
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-2rem)]">
-                      {row.status === "issued" ? (
-                        <DropdownMenuItem className="min-h-11" onClick={() => router.push(`/app/projects/${props.projectId}/variations/${row.id}?preview=1`)}>
-                          View client document
+                <p className="hidden text-right text-sm tabular-nums sm:block">
+                  <span className="block text-xs text-muted-foreground">Contract</span>
+                  {row.status === "accepted" && row.revisedContractInclGst != null
+                    ? formatContractMoney(row.revisedContractInclGst, currency)
+                    : "—"}
+                </p>
+                <div className="col-span-2 flex flex-wrap justify-end gap-2 sm:col-span-1">
+                  {row.status === "issued" && row.currentRevisionId ? (
+                    <CreateRevisionButton
+                      projectId={props.projectId}
+                      variationId={row.id}
+                      revisionId={row.currentRevisionId}
+                      onDone={(href) => router.push(href)}
+                      onError={setNotice}
+                    />
+                  ) : null}
+                  {row.status === "draft" || row.status === "issued" ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        className="inline-flex size-11 items-center justify-center rounded-xl border text-sm"
+                        aria-label={`Actions for Variation ${row.variationNumber}`}
+                      >
+                        <MoreHorizontal className="size-4" aria-hidden />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-2rem)]">
+                        <DropdownMenuItem className="min-h-11" onClick={() => router.push(`/app/projects/${props.projectId}/variations/${row.id}`)}>
+                          {row.status === "draft" ? "Continue draft" : "View Variation"}
                         </DropdownMenuItem>
-                      ) : null}
-                      {row.status === "draft" && row.currentRevisionId ? (
-                        <DropdownMenuItem className="min-h-11" variant="destructive" onClick={() => setDeleteTarget(row)}>
-                          Delete draft
-                        </DropdownMenuItem>
-                      ) : null}
-                      {row.status === "issued" && row.currentRevisionId ? (
-                        <DropdownMenuItem className="min-h-11" variant="destructive" onClick={() => router.push(`/app/projects/${props.projectId}/variations/${row.id}?withdraw=1`)}>
-                          Withdraw Variation
-                        </DropdownMenuItem>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {summaryRows.length > 0 ? (
-        <section className="order-4 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-none lg:hidden" data-variation-summary="compact" aria-label="Contract summary">
-          <h2 className="text-sm font-semibold">Contract summary</h2>
-          <dl className="mt-2">
-            {summaryRows.map(([label, value]) => (
-              <div key={label} className="flex items-baseline justify-between gap-3 border-t border-border/70 py-2 first:border-t-0">
-                <dt className="min-w-0 text-sm text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 max-w-[55%] text-right text-sm font-medium break-words tabular-nums">{value}</dd>
-              </div>
+                        {row.status === "issued" ? (
+                          <DropdownMenuItem className="min-h-11" onClick={() => router.push(`/app/projects/${props.projectId}/variations/${row.id}?preview=1`)}>
+                            View client document
+                          </DropdownMenuItem>
+                        ) : null}
+                        {row.status === "draft" && row.currentRevisionId ? (
+                          <DropdownMenuItem className="min-h-11" variant="destructive" onClick={() => setDeleteTarget(row)}>
+                            Delete draft
+                          </DropdownMenuItem>
+                        ) : null}
+                        {row.status === "issued" && row.currentRevisionId ? (
+                          <DropdownMenuItem className="min-h-11" variant="destructive" onClick={() => router.push(`/app/projects/${props.projectId}/variations/${row.id}?withdraw=1`)}>
+                            Withdraw Variation
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
+                </div>
+              </li>
             ))}
-          </dl>
+          </ul>
+          {props.rows.length === 0 ? (
+            <p className="border-t border-border/70 px-4 py-4 text-sm text-muted-foreground">{VARIATION_EMPTY_LIST}</p>
+          ) : null}
+          {props.summary ? (
+            <div className="grid gap-3 border-t border-border/70 bg-muted/30 px-4 py-4 sm:grid-cols-2" data-variation-summary="true">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Revised accepted contract</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">
+                  {formatContractMoney(props.summary.revisedAcceptedInclGst, currency)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Original accepted contract {formatContractMoney(props.summary.originalAcceptedInclGst, currency)}
+                  {" · "}Accepted Variation adjustments, ex GST {formatSignedAdjustment(props.summary.acceptedAdjustmentExGst, currency)}
+                </p>
+              </div>
+              <div className="text-sm text-muted-foreground sm:text-right">
+                <p>Issued or pending Variations — ex GST {formatSignedAdjustment(props.summary.pendingIssuedExGst, currency)}</p>
+                <p>Draft Variations {String(props.summary.draftCount)}</p>
+              </div>
+            </div>
+          ) : null}
         </section>
-      ) : null}
-
-      {props.summary ? (
-        <section className="order-2 hidden gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-3" data-variation-summary="true">
-          {summaryRows.map(([label, value]) => (
-            <SummaryCard key={label} label={label} value={value} />
-          ))}
-        </section>
-      ) : null}
-
-      {props.acceptedQuoteHref ? (
-        <p className="order-5 text-sm lg:order-3">
-          <Link
-            href={props.acceptedQuoteHref}
-            className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            View accepted Quote →
-          </Link>
-          <span className="mt-1 block text-muted-foreground">The accepted Quote remains the contract baseline.</span>
-        </p>
       ) : null}
       </div>
 
@@ -397,22 +382,4 @@ function CreateRevisionButton(props: {
   );
 }
 
-function SummaryCard(props: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-3 shadow-none">
-      <p className="text-xs text-muted-foreground">{props.label}</p>
-      <p className="mt-1 break-words text-sm font-semibold tabular-nums">{props.value}</p>
-    </div>
-  );
-}
 
-function MoneyScan(props: { label: string; value: string; attention?: boolean; prominent?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{props.label}</dt>
-      <dd className={`mt-0.5 break-words tabular-nums ${props.prominent ? "text-base font-semibold" : "font-medium"} ${props.attention ? "text-[var(--brand-orange)]" : ""}`}>
-        {props.value}
-      </dd>
-    </div>
-  );
-}

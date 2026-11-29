@@ -82,7 +82,7 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
         <Icon
           className={cn(
             "size-4 shrink-0",
-            isActive ? "text-[var(--brand-orange)]" : "text-muted-foreground"
+            isActive ? "text-[var(--brand-ink)]" : "text-muted-foreground"
           )}
           aria-hidden
         />
@@ -97,14 +97,14 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
         ref={triggerRef}
         className={cn(
           triggerClassName,
-          open && "text-[var(--brand-orange)]"
+          open && "text-[var(--brand-ink)]"
         )}
-        aria-label="Open menu"
+        aria-label="More: analytics, contacts, settings and account"
         aria-expanded={open}
         aria-current={open ? "page" : undefined}
       >
         <Menu className="size-[22px] shrink-0" strokeWidth={open ? 2.25 : 2} aria-hidden />
-        <span>Menu</span>
+        <span>More</span>
       </SheetTrigger>
       <SheetContent
         side="right"
@@ -122,11 +122,11 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
         }}
       >
         <SheetHeader className="relative shrink-0 border-b px-4 py-3 pr-16 pt-[max(0.75rem,env(safe-area-inset-top))] text-left">
-          <SheetTitle>Menu</SheetTitle>
+          <SheetTitle>More</SheetTitle>
         </SheetHeader>
         <SheetClose
           className="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-2 inline-flex size-11 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
-          aria-label="Close menu"
+          aria-label="Close"
         >
           <X className="size-4" />
         </SheetClose>
@@ -143,7 +143,7 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
           {setupIncomplete ? null : (
             <nav className="flex flex-col gap-1" aria-label="Organisation">
               <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-                Organisation
+                Business
               </p>
               {destination("/app/settings/company", "Company", Building2)}
               {showTeamNav
@@ -157,7 +157,7 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
             </p>
             {setupIncomplete
               ? null
-              : destination("/app/settings/billing", "Billing", CreditCard)}
+              : destination("/app/settings/billing", "Plan & billing", CreditCard)}
             {destination("/app/profile", "Profile", UserRound)}
             <div className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3">
               <span className="text-sm font-medium">Notifications</span>

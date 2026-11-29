@@ -19,6 +19,7 @@ import {
 } from "@/lib/project-notes/note-loaders";
 import {
   getLatestPricingSummaryWithContext,
+  getPricingWorkspaceDataWithContext,
   getProjectWorkspaceTabContextWithContext,
 } from "@/lib/pricing/pricing-loaders";
 import { getLatestQuoteSummaryWithContext } from "@/lib/quotes/quote-loaders";
@@ -47,13 +48,19 @@ export const runtime = "nodejs";
 
 type ProjectPageProps = {
   params: Promise<{ projectId: string }>;
-  searchParams: Promise<{ estimate?: string; updateEstimate?: string; reviewProductivity?: string }>;
+  searchParams: Promise<{ estimate?: string; updateEstimate?: string; reviewProductivity?: string; area?: string }>;
 };
 
 export default async function ProjectPage({ params, searchParams }: ProjectPageProps) {
   await connection();
   const { projectId } = await params;
   const query = await searchParams;
+
+  // UI v5 speed: the scope suggestions read only needs the job, so it starts with everything else.
+  const scopeDiscoveryEnabled = isScopeDiscoveryEnabled();
+  const discoveryReadPromise = scopeDiscoveryEnabled
+    ? getScopeDiscoveryResultsAction({ projectId }).catch(() => null)
+    : null;
 
   const pageData = await measureServerLoad("project", async () => {
     const auth = await requireAuthOrgContext();
@@ -62,6 +69,13 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
     }
 
     const pricingSummaryPromise = getLatestPricingSummaryWithContext(auth, projectId);
+    // UI v5: the Estimate board shows and edits the pricing sheet's lines, so
+    // load the sheet with the page (no switch-over after load).
+    const pricingSheetPromise = pricingSummaryPromise
+      .then((summary) =>
+        summary ? getPricingWorkspaceDataWithContext(auth, projectId, summary.id) : null
+      )
+      .catch(() => null);
 
     const [
       project,
@@ -74,6 +88,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       documents,
       onboardingAccess,
       labourRates,
+      pricingSheet,
     ] = await Promise.all([
       getProjectWithContext(auth, projectId),
       getAssistantStateWithContext(auth, projectId),
@@ -87,6 +102,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       readProjectDocumentsForJobDetails(auth.supabase, projectId, auth.orgId),
       getOnboardingAccess(),
       loadCaptureLabourRates(auth.supabase, auth.orgId),
+      pricingSheetPromise,
     ]);
 
     return {
@@ -101,6 +117,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       canUploadFiles: memberCanEditProjects(onboardingAccess.role),
       canRunEstimates: memberCanRunEstimates(onboardingAccess.role),
       labourRates,
+      pricingSheet,
     };
   });
 
@@ -116,6 +133,7 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
     canUploadFiles,
     canRunEstimates,
     labourRates,
+    pricingSheet,
   } = pageData;
 
   const hasEstimate = Boolean(assistantState.estimate);
@@ -133,12 +151,10 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
   ]
     .filter(Boolean)
     .join(". ");
-  const scopeDiscoveryEnabled = isScopeDiscoveryEnabled();
-
   let scopeDiscoveryInitialResults: SafeResultsRead | null = null;
-  if (scopeDiscoveryEnabled) {
-    const discoveryRead = await getScopeDiscoveryResultsAction({ projectId });
-    if (discoveryRead.ok) {
+  if (discoveryReadPromise) {
+    const discoveryRead = await discoveryReadPromise;
+    if (discoveryRead?.ok) {
       scopeDiscoveryInitialResults = discoveryRead;
     }
   }
@@ -191,8 +207,10 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
         canUploadFiles={canUploadFiles}
         canRunEstimates={canRunEstimates}
         labourRates={labourRates}
+        initialPricingSheet={pricingSheet}
         initialEstimateSection={parseEstimateSection(query.estimate)}
         initialReviewProductivity={query.reviewProductivity === "1"}
+        initialFocusWorkAreaId={typeof query.area === "string" ? query.area : null}
       />
       {hasEstimate || tabContext.hasEstimate ? (
         <div className="mt-3" data-post-estimate-guidance="true">

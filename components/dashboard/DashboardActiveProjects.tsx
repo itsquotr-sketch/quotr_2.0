@@ -30,17 +30,17 @@ export function DashboardActiveProjects({
 
   return (
     <section
-      className="overflow-hidden rounded-xl border border-border/60 bg-card"
+      className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)"
       aria-labelledby="dashboard-active-projects-heading"
       data-dashboard-projects
     >
-      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2">
+      <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-2">
         <div className="min-w-0">
           <h2
             id="dashboard-active-projects-heading"
             className="text-sm font-semibold tracking-tight"
           >
-            Active projects
+            Active jobs
           </h2>
           {total > 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -55,15 +55,15 @@ export function DashboardActiveProjects({
         </div>
         <Link
           href="/app/projects"
-          className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-[var(--brand-ink)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
         >
-          View all projects
+          All jobs
         </Link>
       </div>
 
       {projects.length === 0 ? (
         <p className="px-3 py-3 text-sm text-muted-foreground">
-          No active projects. Won, lost, and archived work stays in Projects.
+          No active jobs. Won, lost, and archived work stays in Jobs.
         </p>
       ) : (
         <ul>

@@ -286,17 +286,28 @@ export function JobPlanWorkAreaCardView({
       data-work-area-id={card.workAreaId}
       data-work-area-type={card.workAreaType}
       aria-labelledby={headingId}
-      className="rounded-xl border border-border/60 bg-card px-4 py-3.5"
+      className="rounded-xl border border-border/60 bg-card px-4 py-4 sm:px-5"
     >
       <header className="flex items-start justify-between gap-2">
-        <div className="min-w-0 space-y-1">
+        <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id={headingId} className="text-base font-semibold tracking-tight">
+            <h3 id={headingId} className="text-lg font-semibold tracking-tight">
               {card.name}
             </h3>
             {workAreaTypeHasDetailedCalculator(card.workAreaType) ? null : (
               <StatusPill tone="warning" className="shrink-0">
                 <span data-price-in-pricing="true">{MANUAL_AREA_PRICE_LABEL}</span>
+              </StatusPill>
+            )}
+            {readOnly ? null : card.notConfirmed.length > 0 ? (
+              <StatusPill tone="warning" className="shrink-0">
+                <span data-job-plan-card-status="confirm">
+                  {card.notConfirmed.length} to confirm
+                </span>
+              </StatusPill>
+            ) : (
+              <StatusPill tone="positive" className="shrink-0">
+                <span data-job-plan-card-status="ready">Ready</span>
               </StatusPill>
             )}
           </div>
@@ -417,6 +428,33 @@ export function JobPlanWorkAreaCardView({
         </Dialog>
       ) : null}
 
+      {card.notConfirmed.length > 0 ? (
+        <section
+          className="mt-3 rounded-lg bg-warning-soft/70 px-3 py-2"
+          data-job-plan-check
+          data-job-plan-section="check"
+        >
+          <h4 className={PREMIUM.eyebrow}>
+            Need to confirm
+          </h4>
+          <ul className="mt-0.5" aria-label="Items to confirm">
+            {card.notConfirmed.map((item) => (
+              <ScopeRow
+                key={item.id}
+                item={item}
+                showActions={Boolean(!readOnly && item.togglable && onToggleScope)}
+                tone="check"
+                onToggle={
+                  onToggleScope
+                    ? (next) => onToggleScope(item, next)
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {card.included.length > 0 ? (
         <section
           className="mt-3"
@@ -459,33 +497,6 @@ export function JobPlanWorkAreaCardView({
               View all {card.included.length} items
             </Button>
           ) : null}
-        </section>
-      ) : null}
-
-      {card.notConfirmed.length > 0 ? (
-        <section
-          className="mt-3"
-          data-job-plan-check
-          data-job-plan-section="check"
-        >
-          <h4 className={PREMIUM.eyebrow}>
-            Need to confirm
-          </h4>
-          <ul className="mt-0.5" aria-label="Items to confirm">
-            {card.notConfirmed.map((item) => (
-              <ScopeRow
-                key={item.id}
-                item={item}
-                showActions={Boolean(!readOnly && item.togglable && onToggleScope)}
-                tone="check"
-                onToggle={
-                  onToggleScope
-                    ? (next) => onToggleScope(item, next)
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
         </section>
       ) : null}
 
@@ -562,12 +573,12 @@ export function JobPlanWorkAreaCardView({
       ) : null}
 
       {readOnly ? null : (
-        <div className="mt-2">
+        <div className="mt-3">
           <Button
             type="button"
             size="touch"
-            variant="ghost"
-            className="sm:h-8 sm:min-h-8"
+            variant="outline"
+            className="sm:h-9 sm:min-h-9"
             data-job-plan-edit
             aria-expanded={editOpen}
             aria-label="Edit scope and specification"

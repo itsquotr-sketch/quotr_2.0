@@ -15,6 +15,7 @@ import {
 } from "@/lib/quotes/quote-loaders";
 import { projectSectionContext } from "@/lib/projects/project-information";
 import { getProjectWithContext } from "@/lib/projects/project-loaders";
+import { loadQuoteLedgerMarginById } from "@/lib/quotes/ledger-margin";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -33,17 +34,20 @@ export default async function QuotePage({ params }: QuotePageProps) {
       notFound();
     }
 
-    const [data, project, tabContext, quoteSummary] = await Promise.all([
+    const [data, project, tabContext, quoteSummary, ledgerMargin] = await Promise.all([
       getQuoteWorkspaceDataWithContext(auth, projectId, quoteId),
       getProjectWithContext(auth, projectId),
       getProjectWorkspaceTabContextWithContext(auth, projectId),
       getLatestQuoteSummaryWithContext(auth, projectId),
+      loadQuoteLedgerMarginById(auth, projectId, quoteId).catch(
+        () => ({ state: "unknown" }) as const
+      ),
     ]);
 
-    return { data, project, tabContext, quoteSummary };
+    return { data, project, tabContext, quoteSummary, ledgerMargin };
   });
 
-  const { data, project, tabContext, quoteSummary } = pageData;
+  const { data, project, tabContext, quoteSummary, ledgerMargin } = pageData;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden print:bg-white">
@@ -78,6 +82,7 @@ export default async function QuotePage({ params }: QuotePageProps) {
         </div>
         <QuoteWorkspace
           initialData={data}
+          ledgerMargin={ledgerMargin}
           projectClientName={project.client_name}
           projectSiteAddress={project.site_address}
         />

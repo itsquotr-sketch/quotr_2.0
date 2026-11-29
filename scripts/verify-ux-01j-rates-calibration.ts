@@ -98,9 +98,11 @@ check(
 check(
   "overview uses live coverage and one next action",
   overview.includes("data-rates-overview") &&
-    overview.includes("Company rates") &&
+    // UI v5 (mock): tiles read Your rates / Quotr benchmarks / Need a price / Default margin.
+    overview.includes("Your rates") &&
     overview.includes("Quotr benchmarks") &&
-    overview.includes("Pricing Required") &&
+    overview.includes("Need a price") &&
+    overview.includes("Default margin") &&
     overview.includes("nextAction.label") &&
     summary.includes("buildMaterialRegistry") &&
     summary.includes("buildProductivityRegistry") &&
@@ -121,7 +123,8 @@ check(
   "subcontract and plant stay grouped, searchable, and collapsed",
   sections.includes('variant="grouped"') &&
     table.includes("groupCatalogueByWorkArea") &&
-    table.includes("aria-expanded") &&
+    // UI v5: the collapsible group header is the shared RatesGroupHeader (aria-expanded lives there).
+    (table.includes("aria-expanded") || (table.includes("<RatesGroupHeader") && read("components/rates/rates-section-chrome.tsx").includes("aria-expanded={open}"))) &&
     table.includes("Search ${title}") &&
     table.includes("data-rates-compact-list") &&
     table.includes("Pricing Required") &&

@@ -35,14 +35,15 @@ type RecordSheetProps = {
   disabled?: boolean;
 };
 
+// UI v5 (mock): tiles sit edge to edge inside one card (see summaryGridClass).
 const cardClass =
-  "flex h-full min-h-11 min-w-0 flex-col rounded-xl border border-border/60 bg-card px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]";
+  "flex h-full min-h-11 min-w-0 flex-col bg-card px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-orange)]";
 
 export function RecordSheet(props: RecordSheetProps) {
   const body = (
     <>
-      <p className="text-[11px] font-medium leading-tight text-muted-foreground">{props.label}</p>
-      <p className="mt-1 text-lg font-semibold tracking-tight break-words tabular-nums">
+      <p className="text-xs font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground">{props.label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight break-words tabular-nums">
         {props.value}
       </p>
       <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{props.context}</p>
@@ -197,8 +198,8 @@ export function EstimateSheet(props: {
   const to = offset + page.length;
   const body = (
     <>
-      <p className="text-[11px] font-medium leading-tight text-muted-foreground">{props.label}</p>
-      <p className="mt-1 text-lg font-semibold tracking-tight break-words tabular-nums">
+      <p className="text-xs font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground">{props.label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight break-words tabular-nums">
         {props.value}
       </p>
       <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{props.context}</p>
@@ -271,8 +272,8 @@ export function MetricLinkCard(props: {
 }) {
   const body = (
     <>
-      <p className="text-[11px] font-medium leading-tight text-muted-foreground">{props.label}</p>
-      <p className="mt-1 text-lg font-semibold tracking-tight break-words tabular-nums">
+      <p className="text-xs font-semibold uppercase leading-tight tracking-[0.12em] text-muted-foreground">{props.label}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight break-words tabular-nums">
         {props.value}
       </p>
       <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{props.context}</p>

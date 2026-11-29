@@ -19,12 +19,12 @@ export function WorkAreaPanel({ view }: { view: BusinessAnalyticsView }) {
   );
 
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-medium">Work areas</h2>
+          <h2 className="text-base font-semibold">By type of work</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Where this range’s quoted and accepted money sits. A line with no reliable area is Unallocated.
+            What you quoted and won in each work area. Tap one for the jobs behind it.
           </p>
         </div>
         <div className="flex gap-1" role="group" aria-label="Sort work areas">
@@ -39,66 +39,50 @@ export function WorkAreaPanel({ view }: { view: BusinessAnalyticsView }) {
         <p className="mt-3 text-sm text-muted-foreground">No estimates or quote lines in this range.</p>
       ) : (
         <>
-          <div className="mt-3 hidden md:block">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">
-                Work areas ranked by {sort === "activity" ? "activity" : "quoted ex GST"}. Quoted and accepted amounts use the same scale.
-              </caption>
-              <thead>
-                <tr className="text-[11px] text-muted-foreground">
-                  <th scope="col" className="py-2 pr-3 font-medium">Work area</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Estimates</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Quoted jobs</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Quoted ex GST</th>
-                  <th scope="col" className="py-2 font-medium">Accepted ex GST</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.name} className="border-t border-border/60">
-                    <th scope="row" className="py-2 pr-3 font-medium">
-                      {row.name}
-                      <AreaLinks row={row} />
-                    </th>
-                    <td className="py-2 pr-3 tabular-nums">{row.estimates}</td>
-                    <td className="py-2 pr-3 tabular-nums">{row.quotedQuotes ?? "—"}</td>
-                    <td className="py-2 pr-3">
-                      <MoneyBar value={row.quotedLineExGst} max={scale} tone="bg-foreground" />
-                    </td>
-                    <td className="py-2">
-                      <MoneyBar value={row.acceptedLineExGst} max={scale} tone="bg-[var(--brand-orange)]" />
-                      {row.acceptedQuotes != null ? (
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground tabular-nums">
-                          {row.acceptedQuotes} accepted {row.acceptedQuotes === 1 ? "job" : "jobs"}
-                        </span>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <ul className="mt-3 md:hidden">
+          {/* UI v5 (mock): one bar per type of work — quoted, with what was won
+              laid over it on the same scale. The same on phone and desktop. */}
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-hidden>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-foreground/80" />Quoted</span>
+            <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--brand-orange)]" />Accepted</span>
+          </p>
+          <ul className="mt-2 divide-y divide-border/60" data-analytics-work-area-bars>
             {rows.map((row) => {
               const expanded = open === row.name;
+              const quoted = barWidth(row.quotedLineExGst, scale);
+              const won = barWidth(row.acceptedLineExGst, scale);
               return (
-                <li key={row.name} className="border-t border-border/60">
+                <li key={row.name} className="py-2.5">
                   <button
                     type="button"
                     aria-expanded={expanded}
                     onClick={() => setOpen(expanded ? null : row.name)}
-                    className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+                    className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] md:grid-cols-[10rem_minmax(0,1fr)_11rem]"
                   >
-                    <span className="min-w-0 truncate font-medium">{row.name}</span>
-                    <span className="shrink-0 text-sm tabular-nums">{moneyText(row.quotedLineExGst)}</span>
+                    <span className="min-w-0 truncate text-sm font-semibold">{row.name}</span>
+                    <span
+                      className="relative col-span-2 block h-3 overflow-hidden rounded-full bg-muted md:col-span-1 md:col-start-2 md:row-start-1"
+                      role="img"
+                      aria-label={`${row.name}: ${moneyText(row.quotedLineExGst)} quoted, ${moneyText(row.acceptedLineExGst)} accepted`}
+                    >
+                      <span className="absolute inset-y-0 left-0 rounded-full bg-foreground/80" style={{ width: `${quoted}%` }} />
+                      <span className="absolute inset-y-0 left-0 rounded-full bg-[var(--brand-orange)]" style={{ width: `${won}%` }} />
+                    </span>
+                    <span className="col-start-2 row-start-1 text-right text-sm tabular-nums md:col-start-3">
+                      {moneyText(row.quotedLineExGst)}
+                      <span className="block text-xs text-muted-foreground">
+                        {row.acceptedQuotes ?? 0} of {row.quotedQuotes ?? 0} won
+                      </span>
+                    </span>
                   </button>
                   {expanded ? (
-                    <div className="grid grid-cols-2 gap-2 pb-3 text-sm">
+                    <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-muted/40 p-3 text-sm sm:grid-cols-4">
                       <Detail label="Estimates" value={String(row.estimates)} />
                       <Detail label="Quoted jobs" value={row.quotedQuotes == null ? "—" : String(row.quotedQuotes)} />
                       <Detail label="Quoted ex GST" value={moneyText(row.quotedLineExGst)} />
                       <Detail label="Accepted ex GST" value={moneyText(row.acceptedLineExGst)} />
-                      <AreaLinks row={row} />
+                      <span className="col-span-2 sm:col-span-4">
+                        <AreaLinks row={row} />
+                      </span>
                     </div>
                   ) : null}
                 </li>
@@ -150,24 +134,9 @@ function sortedAreas(rows: readonly AnalyticsWorkArea[], sort: SortKey): Analyti
   return [...ranked, ...unallocated];
 }
 
-function MoneyBar({
-  value,
-  max,
-  tone,
-}: {
-  value: number | null;
-  max: number;
-  tone: string;
-}) {
-  const width = value == null || max <= 0 ? 0 : Math.max(value > 0 ? 4 : 0, (value / max) * 100);
-  return (
-    <span className="block min-w-24">
-      <span className="tabular-nums">{moneyText(value)}</span>
-      <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-        <span className={cn("block h-full rounded-full", tone)} style={{ width: `${width}%` }} />
-      </span>
-    </span>
-  );
+function barWidth(value: number | null, max: number): number {
+  if (value == null || max <= 0) return 0;
+  return Math.max(value > 0 ? 3 : 0, (value / max) * 100);
 }
 
 function AreaLinks({ row }: { row: AnalyticsWorkArea }) {
@@ -211,8 +180,8 @@ function SortButton({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-11 items-center rounded-lg border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]",
-        pressed ? "border-foreground bg-card" : "border-transparent text-muted-foreground"
+        "inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]",
+        pressed ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"
       )}
     >
       {label}

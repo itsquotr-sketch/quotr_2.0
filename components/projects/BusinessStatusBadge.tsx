@@ -1,7 +1,5 @@
-import { StatusBadge } from "@/components/ui/status-badge";
-import { getBusinessStatusDefinition } from "@/lib/projects/status";
+import { JobStatusTag } from "@/components/projects/JobStatusTag";
 import type { BusinessStatus } from "@/lib/projects/status";
-import { cn } from "@/lib/utils";
 
 type BusinessStatusBadgeProps = {
   status: BusinessStatus | string;
@@ -9,19 +7,11 @@ type BusinessStatusBadgeProps = {
   muted?: boolean;
 };
 
+/** UI v5: every status badge is the coloured job status tag. */
 export function BusinessStatusBadge({
   status,
   className,
   muted = false,
 }: BusinessStatusBadgeProps) {
-  const definition = getBusinessStatusDefinition(status);
-
-  return (
-    <StatusBadge
-      variant={definition.variant}
-      className={cn(muted && "opacity-70", className)}
-    >
-      {definition.label}
-    </StatusBadge>
-  );
+  return <JobStatusTag status={status} className={className} muted={muted} />;
 }

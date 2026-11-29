@@ -687,7 +687,7 @@ export function EstimatePanel({
             pricingDocumentId={pricingSummary.id}
           />
           {pricingSummary.status === "reviewed" ? (
-            <p className="text-center text-xs font-medium text-[var(--brand-orange)]">
+            <p className="text-center text-xs font-medium text-[var(--brand-ink)]">
               Pricing reviewed
             </p>
           ) : (
@@ -697,7 +697,7 @@ export function EstimatePanel({
           )}
           {quoteSummary ? (
             <>
-              <p className="text-center text-xs font-medium text-[var(--brand-orange)]">
+              <p className="text-center text-xs font-medium text-[var(--brand-ink)]">
                 Draft quote created
               </p>
               <Button
@@ -753,7 +753,7 @@ export function EstimatePanel({
           className={
             compactCommercialSidebar && !pricingProgressionPrimary
               ? "w-full"
-              : "w-full bg-[var(--brand-orange)] text-white hover:bg-[var(--brand-orange)]/90"
+              : "w-full bg-[var(--brand-orange)] text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)]"
           }
           label={
             compactCommercialSidebar
@@ -873,7 +873,7 @@ export function EstimatePanel({
               {onGenerate ? (
               <Button
                 type="button"
-                className="h-10 w-full bg-[var(--brand-orange)] text-white hover:bg-[var(--brand-orange)]/90"
+                className="h-10 w-full bg-[var(--brand-orange)] text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)]"
                 onClick={onGenerate}
                 disabled={isGenerating}
                 aria-busy={isGenerating || detailsSaving ? true : undefined}
@@ -1263,7 +1263,7 @@ export function EstimatePanel({
               className="text-[11px] text-muted-foreground"
               data-project-information-readiness="true"
             >
-              Project information
+              Job details
               <span className="mx-1 text-border">·</span>
               {projectInformationLabel}
             </p>

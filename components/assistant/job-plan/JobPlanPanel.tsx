@@ -147,6 +147,11 @@ export function JobPlanPanel({
     trades: tradeDescriptions,
   });
   const showCtaBar = workspaceEditing ? Boolean(onAddWorkArea) : !submitted;
+  const toConfirmCount = cardsToRender.reduce(
+    (sum, card) => sum + card.notConfirmed.length,
+    0
+  );
+  const showIntro = !submitted && !workspaceEditing && !focusWorkAreaId;
 
   if (cardsToRender.length === 0) {
     return (
@@ -216,25 +221,34 @@ export function JobPlanPanel({
 
   return (
     <div
-      className="space-y-2 overflow-x-hidden"
+      className="space-y-3 overflow-x-hidden"
       data-job-plan-panel
       data-job-plan-primary="true"
     >
+      {showIntro ? (
+        <header className="space-y-1" data-job-plan-intro>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            Step 2 of 3
+          </p>
+          <p className="text-base font-semibold text-foreground" data-job-plan-counts>
+            {cardsToRender.length === 1
+              ? "1 work area"
+              : `${cardsToRender.length} work areas`}
+            <span className="font-normal text-muted-foreground">
+              {" · "}
+              {toConfirmCount === 0
+                ? "nothing to confirm"
+                : toConfirmCount === 1
+                  ? "1 item to confirm"
+                  : `${toConfirmCount} items to confirm`}
+            </span>
+          </p>
+        </header>
+      ) : null}
       <p className="text-sm leading-5 text-muted-foreground" data-work-area-term>
         {WORK_AREA_INTRODUCTION}
       </p>
-      {projectId && !focusWorkAreaId ? (
-        <PreliminariesSection
-          key={preliminariesKey}
-          projectId={projectId}
-          briefText={briefText}
-          facts={facts}
-          tradeDescriptions={tradeDescriptions}
-          labourRates={labourRates}
-          siblingLines={siblingLines}
-        />
-      ) : null}
-      <div className="flex flex-col gap-3 max-md:pb-36">
+      <div className={cn("flex flex-col gap-3", !projectId || focusWorkAreaId ? "max-md:pb-36" : null)}>
         {cardsToRender.map((card) => (
           <JobPlanWorkAreaCardView
             key={card.workAreaId}
@@ -268,6 +282,20 @@ export function JobPlanPanel({
         ))}
       </div>
 
+      {projectId && !focusWorkAreaId ? (
+        <div className="max-md:pb-36" data-job-plan-preliminaries-after-work>
+          <PreliminariesSection
+            key={preliminariesKey}
+            projectId={projectId}
+            briefText={briefText}
+            facts={facts}
+            tradeDescriptions={tradeDescriptions}
+            labourRates={labourRates}
+            siblingLines={siblingLines}
+          />
+        </div>
+      ) : null}
+
       {showCtaBar ? (
         <div
           className={cn(
@@ -282,6 +310,13 @@ export function JobPlanPanel({
             <div className="mb-3">
               <ManualPricingNotice />
             </div>
+          ) : null}
+          {showIntro && toConfirmCount > 0 ? (
+            <p className="mb-2 text-xs text-muted-foreground" data-job-plan-cta-note>
+              {toConfirmCount === 1
+                ? "1 item is marked Need to confirm."
+                : `${toConfirmCount} items are marked Need to confirm.`}
+            </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
             {workspaceEditing ? null : manualOnly && onContinueManual ? (

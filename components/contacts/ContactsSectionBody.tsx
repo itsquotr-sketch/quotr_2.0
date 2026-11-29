@@ -17,12 +17,12 @@ function ContactsSectionNav({
     {
       id: "customers" as const,
       href: `/app/contacts${archivedQuery}`,
-      label: "Customers",
+      label: "Clients",
     },
     {
       id: "subcontractors" as const,
       href: `/app/contacts/subcontractors${archivedQuery}`,
-      label: "Subcontractors",
+      label: "Subbies",
     },
   ];
 

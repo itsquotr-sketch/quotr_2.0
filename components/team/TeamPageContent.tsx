@@ -111,37 +111,42 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
 
   return (
     <div className="min-w-0 space-y-4 overflow-x-hidden" data-team-page>
-      <section className="rounded-xl border border-border/60 bg-card px-4 py-4" data-team-overview>
-        <h2 className="text-base font-semibold tracking-tight">{view.title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{view.description}</p>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {[
-            `${activeCount} active`,
-            `${view.invitations.length} pending`,
-            view.usageLabel,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {view.pendingLabel ? (
-          <p className="mt-2 text-sm text-muted-foreground">{view.pendingLabel}</p>
-        ) : null}
-        {view.extraUserPriceLabel ? (
-          <p className="mt-2 text-sm text-muted-foreground">{view.extraUserPriceLabel}</p>
-        ) : null}
-        {view.ctaHref && view.ctaLabel ? (
-          <Button
-            render={<Link href={view.ctaHref} />}
-            size="touch"
-            className="mt-4 w-full sm:w-auto"
-          >
-            {view.ctaLabel}
-          </Button>
-        ) : null}
-        {view.kind === "builder" || view.kind === "trial" ? (
-          <p className="mt-3 text-sm">{view.emptyState}</p>
-        ) : null}
-      </section>
+      {/* UI v5 (mock): on Business plans the team is one card — seats in the
+          header, Person · Role · Status rows, invitations in the same list,
+          and Invite at the bottom. Trial and Builder keep the plan card. */}
+      {view.kind === "business" || view.kind === "custom" ? null : (
+        <section className="rounded-xl border border-border/60 bg-card px-4 py-4" data-team-overview>
+          <h2 className="text-base font-semibold tracking-tight">{view.title}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{view.description}</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {[
+              `${activeCount} active`,
+              `${view.invitations.length} pending`,
+              view.usageLabel,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {view.pendingLabel ? (
+            <p className="mt-2 text-sm text-muted-foreground">{view.pendingLabel}</p>
+          ) : null}
+          {view.extraUserPriceLabel ? (
+            <p className="mt-2 text-sm text-muted-foreground">{view.extraUserPriceLabel}</p>
+          ) : null}
+          {view.ctaHref && view.ctaLabel ? (
+            <Button
+              render={<Link href={view.ctaHref} />}
+              size="touch"
+              className="mt-4 w-full sm:w-auto"
+            >
+              {view.ctaLabel}
+            </Button>
+          ) : null}
+          {view.kind === "builder" || view.kind === "trial" ? (
+            <p className="mt-3 text-sm">{view.emptyState}</p>
+          ) : null}
+        </section>
+      )}
 
       {error ? (
         <p
@@ -154,108 +159,117 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
 
       {view.kind === "business" || view.kind === "custom" ? (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-sm font-semibold tracking-tight">Active members</h2>
-            {view.canInvite ? (
-              <Button
-                type="button"
-                size="touch"
-                className="h-11 min-h-11 w-full sm:w-auto"
-                onClick={() => setInviteOpen(true)}
-              >
-                Invite member
-              </Button>
-            ) : null}
-          </div>
-          <div className="overflow-hidden rounded-xl border border-border/60 bg-card" data-team-members>
-            {view.members.map((member) => (
-              <div
-                key={member.membershipId}
-                className="grid grid-cols-1 gap-2 border-b border-border/60 px-4 py-3 last:border-0 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_9rem_auto] md:items-center"
-                data-team-member={member.membershipId}
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{member.fullName}</p>
-                  <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+          <section className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)" data-team-overview>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-4">
+              <h2 className="text-base font-semibold tracking-tight">{view.title}</h2>
+              <p className="text-xs text-muted-foreground" data-team-seats>
+                {[view.usageLabel, view.extraUserPriceLabel].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="hidden border-y border-border/70 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_6.5rem_8.5rem]">
+              <span>Person</span>
+              <span>Role</span>
+              <span>Status</span>
+              <span className="sr-only">Actions</span>
+            </div>
+            <div data-team-members>
+              {view.members.map((member) => (
+                <div
+                  key={member.membershipId}
+                  className="grid grid-cols-1 gap-2 border-b border-border/70 px-4 py-3 last:border-0 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_6.5rem_8.5rem] md:items-center"
+                  data-team-member={member.membershipId}
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{member.fullName}</p>
+                    <p className="truncate text-sm text-muted-foreground">{member.email}</p>
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    {member.isOwner ||
+                    !view.canChangeRoles ||
+                    member.status === "pending_billing" ||
+                    !roles.some(
+                      (option) =>
+                        option.value === member.role &&
+                        (view.actorRole === "admin" ? option.value !== "admin" : true)
+                    ) ? (
+                      <StatusBadge variant="secondary">
+                        {member.status === "pending_billing"
+                          ? "Joining"
+                          : ROLE_LABELS[member.role]}
+                      </StatusBadge>
+                    ) : (
+                      <select
+                        className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm"
+                        value={member.role}
+                        disabled={busyId === member.membershipId}
+                        onChange={(event) =>
+                          requestRoleChange(member, event.target.value)
+                        }
+                        aria-label={`Role for ${member.fullName}`}
+                      >
+                        {roles
+                          .filter((option) =>
+                            view.actorRole === "admin" ? option.value !== "admin" : true
+                          )
+                          .map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {member.status === "pending_billing"
+                        ? "Waiting for payment. This person cannot open the company yet."
+                        : member.isOwner
+                          ? "Owner. This role stays with the account."
+                          : ROLE_DESCRIPTIONS[member.role]}
+                    </p>
+                  </div>
+                  <span>
+                    <span
+                      className={
+                        member.status === "pending_billing"
+                          ? "rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning"
+                          : "rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success"
+                      }
+                    >
+                      {member.status === "pending_billing" ? "Joining" : "Active"}
+                    </span>
+                  </span>
+                  {view.canRemove && !member.isOwner && !member.isSelf ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="touch"
+                      className="h-11 min-h-11"
+                      onClick={() => setConfirmRemoveId(member.membershipId)}
+                    >
+                      Remove
+                    </Button>
+                  ) : (
+                    <span className="hidden md:block" />
+                  )}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {member.status === "pending_billing"
-                    ? "Waiting for payment. This person cannot open the company yet."
-                    : member.isOwner
-                      ? "Owner. This role stays with the account."
-                      : ROLE_DESCRIPTIONS[member.role]}
-                </p>
-                {member.isOwner ||
-                !view.canChangeRoles ||
-                member.status === "pending_billing" ||
-                !roles.some(
-                  (option) =>
-                    option.value === member.role &&
-                    (view.actorRole === "admin" ? option.value !== "admin" : true)
-                ) ? (
-                  <StatusBadge variant="secondary">
-                    {member.status === "pending_billing"
-                      ? "Joining"
-                      : ROLE_LABELS[member.role]}
-                  </StatusBadge>
-                ) : (
-                  <select
-                    className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm"
-                    value={member.role}
-                    disabled={busyId === member.membershipId}
-                    onChange={(event) =>
-                      requestRoleChange(member, event.target.value)
-                    }
-                    aria-label={`Role for ${member.fullName}`}
-                  >
-                    {roles
-                      .filter((option) =>
-                        view.actorRole === "admin" ? option.value !== "admin" : true
-                      )
-                      .map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                  </select>
-                )}
-                {view.canRemove && !member.isOwner && !member.isSelf ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="touch"
-                    className="h-11 min-h-11"
-                    onClick={() => setConfirmRemoveId(member.membershipId)}
-                  >
-                    Remove
-                  </Button>
-                ) : (
-                  <span className="hidden md:block" />
-                )}
-              </div>
-            ))}
-            {view.members.length <= 1 && view.invitations.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">{view.emptyState}</p>
-            ) : null}
-          </div>
-
-          {view.invitations.length > 0 ? (
-            <div className="space-y-2">
-              <h2 className="text-sm font-medium">Pending invitations</h2>
+              ))}
               {view.invitations.map((invite) => (
                 <div
                   key={invite.invitationId}
-                  className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  className="grid grid-cols-1 gap-2 border-b border-border/70 px-4 py-3 last:border-0 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_6.5rem_8.5rem] md:items-center"
                   data-team-invitation={invite.invitationId}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{invite.email}</p>
-                    <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                      <StatusBadge variant="secondary">{ROLE_LABELS[invite.role]}</StatusBadge>
-                      <StatusBadge variant="secondary">Pending</StatusBadge>
-                      <span>no access until accepted</span>
-                    </p>
+                    <p className="truncate text-sm font-semibold">{invite.email}</p>
+                    <p className="text-sm text-muted-foreground">No access until accepted</p>
                   </div>
+                  <div>
+                    <StatusBadge variant="secondary">{ROLE_LABELS[invite.role]}</StatusBadge>
+                  </div>
+                  <span>
+                    <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">
+                      Invited
+                    </span>
+                  </span>
                   {view.canInvite ? (
                     <Button
                       type="button"
@@ -267,11 +281,33 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
                     >
                       {busyId === invite.invitationId ? "Updating…" : "Cancel invite"}
                     </Button>
-                  ) : null}
+                  ) : (
+                    <span className="hidden md:block" />
+                  )}
                 </div>
               ))}
+              {view.members.length <= 1 && view.invitations.length === 0 ? (
+                <p className="border-t border-border/70 px-4 py-3 text-sm text-muted-foreground">{view.emptyState}</p>
+              ) : null}
             </div>
-          ) : null}
+            <div className="flex flex-col gap-2 border-t border-border/70 px-4 py-4 sm:flex-row sm:items-center">
+              {view.canInvite ? (
+                <Button
+                  type="button"
+                  size="touch"
+                  className="h-11 min-h-11 w-full sm:w-auto"
+                  onClick={() => setInviteOpen(true)}
+                >
+                  Invite someone
+                </Button>
+              ) : (
+                <p className="text-sm text-muted-foreground">Only the Owner can invite or remove people.</p>
+              )}
+              {view.pendingLabel ? (
+                <p className="text-sm text-muted-foreground">{view.pendingLabel}</p>
+              ) : null}
+            </div>
+          </section>
 
           {view.canInvite ? (
             <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
@@ -343,10 +379,6 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
                 </form>
               </DialogContent>
             </Dialog>
-          ) : view.kind === "business" || view.kind === "custom" ? (
-            <p className="text-sm text-muted-foreground">
-              Only the Owner can invite or remove people.
-            </p>
           ) : null}
         </>
       ) : null}

@@ -28,12 +28,12 @@ export default async function SubcontractorsPage({
     <ContactsPageFrame
       section="subcontractors"
       archived={archived}
-      description="Businesses you can ask for trade work. Work areas are capabilities, not rates or quotations."
+      description="Clients you quote and subbies you ask for prices."
       actions={
         !archived && canEdit ? (
           <SubcontractorCreateDialog
             organisationCountry={organisationCountry}
-            triggerLabel="New subcontractor"
+            triggerLabel="Add subbie"
           />
         ) : null
       }

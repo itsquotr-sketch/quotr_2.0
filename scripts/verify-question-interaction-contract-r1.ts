@@ -424,7 +424,8 @@ check(
 );
 check(
   "Continue does not await persist before advance",
-  /advance\(candidate\);\s*void Promise\.resolve\(\s*onAnswerValue/.test(clarifySrc)
+  // UI v5 step 0: a failure flag is declared between the two; behaviour unchanged.
+  /advance\(candidate\);\s*(let failed = false;\s*)?void Promise\.resolve\(\s*onAnswerValue/.test(clarifySrc)
 );
 check(
   "multi-select toggles do not persist until Continue",

@@ -7,7 +7,6 @@ import { getStatusStripColor } from "@/components/projects/status-strip";
 import type { AnalyticsView, BusinessAnalyticsView } from "@/lib/analytics/measure";
 import {
   ACTIVE_PROJECTS_HREF,
-  formatAcceptanceLine,
   formatTurnaround,
   pipelineGroups,
   pipelineStatusHref,
@@ -17,8 +16,12 @@ import { formatPricingMoney } from "@/lib/pricing/format";
 import { analyticsTimingAttribute } from "@/lib/analytics/server-timing";
 
 /** Wraps from the content width, including a 200% browser zoom, instead of the viewport breakpoint. */
+// UI v5 (mock): one card of figures divided by hairlines. Each tile draws its
+// right and bottom line; the grid sits 1px past the card edge so the outer
+// lines are clipped and a short last row leaves plain card, not a grey gap.
+const summaryCardClass = "overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)";
 const summaryGridClass =
-  "grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-stretch gap-2 lg:gap-3";
+  "-mb-px -mr-px grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] items-stretch [&>*]:border-b [&>*]:border-r [&>*]:border-border/70";
 
 type AnalyticsViewProps = {
   view: AnalyticsView;
@@ -71,7 +74,7 @@ export function AnalyticsView({
         </p>
       ) : null}
 
-      <section aria-labelledby="analytics-summary-heading">
+      <section aria-labelledby="analytics-summary-heading" className={summaryCardClass}>
         <h2 id="analytics-summary-heading" className="sr-only">
           Summary
         </h2>
@@ -79,27 +82,19 @@ export function AnalyticsView({
           <UpdatingSummary business={view.tier === "business"} />
         ) : (
         <div data-analytics-summary className={summaryGridClass}>
-          <EstimateSheet
-            label="Estimates created"
-            value={formatCount(view.estimatesCreated)}
-            context="First created in this range"
-            records={view.estimateRecords}
-            disabled={view.estimatesCreated == null}
-            timeZone={view.timeZone}
-          />
           <RecordSheet
             periodId={view.periodId}
             from={view.from}
             to={view.to}
             kind="sent"
-            label="First sends"
+            label="Quotes sent"
             value={formatCount(view.quotesSent)}
             context={
               view.quotesSent === 0
                 ? "No quotes sent in this range"
                 : view.quotedValueExGst == null
                   ? "Quoted total unavailable"
-                  : `${formatMoney(view.quotedValueExGst)} frozen at send`
+                  : `${formatMoney(view.quotedValueExGst)} quoted`
             }
             title="First sends"
             description="Quotes with a first send in this range. Each amount is the ex GST subtotal frozen when that quote left draft. A revision is a different quote. This is not cash received."
@@ -109,60 +104,24 @@ export function AnalyticsView({
             timeZone={view.timeZone}
             disabled={view.quotesSent == null}
           />
-          <RecordSheet
-            periodId={view.periodId}
-            from={view.from}
-            to={view.to}
-            kind="accepted"
-            label="Accepted quotes"
-            value={formatCount(view.quotesAccepted)}
-            context="Accepted in this range"
-            title="Accepted quotes"
-            description="Quotes whose accepted snapshot falls in this range. This is not the same set as quotes first sent in the range. Variations are not included. This is contracted work, not cash received."
-            empty="No quotes were accepted in this period."
-            records={view.acceptedRecords}
-            total={view.acceptedRecordTotal}
-            timeZone={view.timeZone}
-            disabled={view.quotesAccepted == null}
-          />
-          <RecordSheet
-            periodId={view.periodId}
-            from={view.from}
-            to={view.to}
-            kind="accepted"
-            label="Accepted ex GST"
-            value={view.quotesAccepted === 0 ? "None" : formatMoney(view.acceptedQuoteValueExGst)}
-            context={
-              view.quotesAccepted === 0
-                ? "No accepted quotes in this range"
-                : "Snapshot value, not cash received"
-            }
-            title="Accepted quote value"
-            description="Sum of accepted snapshot prices ex GST in this period. Variations are not included. This is contracted work, not cash received."
-            empty="No accepted quote value in this period."
-            records={view.acceptedRecords}
-            total={view.acceptedRecordTotal}
-            timeZone={view.timeZone}
-            disabled={view.acceptedQuoteValueExGst == null}
-          />
           {view.tier === "business" ? (
             <div className="min-w-0">
-            <RecordSheet
-              periodId={view.periodId}
-              from={view.from}
-              to={view.to}
-              kind="sent"
-              label="Accepted from sent projects"
-              value={formatAcceptanceLine(view.acceptance)}
-              context="Send cohort, not accepted quotes this month"
-              title="Projects first sent in this range"
-              description="These are the projects first sent in the range. A row marked accepted has an acceptance snapshot. A row with no acceptance snapshot has not been accepted. Declined, expired, and superseded are not a separate status here."
-              empty="No quotes were sent in this period."
-              records={view.sentRecords}
-              total={view.sentRecordTotal}
-              timeZone={view.timeZone}
-              disabled={view.acceptance.denominator == null}
-            />
+              <RecordSheet
+                periodId={view.periodId}
+                from={view.from}
+                to={view.to}
+                kind="sent"
+                label="Win rate"
+                value={winRate(view.acceptance)}
+                context={winContext(view.acceptance)}
+                title="Jobs first sent in this range"
+                description="Win rate follows the jobs first sent in this range and counts how many have been accepted since. A row marked accepted has an acceptance snapshot. Declined, expired, and superseded are not a separate status here."
+                empty="No quotes were sent in this period."
+                records={view.sentRecords}
+                total={view.sentRecordTotal}
+                timeZone={view.timeZone}
+                disabled={view.acceptance.denominator == null}
+              />
             </div>
           ) : (
             <MetricLinkCard
@@ -173,6 +132,34 @@ export function AnalyticsView({
               disabled={view.activeProjects == null}
             />
           )}
+          <RecordSheet
+            periodId={view.periodId}
+            from={view.from}
+            to={view.to}
+            kind="accepted"
+            label="Accepted value"
+            value={view.quotesAccepted === 0 ? "None" : formatMoney(view.acceptedQuoteValueExGst)}
+            context={
+              view.quotesAccepted === 0
+                ? "No accepted quotes in this range"
+                : `${formatCount(view.quotesAccepted)} accepted · contract price, not cash received`
+            }
+            title="Accepted quotes"
+            description="Quotes whose accepted snapshot falls in this range, with the sum of their accepted prices ex GST. This is not the same set as quotes first sent in the range. Variations are not included. This is contracted work, not cash received."
+            empty="No quotes were accepted in this period."
+            records={view.acceptedRecords}
+            total={view.acceptedRecordTotal}
+            timeZone={view.timeZone}
+            disabled={view.acceptedQuoteValueExGst == null}
+          />
+          <EstimateSheet
+            label="Estimates"
+            value={formatCount(view.estimatesCreated)}
+            context="Started in this range"
+            records={view.estimateRecords}
+            disabled={view.estimatesCreated == null}
+            timeZone={view.timeZone}
+          />
         </div>
         )}
       </section>
@@ -183,19 +170,15 @@ export function AnalyticsView({
           data-analytics-trend-pending
           aria-busy="true"
         >
-          <h2 className="text-sm font-medium">Commercial activity</h2>
+          <h2 className="text-base font-semibold">Sent and accepted</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Updating quoted and accepted values for this range.
           </p>
         </section>
       ) : null}
+      {headlinePhase === "ready" ? <Averages view={view} businessReady={businessPhase === "ready" && !businessError} /> : null}
       {view.tier === "business" && headlinePhase === "ready" ? (
-        <div className="grid gap-3 xl:grid-cols-5">
-          <div className="min-w-0 xl:col-span-3">
-            <TrendChart trend={view.trend} unavailableReason={view.trendUnavailableReason} />
-          </div>
-          <FunnelPanel view={view} />
-        </div>
+        <TrendChart trend={view.trend} unavailableReason={view.trendUnavailableReason} />
       ) : null}
       {view.tier === "business" && businessPhase === "updating" ? <BusinessPending /> : null}
       {view.tier === "business" && businessPhase === "ready" && businessError ? (
@@ -209,10 +192,10 @@ export function AnalyticsView({
 
       {upgrade ? (
         <section
-          className="rounded-xl border border-border/60 bg-card px-4 py-4"
+          className="rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)"
           data-analytics-upgrade
         >
-          <h2 className="text-sm font-medium">More detail on Business</h2>
+          <h2 className="text-base font-semibold">More detail on Business</h2>
           <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">{upgrade.message}</p>
           <Link
             href={upgrade.href}
@@ -233,39 +216,64 @@ function BusinessPanels({ view }: { view: BusinessAnalyticsView }) {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <PricingPanel view={view} />
-        <RateSourcePanel view={view} />
+        <PipelinePanel view={view} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <PipelinePanel view={view} />
+        <RateSourcePanel view={view} />
         <VariationsPanel view={view} />
       </div>
     </div>
   );
 }
 
-function FunnelPanel({ view }: { view: BusinessAnalyticsView }) {
+/** UI v5: averages worked out from the same figures — what a typical job looks like. */
+function Averages({ view, businessReady }: { view: AnalyticsView; businessReady: boolean }) {
+  const averageQuote =
+    view.quotesSent && view.quotedValueExGst != null ? view.quotedValueExGst / view.quotesSent : null;
+  const averageWon =
+    view.quotesAccepted && view.acceptedQuoteValueExGst != null ? view.acceptedQuoteValueExGst / view.quotesAccepted : null;
+  const business = view.tier === "business" ? view : null;
+  const sources = business && businessReady ? business.rateSources : null;
+  const totalLines = sources ? sources.reduce((sum, row) => sum + row.lines, 0) : 0;
+  const ownLines = sources ? sources.find((row) => row.label === "Your rates")?.lines ?? 0 : 0;
+  const items = [
+    { key: "quote", label: "Average quote", value: averageQuote == null ? "—" : formatMoney(averageQuote), note: "Quoted ex GST per quote sent" },
+    { key: "won", label: "Average job won", value: averageWon == null ? "—" : formatMoney(averageWon), note: "Accepted ex GST per accepted quote" },
+    ...(business
+      ? [
+          { key: "time", label: "Time to yes", value: formatTurnaround(business.timing.medianDays), note: business.timing.sample > 0 ? `Median of ${business.timing.sample} accepted` : "Median days from send to accept" },
+          {
+            key: "own",
+            label: "Priced from your rates",
+            value: !sources || totalLines === 0 ? "—" : `${Math.round((ownLines / totalLines) * 100)}%`,
+            note: !sources || totalLines === 0 ? "Share of estimate lines" : `${ownLines} of ${totalLines} estimate lines`,
+          },
+        ]
+      : []),
+  ];
   return (
-    <section className="rounded-xl border border-border/60 bg-card px-4 py-4 xl:col-span-2">
-      <h2 className="text-sm font-medium">Quote conversion</h2>
-      <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">
-        {view.acceptance.unavailableReason ? "—" : formatAcceptanceLine(view.acceptance)}
-      </p>
-      <details className="mt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] [&::-webkit-details-marker]:hidden">
-          How this differs from accepted quotes
-        </summary>
-        <p className="pb-2 text-xs leading-5 text-muted-foreground">
-          This follows projects first sent in the range and counts how many have an acceptance snapshot since that send. Accepted quotes count snapshots dated in the selected range, which can be a different set.
-        </p>
-      </details>
-      <div className="mt-3 border-t border-border/60 pt-3">
-        <p className="text-[11px] font-medium text-muted-foreground">Time to acceptance</p>
-        <p className="mt-1 text-lg font-semibold tabular-nums">{formatTurnaround(view.timing.medianDays)}</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">{timingCopy(view)}</p>
-      </div>
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Averages" data-analytics-averages>
+      {items.map((item) => (
+        <div key={item.key} className="min-w-0 rounded-2xl bg-card px-4 py-3 shadow-(--shadow-lift)">
+          <p className="text-xs font-medium text-muted-foreground">{item.label}</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums">{item.value}</p>
+          <p className="text-xs text-muted-foreground">{item.note}</p>
+        </div>
+      ))}
     </section>
   );
+}
+
+function winRate(acceptance: BusinessAnalyticsView["acceptance"]): string {
+  if (acceptance.rate == null || !acceptance.denominator) return "—";
+  return `${Math.round(acceptance.rate * 100)}%`;
+}
+
+function winContext(acceptance: BusinessAnalyticsView["acceptance"]): string {
+  if (acceptance.unavailableReason) return acceptance.unavailableReason;
+  if (!acceptance.denominator || acceptance.numerator == null) return "Send quotes to see your win rate";
+  return `${acceptance.numerator} of ${acceptance.denominator} sent jobs accepted`;
 }
 
 const RATE_SWATCH: Record<string, string> = {
@@ -282,10 +290,10 @@ function RateSourcePanel({ view }: { view: BusinessAnalyticsView }) {
   const total = rows.reduce((sum, row) => sum + row.lines, 0);
   const shares = sharePercents(rows.map((row) => row.lines));
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
-      <h2 className="text-sm font-medium">Rate sources</h2>
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
+      <h2 className="text-base font-semibold">Rate sources</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        Estimate lines created in this range. Pricing required here is not the same count as a current Pricing document with no sell price. Quotr benchmark is the stored source, not a check that the price is accurate.
+        Where the estimate lines in this range got their price. A Quotr benchmark is a starting point, not a check that the price is right.
       </p>
       {view.rateSources == null ? (
         <p className="mt-3 text-sm text-muted-foreground">Rate sources are hidden because the read was incomplete.</p>
@@ -294,7 +302,14 @@ function RateSourcePanel({ view }: { view: BusinessAnalyticsView }) {
       ) : (
         <>
           <p className="mt-3 text-sm tabular-nums">{total} lines</p>
-          <ul className="mt-1">
+          {total > 0 ? (
+            <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={rows.map((row) => `${row.label} ${row.lines}`).join(", ")}>
+              {rows.map((row) => (
+                <span key={row.label} className={`h-full ${RATE_SWATCH[row.label] ?? "bg-neutral-400"}`} style={{ width: `${(row.lines / total) * 100}%` }} />
+              ))}
+            </div>
+          ) : null}
+          <ul className="mt-2">
             {rows.map((row, index) => (
               <li key={row.label} className="flex min-h-11 items-center justify-between gap-3 border-t border-border/60 text-sm">
                 <span className="inline-flex min-w-0 items-center gap-2">
@@ -308,6 +323,9 @@ function RateSourcePanel({ view }: { view: BusinessAnalyticsView }) {
               </li>
             ))}
           </ul>
+          <Link href="/app/rates" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline">
+            Set more of your own rates
+          </Link>
         </>
       )}
     </section>
@@ -321,10 +339,10 @@ function PricingPanel({ view }: { view: BusinessAnalyticsView }) {
   const documents = view.pricing.documents;
   const affected = documents.length;
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
-      <h2 className="text-sm font-medium">Pricing required</h2>
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
+      <h2 className="text-base font-semibold">Needs a price</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
-        Current pricing documents, not estimate lines in the date range. Unknown cost is not treated as zero.
+        Jobs with lines that still need a price, as they are now. Unknown cost is not treated as zero.
       </p>
       <p className="mt-3 text-lg font-semibold tabular-nums">
         {required == null
@@ -370,8 +388,8 @@ function PipelinePanel({ view }: { view: BusinessAnalyticsView }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
 
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
-      <h2 className="text-sm font-medium">Current pipeline</h2>
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
+      <h2 className="text-base font-semibold">Current pipeline</h2>
       <p className="mt-1 text-xs leading-5 text-muted-foreground">
         Current status, not the selected period. A sent quote is pipeline, not revenue.
       </p>
@@ -434,7 +452,7 @@ function PipelineRow({
   );
   if (!href) {
     return (
-      <li className="flex min-h-11 items-center justify-between gap-3 border-t border-border/60 text-sm">
+      <li className="flex min-h-11 items-center justify-between gap-3 border-t border-border/60 px-2 text-sm">
         {body}
       </li>
     );
@@ -455,8 +473,8 @@ function VariationsPanel({ view }: { view: BusinessAnalyticsView }) {
   const count = view.variations.acceptedCount;
   const money = view.variations.adjustmentExGst;
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4">
-      <h2 className="text-sm font-medium">Accepted variations</h2>
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)">
+      <h2 className="text-base font-semibold">Accepted variations</h2>
       <p className="mt-2 text-xl font-semibold tabular-nums">
         {count == null || money == null
           ? "—"
@@ -471,22 +489,11 @@ function VariationsPanel({ view }: { view: BusinessAnalyticsView }) {
   );
 }
 
-function timingCopy(view: BusinessAnalyticsView): string {
-  if (view.quotesAccepted === 0) return "No quotes were accepted in this period.";
-  if (view.timing.sample === 0) {
-    return view.timing.excluded > 0
-      ? `${view.timing.excluded} accepted ${view.timing.excluded === 1 ? "quote has" : "quotes have"} no reliable send time.`
-      : "No accepted quote in this period has a send time.";
-  }
-  const base = `Median of ${view.timing.sample} accepted ${view.timing.sample === 1 ? "quote" : "quotes"} with a first-send time.`;
-  if (view.timing.excluded === 0) return base;
-  return `${base} ${view.timing.excluded} left out because the send time is missing or later than acceptance.`;
-}
 
 function UpdatingSummary({ business }: { business: boolean }) {
   const labels = business
-    ? ["Estimates created", "First sends", "Accepted quotes", "Accepted ex GST", "Accepted from sent projects"]
-    : ["Estimates created", "First sends", "Accepted quotes", "Accepted ex GST", "Active projects"];
+    ? ["Quotes sent", "Win rate", "Accepted value", "Estimates"]
+    : ["Quotes sent", "Active projects", "Accepted value", "Estimates"];
   return (
     <div
       className={summaryGridClass}
@@ -494,7 +501,7 @@ function UpdatingSummary({ business }: { business: boolean }) {
       aria-busy="true"
     >
       {labels.map((label) => (
-        <div key={label} className="min-h-11 rounded-xl border border-border/60 bg-card px-3 py-2">
+        <div key={label} className="min-h-11 bg-card px-4 py-3">
           <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
           <p className="mt-1 text-lg font-semibold">Updating</p>
         </div>
@@ -510,7 +517,7 @@ function BusinessPending() {
       data-analytics-business-pending
       aria-busy="true"
     >
-      <h2 className="text-sm font-medium">Updating this range</h2>
+      <h2 className="text-base font-semibold">Updating this range</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Work areas, pricing, and pipeline are loading for the selected dates.
       </p>

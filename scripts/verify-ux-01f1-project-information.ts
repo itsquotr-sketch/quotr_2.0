@@ -85,9 +85,9 @@ const emptyOptional = projectInformationModel({
 check(
   "1 Project information sits outside the commercial lifecycle",
   orientation.includes('export type WorkflowStageId = "estimate" | "pricing" | "quote" | "variations"') &&
-    !tabs.includes("Project information") &&
+    !tabs.includes("Job details") &&
     !menu.includes("data-project-information-entry") &&
-    header.includes("Project information") &&
+    header.includes(`title="Details"`) &&
     page.includes('activeTab="information"') &&
     page.includes("<ProjectWorkspaceNav") &&
     !page.includes("deriveProjectWorkflow")

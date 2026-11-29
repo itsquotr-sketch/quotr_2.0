@@ -1,4 +1,13 @@
-import { ProjectInformationWorkspace } from "@/components/projects/information/ProjectInformationWorkspace";
+import { JobMoneyBar } from "@/components/jobs/JobMoneyBar";
+import { WithJobLedger } from "@/components/jobs/JobLedgerCard";
+import { loadJobLedgerForPage } from "@/lib/jobs/load-job-ledger";
+import {
+  JobClientCard,
+  JobNextCard,
+  ProjectInformationWorkspace,
+} from "@/components/projects/information/ProjectInformationWorkspace";
+import { jobNextStep } from "@/lib/projects/job-next-step";
+import { openSiteConditions } from "@/lib/project-conditions/open-site-conditions";
 import {
   WorkspaceHeaderBar,
   WorkspacePage,
@@ -33,15 +42,25 @@ export default async function ProjectInformationPage({
     notFound();
   }
 
-  const [project, assistant, tabContext, quoteSummary, documents] = await Promise.all([
+  const [project, assistant, tabContext, quoteSummary, documents, ledger] = await Promise.all([
     getProjectWithContext(auth, projectId),
     getAssistantStateWithContext(auth, projectId),
     getProjectWorkspaceTabContextWithContext(auth, projectId),
     getLatestQuoteSummaryWithContext(auth, projectId),
     readProjectDocumentCentre(auth.supabase, projectId, auth.orgId),
+    loadJobLedgerForPage(auth, projectId),
   ]);
 
   const model = projectInformationFromLoaded(project, assistant, projectId);
+  const hasEstimate = Boolean(assistant.estimate) || tabContext.hasEstimate;
+  const next = jobNextStep({
+    projectId,
+    quote: quoteSummary ? { id: quoteSummary.id, status: quoteSummary.status } : null,
+    pricingId: tabContext.pricingSummary?.id ?? null,
+    hasEstimate,
+    estimateIsStale: assistant.estimate?.isStale ?? tabContext.estimateIsStale ?? false,
+    hasWorkAreas: assistant.workAreas.some((area) => area.status !== "excluded"),
+  });
 
   return (
     <WorkspacePage
@@ -65,12 +84,30 @@ export default async function ProjectInformationPage({
         />
       }
     >
-      <ProjectInformationWorkspace
-        model={model}
-        project={project}
-        projectId={projectId}
-        documents={documents}
-      />
+      <WithJobLedger
+        view={ledger}
+        asideTop={<JobNextCard next={next} />}
+        asideBottom={<JobClientCard project={project} />}
+      >
+        <ProjectInformationWorkspace
+          model={model}
+          project={project}
+          projectId={projectId}
+          documents={documents}
+          constraints={assistant.submittedConstraints}
+          next={next}
+          showPhoneNext={!ledger}
+          openSiteNote={
+            openSiteConditions({
+              constraints: assistant.submittedConstraints,
+              workAreaTypes: assistant.workAreas
+                .filter((area) => area.status !== "excluded")
+                .map((area) => area.type),
+            })?.text ?? null
+          }
+        />
+      </WithJobLedger>
+      <JobMoneyBar view={ledger} />
     </WorkspacePage>
   );
 }

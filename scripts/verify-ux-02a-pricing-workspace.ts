@@ -29,7 +29,8 @@ function read(path: string): string {
 
 const page = read("app/(protected)/app/projects/[projectId]/pricing/[pricingId]/page.tsx");
 const workspace = read("components/pricing/PricingWorkspace.tsx");
-const summary = read("components/pricing/PricingSummaryPanel.tsx");
+// UI v5: the summary's figure rules live in lib/jobs/ledger.ts (shared with the job ledger on every page).
+const summary = read("components/pricing/PricingSummaryPanel.tsx") + read("lib/jobs/ledger.ts");
 const readiness = read("components/pricing/PricingReadiness.tsx");
 const section = read("components/pricing/PricingWorkAreaSection.tsx");
 const header = read("components/pricing/PricingHeader.tsx");
@@ -91,7 +92,9 @@ check(
 check(
   "4 one review action and the existing quote action",
   workspace.includes("<PricingReviewChecklist") &&
-    workspace.includes("onMarkReviewed={handleMarkReviewed}") &&
+    workspace.includes("onMarkReviewed={markReviewedOnly}") &&
+    workspace.includes("await handleMarkReviewed();") &&
+    workspace.includes("onPrepareQuote={canEditPricing ? handleMarkReviewed : undefined}") &&
     summary.includes("Next: Create quote") &&
     summary.includes("<CreateQuoteButton") &&
     workspace.includes('className="hidden md:block"')
@@ -147,7 +150,8 @@ check(
 check(
   "9 stored document view model still formats money",
   typeof pricingDocumentViewModel(document).subtotalSellFormatted === "string" &&
-    summary.includes("tabular-nums") &&
+    read("components/jobs/JobLedger.tsx").includes("tabular-nums") &&
+    summary.includes("<JobLedger") &&
     summary.includes("Expected gross margin") &&
     summary.includes("Client sell incl GST")
 );

@@ -81,7 +81,7 @@ export function AccountMenu({
             "size-9 shrink-0 items-center justify-center rounded-full hover:bg-muted/70",
           // Sidebar / panel: entire account row is the hit target
           showIdentity && "min-h-11 w-full rounded-lg px-2 py-1.5 text-left",
-          isSidebar && "hover:bg-white/[0.04] focus-visible:ring-offset-[#141311]",
+          isSidebar && "hover:bg-muted focus-visible:ring-offset-sidebar",
           variant === "panel" && "hover:bg-muted",
           className
         )}
@@ -181,7 +181,7 @@ export function AccountMenu({
               className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-destructive outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] disabled:opacity-60 sm:min-h-8"
             >
               <LogOut className="size-4" />
-              {pending ? "Signing out…" : "Log out"}
+              {pending ? "Signing out…" : "Sign out"}
             </button>
           )}
         </LogoutForm>

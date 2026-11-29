@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, FileText, MapPin, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { RFQ_WITHHELD } from "@/lib/rfqs/shared";
 import { RfqScheduleEditor } from "@/components/rfqs/RfqScheduleEditor";
 import { draftRfqFromJobDetails, saveRfqDraft, sendRfq } from "@/lib/rfqs/actions";
@@ -30,9 +32,13 @@ type Business = {
 type DocumentChoice = { versionId: string; title: string; filename: string; visibility: string };
 type FieldError = { id: string; message: string };
 
+// UI v5 (mock): simple cards, plain labels, the same four steps.
 const fieldClass =
-  "h-11 min-h-11 w-full rounded-md border border-border bg-card px-3 text-base text-foreground";
-const STEPS = ["Scope and pricing format", "Recipients", "Site and files to share", "Review and send"] as const;
+  "h-11 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground md:text-sm";
+const textareaClass =
+  "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base leading-6 text-foreground md:text-sm";
+const cardClass = "grid gap-4 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5";
+const STEPS = ["What to price", "Subbies", "Site and files", "Review and send"] as const;
 
 export function RfqComposer({
   projectId,
@@ -381,7 +387,7 @@ export function RfqComposer({
     const missing = result.missing.join(" ");
     const keptNote = kept.length > 0 ? `Your ${kept.join(" and ")} stayed as you wrote it.` : "";
     const aiNote = result.aiUsed ? "Relevant facts were ordered with help. Nothing was invented." : "The draft uses recorded facts for this Work Area.";
-    const itemNote = result.suggestions.length > 0 ? "Suggested items are listed separately. They are not added until you choose them." : "";
+    const itemNote = result.suggestions.length > 0 ? "Suggested items from the job appear under Price specific items. Nothing is added until you choose it." : "";
     setDraftNote([result.fallback, aiNote, missing, keptNote, itemNote].filter(Boolean).join(" "));
   }
 
@@ -399,290 +405,503 @@ export function RfqComposer({
     return fieldErrors.find((problem) => problem.id === id)?.message;
   }
 
+  const stepDone = (index: number) => index < step;
+  const otherBusinesses = scopeKind === "work_area" ? manual.filter((business) => !suggested.includes(business)) : manual;
+  const chosenFiles = documents.filter((document) => files.includes(document.versionId));
+  const measurementLines = measurementNotes.split("\n").map((line) => line.trim()).filter(Boolean);
+  const extrasOpen = Boolean(questions.trim() || message.trim());
+
   return (
-    <div className="grid w-full min-w-0 max-w-[1000px] gap-6 overflow-x-hidden pb-56 md:pb-0" data-rfq-composer data-rfq-reading data-rfq-step={STEPS[step]}>
-      <div data-rfq-progress>
-        <p className="text-xs font-medium text-foreground/60 lg:hidden">Step {step + 1} of 4 — {STEPS[step]}</p>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted lg:hidden" aria-hidden>
-          <div className="h-full bg-foreground/70 motion-reduce:transition-none" style={{ width: `${((step + 1) / 4) * 100}%` }} />
-        </div>
-        <ol className="hidden gap-2 text-xs text-foreground/60 lg:flex" aria-label="This request">
+    <div className="grid w-full min-w-0 max-w-[880px] gap-5 overflow-x-hidden pb-56 md:pb-0" data-rfq-composer data-rfq-reading data-rfq-step={STEPS[step]}>
+      {/* UI v5: one clear stepper; finished steps can be reopened. */}
+      <nav data-rfq-progress aria-label="This request">
+        <ol className="flex flex-wrap items-center gap-x-1 gap-y-2">
           {STEPS.map((label, index) => (
-            <li key={label} className={index === step ? "font-semibold text-foreground" : undefined} aria-current={index === step ? "step" : undefined}>{index + 1}. {label}</li>
+            <li key={label} className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={!stepDone(index)}
+                onClick={() => setStep(index)}
+                aria-current={index === step ? "step" : undefined}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-2 rounded-full px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] disabled:cursor-default",
+                  index === step ? "bg-card font-semibold text-foreground shadow-sm" : stepDone(index) ? "text-foreground/80 hover:bg-card" : "text-foreground/50"
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-5 place-items-center rounded-full text-[11px] font-bold",
+                    stepDone(index) ? "bg-foreground text-background" : index === step ? "bg-[var(--brand-orange)] text-white" : "bg-muted text-foreground/60"
+                  )}
+                >
+                  {stepDone(index) ? <Check className="size-3" /> : index + 1}
+                </span>
+                <span className={index === step ? undefined : "hidden sm:inline"}>{label}</span>
+              </button>
+              {index < STEPS.length - 1 ? <span aria-hidden className="h-px w-4 bg-border" /> : null}
+            </li>
           ))}
         </ol>
-      </div>
+      </nav>
       <div ref={summaryRef} tabIndex={-1} role={error ? "alert" : undefined} className="outline-none">
-        {error ? <p className="text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p> : null}
       </div>
 
       {step === 0 ? (
-        <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
-          <h2 className="text-base font-semibold">Scope and pricing format</h2>
-          <fieldset className="grid gap-2" id="schedule">
-            <legend className="text-sm font-medium">How should they price this?</legend>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="radio" name="pricing-request" checked={pricingRequest === "lump_sum"} onChange={() => {
-                setPreviewApproved(false);
-                setPricingRequest("lump_sum");
-                if (rows.some((row) => row.scope.trim())) setFormatNote("These item rows stay in this draft. They are not sent while you ask for one price.");
-              }} />
-              One price for this scope
-            </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="radio" name="pricing-request" checked={pricingRequest === "schedule"} onChange={() => { setPreviewApproved(false); setFormatNote(null); setPricingRequest("schedule"); }} />
-              Price specific items
-            </label>
-          </fieldset>
-          {formatNote ? <p className="text-sm text-foreground/70">{formatNote}</p> : null}
-          {messageFor("schedule") ? <p className="text-sm text-red-700">{messageFor("schedule")}</p> : null}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
-              Source
-              <select className={fieldClass} value={scopeKind} onChange={(event) => setScopeKind(event.target.value as "work_area" | "written")}>
-                <option value="work_area">Project Work Area</option>
-                <option value="written">Written subcontract scope</option>
-              </select>
-            </label>
+        <>
+          <section className={cardClass}>
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">What do you need priced?</h2>
+              <p className="mt-1 text-sm text-foreground/70">Describe the work and give the quantities. The subbie gets a link to reply with a price.</p>
+            </div>
             {scopeKind === "work_area" ? (
-              <label className="grid gap-1 text-sm" id="work-area">
-                Work Area
-                <select className={fieldClass} value={workAreaId} onChange={(event) => chooseArea(event.target.value)}>
-                  {workAreas.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
-                  ))}
-                </select>
-                {messageFor("work-area") ? <span className="text-red-700">{messageFor("work-area")}</span> : null}
-              </label>
+              <div className="grid gap-2" id="work-area">
+                <span className="text-sm font-medium">Work area</span>
+                {workAreas.length <= 6 ? (
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Work area">
+                    {workAreas.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={item.id === workAreaId}
+                        onClick={() => chooseArea(item.id)}
+                        className={cn(
+                          "min-h-11 rounded-full border px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]",
+                          item.id === workAreaId ? "border-foreground bg-foreground text-background" : "border-border bg-background text-foreground/80 hover:border-foreground/40"
+                        )}
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <select className={fieldClass} aria-label="Work area" value={workAreaId} onChange={(event) => chooseArea(event.target.value)}>
+                    {workAreas.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                )}
+                {messageFor("work-area") ? <span className="text-sm text-destructive">{messageFor("work-area")}</span> : null}
+                <button type="button" className="w-fit text-sm text-foreground/70 underline underline-offset-4" onClick={() => setScopeKind("written")}>
+                  Not a work area? Write your own scope
+                </button>
+              </div>
             ) : (
-              <label className="grid gap-1 text-sm" id="scope-name">
-                Scope name
-                <input className={fieldClass} value={writtenLabel} onChange={(event) => setWrittenLabel(event.target.value)} maxLength={160} />
-                {messageFor("scope-name") ? <span className="text-red-700">{messageFor("scope-name")}</span> : null}
-              </label>
-            )}
-          </div>
-          {scopeKind === "work_area" ? (
-            <Button type="button" variant="outline" className="h-11 min-h-11 w-fit" disabled={pending != null || !workAreaId} onClick={() => void draftFromJob()}>
-              {pending === "draft" ? "Drafting" : "Draft from job details"}
-            </Button>
-          ) : null}
-          {areaChoice ? (
-            <div className="grid gap-2 rounded-md border border-border p-3" role="group" aria-labelledby="area-change-title">
-              <p id="area-change-title" className="text-sm">This draft already has writing for the previous Work Area. Keep it, or clear it before using the new Work Area.</p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => applyArea(areaChoice, false)}>Keep this writing</Button>
-                <Button type="button" className="h-11 min-h-11" onClick={() => applyArea(areaChoice, true)}>Replace with the new Work Area</Button>
-              </div>
-            </div>
-          ) : null}
-          {replacePrompt ? (
-            <div className="grid gap-2 rounded-md border border-border p-3" role="group" aria-labelledby="replace-scope-title">
-              <p id="replace-scope-title" className="text-sm">Replace the requested scope and measurements you wrote? Item rows stay until you remove them.</p>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => setReplacePrompt(false)}>Keep what I wrote</Button>
-                <Button type="button" className="h-11 min-h-11" onClick={() => void draftFromJob(true)}>Replace scope</Button>
-              </div>
-            </div>
-          ) : null}
-          {draftNote ? <p className="text-sm text-foreground/70" data-rfq-draft-note>{draftNote}</p> : null}
-          {fallback ? <p className="text-sm" data-rfq-scope-fallback>{fallback}</p> : null}
-          <label className="grid gap-1 text-sm" id="requested-scope">
-            Requested scope
-            <textarea className="min-h-28 w-full rounded-md border border-border bg-card px-3 py-2 text-base" value={requestedScope} onChange={(event) => { edited.current.scope = true; setPreviewApproved(false); setRequestedScope(event.target.value); }} />
-            {messageFor("requested-scope") ? <span className="text-red-700">{messageFor("requested-scope")}</span> : null}
-          </label>
-          <label className="grid gap-1 text-sm">
-            Quantities or measurement notes
-            <textarea className="min-h-20 w-full rounded-md border border-border bg-card px-3 py-2 text-base" value={measurementNotes} onChange={(event) => { edited.current.notes = true; setPreviewApproved(false); setMeasurementNotes(event.target.value); }} />
-          </label>
-          {sources.length > 0 || withheld.length > 0 ? (
-            <details className="rounded-md border border-border p-3" data-rfq-sources>
-              <summary className="cursor-pointer text-sm font-medium">Sources used / Review job facts</summary>
-              <div className="grid gap-2 pt-3">
-                <SourceList sources={sources} />
-                {withheld.length > 0 ? (
-                  <ul className="grid gap-1 text-xs text-foreground/70" data-rfq-draft-withheld>
-                    {withheld.map((item) => <li key={`${item.source}-${item.reason}`}>Held back · {item.source}: {item.reason}</li>)}
-                  </ul>
+              <div className="grid gap-2" id="scope-name">
+                <label className="grid gap-1.5 text-sm font-medium">
+                  What is it called?
+                  <input className={fieldClass} value={writtenLabel} placeholder="e.g. Electrical rough-in" onChange={(event) => setWrittenLabel(event.target.value)} maxLength={160} />
+                </label>
+                {messageFor("scope-name") ? <span className="text-sm text-destructive">{messageFor("scope-name")}</span> : null}
+                {workAreas.length > 0 ? (
+                  <button type="button" className="w-fit text-sm text-foreground/70 underline underline-offset-4" onClick={() => setScopeKind("work_area")}>
+                    Use a work area instead
+                  </button>
                 ) : null}
               </div>
-            </details>
-          ) : null}
-          {suggestions.length > 0 ? (
-            <fieldset className="grid gap-2 rounded-md border border-border p-3" data-rfq-suggestions>
-              <legend className="px-1 text-sm font-medium">Suggested items</legend>
-              <p className="text-sm text-foreground/70">These are recorded details for this Work Area. Nothing is added until you choose it.</p>
-              {suggestions.map((suggestion) => (
-                <label key={suggestion.id} className="flex min-h-11 items-start gap-2 text-sm">
+            )}
+            {areaChoice ? (
+              <div className="grid gap-2 rounded-xl bg-warning-soft p-3" role="group" aria-labelledby="area-change-title">
+                <p id="area-change-title" className="text-sm">This draft already has writing for the previous Work Area. Keep it, or clear it before using the new Work Area.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => applyArea(areaChoice, false)}>Keep this writing</Button>
+                  <Button type="button" className="h-11 min-h-11" onClick={() => applyArea(areaChoice, true)}>Replace with the new Work Area</Button>
+                </div>
+              </div>
+            ) : null}
+            {replacePrompt ? (
+              <div className="grid gap-2 rounded-xl bg-warning-soft p-3" role="group" aria-labelledby="replace-scope-title">
+                <p id="replace-scope-title" className="text-sm">Replace the requested scope and measurements you wrote? Item rows stay until you remove them.</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => setReplacePrompt(false)}>Keep what I wrote</Button>
+                  <Button type="button" className="h-11 min-h-11" onClick={() => void draftFromJob(true)}>Replace scope</Button>
+                </div>
+              </div>
+            ) : null}
+            <div className="grid gap-1.5" id="requested-scope">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <label htmlFor="rfq-scope" className="text-sm font-medium">Requested scope</label>
+                {scopeKind === "work_area" ? (
+                  <Button type="button" variant="outline" className="h-10 min-h-10 gap-1.5 px-3" disabled={pending != null || !workAreaId} onClick={() => void draftFromJob()}>
+                    <Sparkles className="size-4" aria-hidden />
+                    {pending === "draft" ? "Drafting…" : "Draft from job details"}
+                  </Button>
+                ) : null}
+              </div>
+              <textarea
+                id="rfq-scope"
+                className={textareaClass}
+                rows={6}
+                placeholder="e.g. Supply and install 12 m² of kwila decking on new framing, 0.6 m above ground, with 2 steps."
+                value={requestedScope}
+                onChange={(event) => { edited.current.scope = true; setPreviewApproved(false); setRequestedScope(event.target.value); }}
+              />
+              {messageFor("requested-scope") ? <span className="text-sm text-destructive">{messageFor("requested-scope")}</span> : null}
+            </div>
+            {draftNote ? <p className="text-xs text-foreground/70" data-rfq-draft-note>{draftNote}</p> : null}
+            {fallback ? <p className="text-sm" data-rfq-scope-fallback>{fallback}</p> : null}
+            <label className="grid gap-1.5 text-sm font-medium">
+              Quantities and measurements
+              <textarea
+                className={textareaClass}
+                rows={4}
+                placeholder={"One per line, e.g.\nDeck area: 12 m²\nDeck height: 0.6 m"}
+                value={measurementNotes}
+                onChange={(event) => { edited.current.notes = true; setPreviewApproved(false); setMeasurementNotes(event.target.value); }}
+              />
+            </label>
+            {sources.length > 0 || withheld.length > 0 ? (
+              <details className="rounded-xl bg-muted/50 px-3 py-2" data-rfq-sources>
+                <summary className="min-h-9 cursor-pointer text-sm font-medium leading-9">What Quotr used from the job ({sources.length})</summary>
+                <div className="grid gap-2 pb-2">
+                  <SourceList sources={sources} />
+                  {withheld.length > 0 ? (
+                    <ul className="grid gap-1 text-xs text-foreground/70" data-rfq-draft-withheld>
+                      {withheld.map((item) => <li key={`${item.source}-${item.reason}`}>Held back · {item.source}: {item.reason}</li>)}
+                    </ul>
+                  ) : null}
+                </div>
+              </details>
+            ) : null}
+          </section>
+
+          <section className={cardClass}>
+            <h2 className="text-base font-semibold tracking-tight">How should they price it?</h2>
+            <fieldset className="grid gap-2 sm:grid-cols-2" id="schedule">
+              <legend className="sr-only">How should they price this?</legend>
+              {([
+                ["lump_sum", "One price for this scope", "They reply with one total."],
+                ["schedule", "Price specific items", "They price each item you list."],
+              ] as const).map(([value, label, hint]) => (
+                <label
+                  key={value}
+                  className={cn(
+                    "flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm",
+                    pricingRequest === value ? "border-foreground bg-background" : "border-border"
+                  )}
+                >
                   <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={chosenSuggestions.includes(suggestion.id)}
-                    onChange={(event) => setChosenSuggestions((current) => event.target.checked ? [...current, suggestion.id] : current.filter((id) => id !== suggestion.id))}
+                    type="radio"
+                    name="pricing-request"
+                    className="mt-0.5 size-4 accent-[var(--brand-orange)]"
+                    checked={pricingRequest === value}
+                    onChange={() => {
+                      setPreviewApproved(false);
+                      if (value === "lump_sum") {
+                        setPricingRequest("lump_sum");
+                        if (rows.some((row) => row.scope.trim())) setFormatNote("These item rows stay in this draft. They are not sent while you ask for one price.");
+                      } else {
+                        setFormatNote(null);
+                        setPricingRequest("schedule");
+                      }
+                    }}
                   />
                   <span>
-                    <span className="font-medium">{suggestion.title}</span>
-                    {suggestion.specification ? <span className="block">{suggestion.specification}</span> : null}
-                    <span className="block text-foreground/70">{suggestion.source} · {suggestion.quantity ? `${suggestion.quantity} ${scheduleUnitLabel(suggestion.unit)}` : "No quantity recorded"} · {suggestion.confidence === "check" ? "Check this quantity" : "Recorded"}</span>
+                    <span className="block font-semibold">{label}</span>
+                    <span className="block text-foreground/70">{hint}</span>
                   </span>
                 </label>
               ))}
-              <Button type="button" variant="outline" className="h-11 min-h-11 w-fit" disabled={chosenSuggestions.length === 0} onClick={addChosenSuggestions}>Add selected items</Button>
             </fieldset>
-          ) : null}
-          {pricingRequest === "schedule" ? (
-            <RfqScheduleEditor rows={rows} onChange={(next) => { setPreviewApproved(false); setRows(next); }} messageFor={messageFor} />
-          ) : (
-            <p className="text-sm text-foreground/70">The recipient enters one price for this scope.</p>
-          )}
-          <label className="grid gap-1 text-sm sm:max-w-xs" id="response-due">
-            Response due
-            <input className={fieldClass} type="date" value={responseDueOn} onChange={(event) => { setPreviewApproved(false); setResponseDueOn(event.target.value); }} />
-            {messageFor("response-due") ? <span className="text-red-700">{messageFor("response-due")}</span> : null}
-          </label>
-        </section>
+            {formatNote ? <p className="text-sm text-foreground/70">{formatNote}</p> : null}
+            {messageFor("schedule") ? <p className="text-sm text-destructive">{messageFor("schedule")}</p> : null}
+            {pricingRequest === "schedule" ? (
+              <>
+                {suggestions.length > 0 ? (
+                  <fieldset className="grid gap-2 rounded-xl bg-muted/50 p-3" data-rfq-suggestions>
+                    <legend className="sr-only">Suggested items</legend>
+                    <p className="text-sm font-medium">Suggested items from the job</p>
+                    <p className="text-xs text-foreground/70">Nothing is added until you choose it.</p>
+                    {suggestions.map((suggestion) => (
+                      <label key={suggestion.id} className="flex min-h-11 items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="mt-1 size-4 accent-[var(--brand-orange)]"
+                          checked={chosenSuggestions.includes(suggestion.id)}
+                          onChange={(event) => setChosenSuggestions((current) => event.target.checked ? [...current, suggestion.id] : current.filter((id) => id !== suggestion.id))}
+                        />
+                        <span>
+                          <span className="font-medium">{suggestion.title}</span>
+                          <span className="block text-xs text-foreground/70">
+                            {suggestion.quantity ? `${suggestion.quantity} ${scheduleUnitLabel(suggestion.unit)}` : "No quantity recorded"}
+                            {suggestion.confidence === "check" ? " · check this quantity" : ""}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                    <Button type="button" variant="outline" className="h-10 min-h-10 w-fit" disabled={chosenSuggestions.length === 0} onClick={addChosenSuggestions}>Add selected items</Button>
+                  </fieldset>
+                ) : null}
+                <RfqScheduleEditor rows={rows} onChange={(next) => { setPreviewApproved(false); setRows(next); }} messageFor={messageFor} />
+              </>
+            ) : null}
+            <label className="grid gap-1.5 text-sm font-medium sm:max-w-xs" id="response-due">
+              Price needed by <span className="font-normal text-foreground/60">Optional</span>
+              <input className={fieldClass} type="date" value={responseDueOn} onChange={(event) => { setPreviewApproved(false); setResponseDueOn(event.target.value); }} />
+              {messageFor("response-due") ? <span className="text-destructive">{messageFor("response-due")}</span> : null}
+            </label>
+          </section>
+        </>
       ) : null}
 
       {step === 1 ? (
-        <section className="grid gap-3 rounded-xl border border-border bg-card p-4" id="recipients">
-          <h2 className="text-base font-semibold">Recipients</h2>
-          <p className="text-sm text-foreground/70">Suggested businesses match the Work Area tags. You can also choose someone else. Each business needs one email contact.</p>
-          {messageFor("recipients") ? <p className="text-sm text-red-700">{messageFor("recipients")}</p> : null}
+        <section className={cardClass} id="recipients">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Who should price it?</h2>
+            <p className="mt-1 text-sm text-foreground/70">Choose one or more subbies. Each gets their own link and email.</p>
+          </div>
+          {messageFor("recipients") ? <p className="text-sm text-destructive">{messageFor("recipients")}</p> : null}
           {mismatches.length > 0 ? (
-            <p className="text-sm text-amber-800" data-capability-warning>
+            <p className="rounded-xl bg-warning-soft px-3 py-2 text-sm" data-capability-warning>
               {mismatches.map((item) => item.business!.tradingName).join(", ")} {mismatches.length === 1 ? "does" : "do"} not list this Work Area. You can still send the request.
             </p>
           ) : null}
-          {scopeKind === "work_area" ? (
-            <ul className="grid gap-2">
-              {suggested.map((business) => (
-                <BusinessRow key={business.id} business={business} reason={`Suggested because this business lists ${area?.name ?? "this work"}`} selected={selected[business.id]} onToggle={() => toggleBusiness(business, "suggested")} onContact={(contactId) => setSelected((current) => ({ ...current, [business.id]: { contactId, source: "suggested" } }))} />
-              ))}
-              {suggested.length === 0 ? <li className="text-sm text-foreground/70">No suggested businesses for this Work Area.</li> : null}
-            </ul>
-          ) : null}
-          <label className="grid gap-1 text-sm">
-            Find a business
-            <input className={fieldClass} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name" />
-          </label>
-          <ul className="grid max-h-80 gap-2 overflow-y-auto">
-            {manual.map((business) => (
-              <BusinessRow key={business.id} business={business} reason={null} selected={selected[business.id]} onToggle={() => toggleBusiness(business, area && business.suggestedFor.includes(area.type) ? "suggested" : "manual")} onContact={(contactId) => setSelected((current) => ({ ...current, [business.id]: { contactId, source: current[business.id]?.source ?? "manual" } }))} />
-            ))}
-          </ul>
+          {subcontractors.length === 0 ? (
+            <div className="rounded-xl bg-muted/50 px-4 py-6 text-center text-sm">
+              <p className="font-semibold">No subbies saved yet</p>
+              <p className="mt-1 text-foreground/70">Add a subbie with an email contact, then come back to this draft.</p>
+              <Link href="/app/contacts/subcontractors" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Open Subbies</Link>
+            </div>
+          ) : (
+            <>
+              {subcontractors.length > 6 ? (
+                <input className={fieldClass} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search subbies by name" aria-label="Find a business" />
+              ) : null}
+              <ul className="grid gap-2">
+                {scopeKind === "work_area"
+                  ? suggested
+                      .filter((business) => manual.includes(business))
+                      .map((business) => (
+                        <BusinessRow key={business.id} business={business} reason={`Works on ${area?.name ?? "this work"}`} selected={selected[business.id]} onToggle={() => toggleBusiness(business, "suggested")} onContact={(contactId) => setSelected((current) => ({ ...current, [business.id]: { contactId, source: "suggested" } }))} />
+                      ))
+                  : null}
+                {otherBusinesses.map((business) => (
+                  <BusinessRow key={business.id} business={business} reason={null} selected={selected[business.id]} onToggle={() => toggleBusiness(business, area && business.suggestedFor.includes(area.type) ? "suggested" : "manual")} onContact={(contactId) => setSelected((current) => ({ ...current, [business.id]: { contactId, source: current[business.id]?.source ?? "manual" } }))} />
+                ))}
+              </ul>
+              {scopeKind === "work_area" && suggested.length === 0 ? (
+                <p className="text-xs text-foreground/60">No saved subbie lists {area?.name ?? "this work area"} as a trade. You can still choose anyone.</p>
+              ) : null}
+              <p className="text-sm font-medium" aria-live="polite">{chosen.length} selected</p>
+            </>
+          )}
         </section>
       ) : null}
 
       {step === 2 ? (
-        <section className="grid gap-3 rounded-xl border border-border bg-card p-4">
-          <h2 className="text-base font-semibold">Site and files to share</h2>
-          <label className="flex min-h-11 items-center gap-2 text-sm">
-            <input type="checkbox" checked={includeSiteAddress} onChange={(event) => { setPreviewApproved(false); setIncludeSiteAddress(event.target.checked); }} />
-            Include the site address{siteAddress ? `: ${siteAddress}` : ""}
+        <section className={cardClass}>
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Site and files</h2>
+            <p className="mt-1 text-sm text-foreground/70">Share only what they need to price it. Nothing is shared until you select it.</p>
+          </div>
+          <label className={cn("flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3", includeSiteAddress ? "border-foreground" : "border-border")}>
+            <MapPin className="mt-0.5 size-5 shrink-0 text-foreground/60" aria-hidden />
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="block font-semibold">Share the site address</span>
+              <span className="block text-foreground/70">{siteAddress || "No address on this job yet"}</span>
+            </span>
+            <input type="checkbox" className="mt-1 size-5 accent-[var(--brand-orange)]" checked={includeSiteAddress} onChange={(event) => { setPreviewApproved(false); setIncludeSiteAddress(event.target.checked); }} />
           </label>
-          <label className="grid gap-1 text-sm">
-            Site details to share
-            <textarea className="min-h-20 w-full rounded-md border border-border bg-card px-3 py-2 text-base" value={siteDetails} onChange={(event) => { setPreviewApproved(false); setSiteDetails(event.target.value); }} />
-          </label>
-          <label className="grid gap-1 text-sm">
-            Questions
-            <textarea className="min-h-20 w-full rounded-md border border-border bg-card px-3 py-2 text-base" value={questions} onChange={(event) => { setPreviewApproved(false); setQuestions(event.target.value); }} />
-          </label>
-          <label className="grid gap-1 text-sm">
-            Message
-            <textarea className="min-h-20 w-full rounded-md border border-border bg-card px-3 py-2 text-base" value={message} onChange={(event) => { setPreviewApproved(false); setMessage(event.target.value); }} />
+          <label className="grid gap-1.5 text-sm font-medium">
+            Site notes <span className="font-normal text-foreground/60">Access, parking, hazards — optional</span>
+            <textarea className={textareaClass} rows={3} placeholder="e.g. Side access only, 1 m wide. Dog on site." value={siteDetails} onChange={(event) => { setPreviewApproved(false); setSiteDetails(event.target.value); }} />
           </label>
           <fieldset className="grid gap-2">
             <legend className="text-sm font-medium">Project files</legend>
-            <p className="text-sm text-foreground/70">Nothing is shared until you select it. A later file change will not replace this version after send.</p>
-            {documents.map((document) => (
-              <label key={document.versionId} className="flex min-h-11 items-start gap-2 text-sm">
-                <input type="checkbox" className="mt-1" checked={files.includes(document.versionId)} onChange={(event) => { setPreviewApproved(false); setFiles((current) => event.target.checked ? [...current, document.versionId] : current.filter((id) => id !== document.versionId)); }} />
-                <span>{document.title} · {document.filename} · {document.visibility === "internal" ? "Internal" : "Shareable"}</span>
-              </label>
-            ))}
-            {documents.length === 0 ? <p className="text-sm text-foreground/70">This project has no ready files.</p> : null}
+            {documents.length > 0 ? <p className="text-xs text-foreground/60">A later file change will not replace this version after send.</p> : null}
+            {documents.length === 0 ? (
+              <p className="rounded-xl bg-muted/50 px-3 py-3 text-sm text-foreground/70">This job has no files ready to share. Add plans or photos on the Details page.</p>
+            ) : (
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {documents.map((document) => {
+                  const on = files.includes(document.versionId);
+                  return (
+                    <li key={document.versionId}>
+                      <label className={cn("flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm", on ? "border-foreground" : "border-border")}>
+                        <FileText className="size-5 shrink-0 text-foreground/60" aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-semibold">{document.title}</span>
+                          <span className="block truncate text-xs text-foreground/60">
+                            {document.filename}
+                            {document.visibility === "internal" ? " · Internal" : ""}
+                          </span>
+                        </span>
+                        <input type="checkbox" className="size-5 accent-[var(--brand-orange)]" checked={on} onChange={(event) => { setPreviewApproved(false); setFiles((current) => event.target.checked ? [...current, document.versionId] : current.filter((id) => id !== document.versionId)); }} />
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </fieldset>
+          <details className="rounded-xl border border-border px-3" open={extrasOpen}>
+            <summary className="min-h-11 cursor-pointer text-sm font-medium leading-[2.75rem]">Add a message or questions</summary>
+            <div className="grid gap-3 pb-3">
+              <label className="grid gap-1.5 text-sm font-medium">
+                Message
+                <textarea className={textareaClass} rows={3} placeholder="e.g. Hi Phil, could you price this by Friday?" value={message} onChange={(event) => { setPreviewApproved(false); setMessage(event.target.value); }} />
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Questions for them
+                <textarea className={textareaClass} rows={3} placeholder="e.g. Can you start in January?" value={questions} onChange={(event) => { setPreviewApproved(false); setQuestions(event.target.value); }} />
+              </label>
+            </div>
+          </details>
         </section>
       ) : null}
 
       {step === 3 ? (
-        <section className="grid gap-3 rounded-xl border border-border bg-card p-4" data-rfq-review>
-          <h2 className="text-base font-semibold">Review and send</h2>
-          <p className="text-sm text-foreground/70">This is the request the recipient will open. Sending does not award the work.</p>
-          <article className="grid gap-2 rounded-md border border-border p-4 text-sm">
-            <p className="text-foreground/70">Request for price</p>
-            <h3 className="text-lg font-semibold">{scopeLabel}</h3>
-            <p>{pricingRequest === "schedule" ? "Price specific items" : "One price for this scope"}</p>
-            <p className="whitespace-pre-wrap">{requestedScope.trim() || "Not written yet"}</p>
+        <section className={cardClass} data-rfq-review>
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">Review and send</h2>
+            <p className="mt-1 text-sm text-foreground/70">This is the request the recipient will open. Sending does not award the work.</p>
+          </div>
+          <article className="overflow-hidden rounded-xl border border-border bg-background text-sm">
+            <header className="border-b border-border px-4 py-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/60">Request for price</p>
+              <h3 className="mt-1 text-xl font-semibold tracking-tight">{scopeLabel}</h3>
+              <p className="mt-1 text-foreground/70">
+                {pricingRequest === "schedule" ? "Price specific items" : "One price for this scope"}
+                {" · "}
+                {responseDueOn ? `Price needed by ${responseDueOn}` : "No due date"}
+              </p>
+            </header>
+            <ReviewBlock title="Scope" onEdit={() => setStep(0)}>
+              <p className="whitespace-pre-wrap">{requestedScope.trim() || "Not written yet"}</p>
+            </ReviewBlock>
+            <ReviewBlock title="Quantities and measurements" onEdit={() => setStep(0)}>
+              {measurementLines.length > 0 ? (
+                <ul className="grid gap-0.5">
+                  {measurementLines.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
+                </ul>
+              ) : (
+                <p className="text-foreground/60">None recorded</p>
+              )}
+            </ReviewBlock>
             {pricingRequest === "schedule" ? (
-              <ol className="grid gap-2" data-rfq-schedule-preview>
-                {rows.map((row, index) => (
-                  <li key={row.id}>
-                    {index + 1}. {row.scope.trim() || "Scope not written"} · {row.unit === "lump_sum" ? "Lump sum, one total" : `${row.quantity || "quantity needed"} ${scheduleUnitLabel(row.unit)}`} · {scheduleRoleLabel(row.role)}
-                    {row.specification.trim() ? ` · ${row.specification.trim()}` : ""}
-                  </li>
-                ))}
-              </ol>
+              <ReviewBlock title="Items to price" onEdit={() => setStep(0)}>
+                <ol className="grid gap-1.5" data-rfq-schedule-preview>
+                  {rows.map((row, index) => (
+                    <li key={row.id} className="flex flex-wrap justify-between gap-x-3">
+                      <span>{index + 1}. {row.scope.trim() || "Scope not written"}{row.specification.trim() ? ` — ${row.specification.trim()}` : ""}</span>
+                      <span className="text-foreground/70">{row.unit === "lump_sum" ? "Lump sum, one total" : `${row.quantity || "quantity needed"} ${scheduleUnitLabel(row.unit)}`} · {scheduleRoleLabel(row.role)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </ReviewBlock>
             ) : null}
-            <p className="whitespace-pre-wrap">Measurements: {measurementNotes.trim() || "None recorded"}</p>
-            <p>Due: {responseDueOn || "Not set"}</p>
-            <p>Site address: {includeSiteAddress ? siteAddress || "None on the project" : "Not included"}</p>
-            {siteDetails.trim() ? <p className="whitespace-pre-wrap">{siteDetails.trim()}</p> : null}
-            {questions.trim() ? <p className="whitespace-pre-wrap">Questions: {questions.trim()}</p> : null}
-            {message.trim() ? <p className="whitespace-pre-wrap">{message.trim()}</p> : null}
-            <p>Files: {files.length === 0 ? "None" : documents.filter((document) => files.includes(document.versionId)).map((document) => document.filename).join(", ")}</p>
-            <p>Recipients: {chosen.map((item) => item.business!.tradingName).join(", ") || "None"}</p>
+            <ReviewBlock title="Site" onEdit={() => setStep(2)}>
+              <p>{includeSiteAddress ? siteAddress || "None on the project" : "Address not shared"}</p>
+              {siteDetails.trim() ? <p className="mt-1 whitespace-pre-wrap">{siteDetails.trim()}</p> : null}
+            </ReviewBlock>
+            <ReviewBlock title="Files" onEdit={() => setStep(2)}>
+              {chosenFiles.length === 0 ? (
+                <p className="text-foreground/60">None</p>
+              ) : (
+                <ul className="flex flex-wrap gap-1.5">
+                  {chosenFiles.map((document) => (
+                    <li key={document.versionId} className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
+                      <FileText className="size-3.5" aria-hidden />
+                      {document.filename}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ReviewBlock>
+            {message.trim() ? (
+              <ReviewBlock title="Message" onEdit={() => setStep(2)}>
+                <p className="whitespace-pre-wrap">{message.trim()}</p>
+              </ReviewBlock>
+            ) : null}
+            {questions.trim() ? (
+              <ReviewBlock title="Questions" onEdit={() => setStep(2)}>
+                <p className="whitespace-pre-wrap">{questions.trim()}</p>
+              </ReviewBlock>
+            ) : null}
           </article>
-          {sources.length > 0 ? (
-            <div>
-              <p className="text-sm font-medium">Facts used</p>
-              <ul className="list-disc pl-5 text-sm" data-rfq-review-sources>
-                {sources.map((source) => <li key={`${source.source}-${source.text.slice(0, 24)}`}>{source.source}: {source.text}</li>)}
+          <div className="grid gap-1.5">
+            <p className="text-sm font-medium">Sending to</p>
+            {chosen.length === 0 ? (
+              <p className="text-sm text-foreground/60">No one yet</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {chosen.map((item) => {
+                  const contact = item.business!.contacts.find((person) => person.id === item.value.contactId);
+                  return (
+                    <li key={item.business!.id} className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
+                      <span className="block font-semibold">{item.business!.tradingName}</span>
+                      {contact ? <span className="block text-xs text-foreground/70">{contact.name} · {contact.email}</span> : null}
+                    </li>
+                  );
+                })}
               </ul>
-            </div>
+            )}
+          </div>
+          <p className="text-xs text-foreground/60">Never shared: {RFQ_WITHHELD.join(", ")}.</p>
+          {sources.length > 0 || withheld.length > 0 ? (
+            <details className="rounded-xl bg-muted/50 px-3 py-2">
+              <summary className="min-h-9 cursor-pointer text-sm font-medium leading-9">What Quotr used and held back</summary>
+              {sources.length > 0 ? (
+                <ul className="grid gap-1 pb-2 text-xs text-foreground/70" data-rfq-review-sources>
+                  {sources.map((source) => <li key={`${source.source}-${source.text.slice(0, 24)}`}>{source.source}: {source.text}</li>)}
+                </ul>
+              ) : null}
+              {withheld.length > 0 ? (
+                <ul className="grid gap-1 pb-2 text-xs text-foreground/70" data-rfq-draft-withheld>
+                  {withheld.map((item) => <li key={`${item.source}-${item.reason}`}>Held back · {item.source}: {item.reason}</li>)}
+                </ul>
+              ) : null}
+            </details>
           ) : null}
-          {withheld.length > 0 ? (
-            <div>
-              <p className="text-sm font-medium">Held back from the recipient</p>
-              <ul className="list-disc pl-5 text-sm" data-rfq-draft-withheld>
-                {withheld.map((item) => <li key={`${item.source}-${item.reason}`}>{item.source}: {item.reason}</li>)}
-              </ul>
-            </div>
-          ) : null}
-          <p className="text-sm text-foreground/70">Not included: {RFQ_WITHHELD.join(", ")}.</p>
-          <label className="flex min-h-11 items-start gap-2 text-sm" id="preview-approval">
-            <input type="checkbox" className="mt-1" checked={previewApproved} onChange={(event) => setPreviewApproved(event.target.checked)} />
+          <label className="flex min-h-11 items-start gap-3 rounded-xl border border-border p-3 text-sm" id="preview-approval">
+            <input type="checkbox" className="mt-0.5 size-5 accent-[var(--brand-orange)]" checked={previewApproved} onChange={(event) => setPreviewApproved(event.target.checked)} />
             <span>I have reviewed this request. It is what the recipient will see.</span>
           </label>
-          {messageFor("preview-approval") ? <p className="text-sm text-red-700">{messageFor("preview-approval")}</p> : null}
+          {messageFor("preview-approval") ? <p className="text-sm text-destructive">{messageFor("preview-approval")}</p> : null}
         </section>
       ) : null}
 
-      <div className="z-30 flex flex-wrap gap-2 border-border bg-background max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:px-4 max-md:py-3 sm:max-md:px-6" data-dialog-actions>
+      <div className="z-30 flex flex-wrap items-center gap-2 border-border bg-background max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:px-4 max-md:py-3 sm:max-md:px-6" data-dialog-actions>
         {step > 0 ? (
           <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => setStep((current) => current - 1)}>Back</Button>
         ) : null}
         {step < 3 ? (
-          <Button type="button" className="h-11 min-h-11" onClick={continueStep}>Continue</Button>
+          <Button type="button" className="h-11 min-h-11 px-5" onClick={continueStep}>Continue</Button>
         ) : (
-          <Button type="button" className="h-11 min-h-11" disabled={pending != null} onClick={() => void onSend()}>
+          <Button type="button" className="h-11 min-h-11 px-5" disabled={pending != null} onClick={() => void onSend()}>
             {pending === "send" ? (
               <span className="inline-flex items-center gap-2">
                 <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden />
                 Sending request…
               </span>
-            ) : "Send request"}
+            ) : chosen.length > 1 ? `Send to ${chosen.length} subbies` : "Send request"}
           </Button>
         )}
-        <Button type="button" variant="outline" className="h-11 min-h-11" disabled={pending != null} onClick={() => void onSave()}>
-          {pending === "save" ? "Saving draft…" : "Save draft"}
-        </Button>
-        <Button type="button" variant="outline" className="h-11 min-h-11" render={<Link href={`/app/projects/${projectId}/requests`} />}>
-          Cancel
-        </Button>
+        <span className="ml-auto flex gap-2">
+          <Button type="button" variant="ghost" className="h-11 min-h-11" disabled={pending != null} onClick={() => void onSave()}>
+            {pending === "save" ? "Saving draft…" : "Save draft"}
+          </Button>
+          <Button type="button" variant="ghost" className="h-11 min-h-11" render={<Link href={`/app/projects/${projectId}/requests`} />}>
+            Cancel
+          </Button>
+        </span>
       </div>
+    </div>
+  );
+}
+
+function ReviewBlock({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
+  return (
+    <div className="border-b border-border px-4 py-3 last:border-0">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-foreground/60">{title}</p>
+        <button type="button" className="min-h-9 px-1 text-xs font-semibold underline underline-offset-4" onClick={onEdit} aria-label={`Edit ${title.toLowerCase()}`}>
+          Edit
+        </button>
+      </div>
+      {children}
     </div>
   );
 }
@@ -711,18 +930,23 @@ function BusinessRow({
   onToggle: () => void;
   onContact: (contactId: string) => void;
 }) {
+  const noContact = business.contacts.length === 0;
   return (
-    <li className="rounded-md border border-border p-3">
-      <label className="flex min-h-11 items-start gap-2 text-sm">
-        <input type="checkbox" className="mt-1" checked={Boolean(selected)} disabled={business.contacts.length === 0} onChange={onToggle} />
-        <span>
-          <span className="font-medium">{business.tradingName}</span>
-          {reason ? <span className="block text-foreground/70">{reason}</span> : null}
-          {business.contacts.length === 0 ? <span className="block text-foreground/70">Add an email contact on the business profile first.</span> : null}
+    <li className={cn("rounded-xl border p-3", selected ? "border-foreground bg-background" : "border-border")}>
+      <label className={cn("flex min-h-11 items-center gap-3 text-sm", noContact ? "cursor-not-allowed" : "cursor-pointer")}>
+        <input type="checkbox" className="size-5 accent-[var(--brand-orange)]" checked={Boolean(selected)} disabled={noContact} onChange={onToggle} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{business.tradingName}</span>
+          {noContact ? (
+            <span className="block text-xs text-foreground/70">Add an email contact on the business profile first.</span>
+          ) : !selected ? (
+            <span className="block truncate text-xs text-foreground/70">{business.contacts[0].name} · {business.contacts[0].email}</span>
+          ) : null}
         </span>
+        {reason ? <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{reason}</span> : null}
       </label>
-      {selected && business.contacts.length > 0 ? (
-        <label className="mt-2 grid gap-1 text-sm">
+      {selected && business.contacts.length > 1 ? (
+        <label className="mt-2 grid gap-1 pl-8 text-xs font-medium">
           Email contact
           <select className={fieldClass} value={selected.contactId} onChange={(event) => onContact(event.target.value)}>
             {business.contacts.map((contact) => (
@@ -730,6 +954,8 @@ function BusinessRow({
             ))}
           </select>
         </label>
+      ) : selected ? (
+        <p className="mt-1 pl-8 text-xs text-foreground/70">{business.contacts[0].name} · {business.contacts[0].email}</p>
       ) : null}
     </li>
   );

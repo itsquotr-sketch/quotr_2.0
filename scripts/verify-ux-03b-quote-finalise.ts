@@ -35,20 +35,20 @@ const actions = read("lib/quotes/actions.ts");
 const summary = read("components/quotes/QuoteSummaryPanel.tsx");
 
 check(
-  "draft opens in Finalise and issued quotes open in preview",
-  workspace.includes('initiallyEditable ? "review" : "preview"') &&
-    workspace.includes('isEditable ? "finalise" : "details"') &&
-    workspace.includes('data-quote-view-control="true"') &&
-    workspace.includes('aria-selected={showReview}') &&
-    workspace.includes(">Finalise") === false &&
-    workspace.includes("{reviewLabel}")
+  // UI v5 (owner-approved 2026-11-29): one layout at every size — the document is
+  // always shown; drafts edit details in a panel, issued quotes say they are fixed.
+  "drafts edit in place and issued quotes stay read-only (single layout)",
+  workspace.includes('{isEditable ? "Edit quote details" : "Quote details"}') &&
+    workspace.includes("This issued snapshot is not edited here") &&
+    !workspace.includes('data-quote-view-control="true"')
 );
 
 check(
   "one editable source stays mounted across view changes",
   workspace.includes("quoteDraftRef") &&
     workspace.includes('defaultValue={quote.title}') &&
-    workspace.includes('!showReview && "hidden"') &&
+    // UI v5: one layout, so the details form is mounted once (no view switching).
+    workspace.split("{detailsSection}").length === 2 &&
     workspace.split("<QuoteTemplate").length === 2
 );
 
@@ -79,7 +79,10 @@ check(
     workspace.includes("aria-expanded={termsOpen}") &&
     workspace.includes("Hidden lines stay on the quote") &&
     workspace.includes("presentQuoteClientDocument") &&
-    workspace.includes("quoteItemViewModel") &&
+    // UI v5 polish: line totals live in the quote document; Edit quote details lists each
+    // work area with its description pop-up instead of repeating every line.
+    workspace.includes("data-quote-work-areas") &&
+    workspace.includes("<WorkAreaDescriptionPopup") &&
     !workspace.includes("Direct cost") &&
     !workspace.includes("Expected gross margin") &&
     summary.includes("quoteDocumentViewModel") &&

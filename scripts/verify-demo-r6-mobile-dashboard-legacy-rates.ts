@@ -48,7 +48,7 @@ check(
 );
 check(
   "1b overview cards keep a 44px target",
-  /min-h-11/.test(statusRow) && /px-3/.test(statusRow)
+  /min-h-11/.test(statusRow) && /px-[34]/.test(statusRow)
 );
 check(
   "1c overview count stays prominent",
@@ -63,15 +63,16 @@ check(
 );
 
 check(
-  "2 mobile status select present",
-  projectList.includes('id="dashboard-status-filter"') &&
-    projectList.includes("md:hidden") &&
-    projectList.includes("<select")
+  // UI v5 (mock): one row of stage chips on every size; it scrolls sideways on a phone.
+  "2 phone stage chips scroll sideways",
+  projectList.includes("data-jobs-filters") &&
+    projectList.includes("overflow-x-auto") &&
+    !projectList.includes("<select")
 );
 check(
-  "2b Status label for select",
-  /htmlFor="dashboard-status-filter"/.test(projectList) &&
-    projectList.includes("Status")
+  "2b stage chips are a labelled group",
+  projectList.includes('aria-label="Filter jobs by stage"') &&
+    projectList.includes("aria-pressed={pressed}")
 );
 check(
   "2c select uses DASHBOARD_FILTER_OPTIONS",
@@ -80,13 +81,12 @@ check(
 );
 
 check(
-  "3 desktop pills shown md+",
-  projectList.includes("hidden md:-mx-0 md:block") ||
-    projectList.includes("hidden md:block")
+  "3 desktop chips wrap in the toolbar",
+  projectList.includes("lg:flex-wrap")
 );
 check(
-  "3b desktop rounded-full filter pills",
-  /rounded-full border px-3 py-1\.5/.test(projectList)
+  "3b rounded-full filter chips",
+  /rounded-full border px-3/.test(projectList)
 );
 
 const filterValues = DASHBOARD_FILTER_OPTIONS.map((o) => o.value);
@@ -95,8 +95,9 @@ check(
   filterValues.length === 10 && filterValues.includes("active")
 );
 check(
-  "4b select options sourced from same array as pills",
-  (projectList.match(/DASHBOARD_FILTER_OPTIONS\.map/g) ?? []).length >= 2
+  "4b chips come from the canonical filter set",
+  (projectList.match(/DASHBOARD_FILTER_OPTIONS\.map/g) ?? []).length >= 1 &&
+    projectList.includes("FILTER_ORDER.map")
 );
 
 check(
