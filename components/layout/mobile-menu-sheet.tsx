@@ -157,7 +157,7 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
             </p>
             {setupIncomplete
               ? null
-              : destination("/app/settings/billing", "Billing", CreditCard)}
+              : destination("/app/settings/billing", "Plan & billing", CreditCard)}
             {destination("/app/profile", "Profile", UserRound)}
             <div className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3">
               <span className="text-sm font-medium">Notifications</span>

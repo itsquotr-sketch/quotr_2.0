@@ -53,9 +53,9 @@ const PHASES = {
   quote: ["verify-ux-03a-quote-workspace", "verify-ux-03b-quote-finalise", "verify-ux-03c-quote-finalise", "verify-quote-display-v1", "verify-quote-delivery-01", "verify-quote-acceptance-01", "verify-ui-v5-quote", "verify-ui-v5-job-ledger"],
   variations: ["verify-ui-v5-subbies-variations", "verify-variations-04-final-closure", "verify-variations-v1-r1-work-areas-and-response-ux", "verify-variations-03a-r2-2-editor-layout"],
   rfqs: ["verify-ui-v5-subbies-variations", "verify-rfq-01", "verify-rfq-schedule-01", "verify-rfq-pricing-01"],
-  rates: ["verify-rates-materials-ui-01", "verify-rates-productivity-ui-01", "verify-rates-presentation-closeout", "verify-ux-01j-rates-calibration"],
+  rates: ["verify-ui-v5-admin", "verify-rates-materials-ui-01", "verify-rates-productivity-ui-01", "verify-rates-presentation-closeout", "verify-ux-01j-rates-calibration"],
   analytics: ["verify-analytics-01"],
-  settings: ["verify-ux-01j4-company-team", "verify-branding-p0-company-logo"],
+  settings: ["verify-ui-v5-admin", "verify-ux-01j4-company-team", "verify-branding-p0-company-logo"],
   public: ["verify-quote-safety", "verify-quote-display-v1c-final-close"],
 };
 const PROTECTED = [/^supabase\//, /^lib\/commercial-engine\//, /^lib\/quotes\/(mappers|delivery-client-payload|actions)\.ts$/, /^lib\/auth\//, /^app\/api\//, /^app\/auth\//, /^middleware\.ts$/, /^lib\/supabase\//, /^lib\/billing\//, /^\.cursor\/rules\/preview-auth-stability\.mdc$/, /^lib\/estimate\/adjustments\.ts$/];
