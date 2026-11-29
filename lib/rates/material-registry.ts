@@ -360,6 +360,8 @@ function countSources(items: MaterialRegistryItem[]): {
 export function buildMaterialRegistry(params: {
   rates?: RatesPageRate[];
   editable?: boolean;
+  /** UI v5: keys shown in their own Rates section (subcontract, plant), left out here. */
+  excludeKeys?: ReadonlySet<string>;
 }): {
   items: MaterialRegistryItem[];
   categories: MaterialCategoryGroup[];
@@ -387,7 +389,10 @@ export function buildMaterialRegistry(params: {
   }
 
   const byCategory = new Map<MaterialCategoryId, MaterialRegistryItem[]>();
-  for (const item of items) {
+  const shown = params.excludeKeys
+    ? items.filter((item) => !params.excludeKeys!.has(item.canonicalKey))
+    : items;
+  for (const item of shown) {
     const list = byCategory.get(item.categoryId) ?? [];
     list.push(item);
     byCategory.set(item.categoryId, list);

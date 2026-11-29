@@ -154,10 +154,11 @@ check(
 check(
   "Work Area pricing is a details disclosure (collapsible)",
   pricingWorkspace.includes("<details") &&
-    pricingWorkspace.includes("Work Area pricing") &&
+    // UI v5: the box is titled "Edit many lines at once" and kept last for
+    // bulk edits and supplier price reviews.
+    pricingWorkspace.includes("Edit many lines at once") &&
     pricingWorkspace.includes("setWorkAreaPricingOpen") &&
-    // UI v5 polish: the box is kept last for bulk edits and supplier price reviews.
-    pricingWorkspace.includes("Single lines are edited on the Estimate page.")
+    pricingWorkspace.includes("To change one line, open its work area above.")
 );
 check(
   "duplicate Project identity block absent on Pricing",

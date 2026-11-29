@@ -91,7 +91,8 @@ export function PricingMoneyRows({
         <h2 className="text-base font-semibold">Where the money is</h2>
         <span className="text-xs text-foreground/70">Ex GST</span>
       </div>
-      <ul className="divide-y divide-border/70 border-t border-border/70">
+      {/* UI v5: columns follow the space the list has (it sits beside the summary on desktop). */}
+      <ul className="@container divide-y divide-border/70 border-t border-border/70">
         {rows.map((row) => {
           const low = targetMarginPercent != null && row.marginPercent != null && row.marginPercent < targetMarginPercent - 0.05;
           const href = row.id === "__job__" ? `/app/projects/${projectId}` : `/app/projects/${projectId}?area=${row.id}`;
@@ -105,11 +106,11 @@ export function PricingMoneyRows({
               <Link
                 href={href}
                 prefetch
-                className="grid grid-cols-[repeat(3,minmax(0,1fr))_1rem] items-center gap-x-3 gap-y-2 px-5 py-3 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_6rem_6.5rem_5.5rem_1rem] sm:gap-x-4"
+                className="grid grid-cols-[repeat(3,minmax(0,1fr))_1rem] items-center gap-x-3 gap-y-2 px-5 py-3 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @lg:grid-cols-[minmax(0,1fr)_6rem_6.5rem_5.5rem_1rem] @lg:gap-x-4"
                 aria-label={`${row.name}: open its lines on the Estimate page`}
                 data-pricing-money-row={row.id}
               >
-                <span className="col-span-3 min-w-0 sm:col-span-1">
+                <span className="col-span-3 min-w-0 @lg:col-span-1">
                   <span className="block break-words text-sm font-semibold">{row.name}</span>
                   <span className="block text-xs text-foreground/70" data-pricing-money-meta>
                     {row.unpriced > 0 ? (
@@ -118,20 +119,20 @@ export function PricingMoneyRows({
                     {meta}
                   </span>
                 </span>
-                <ChevronRight className="size-4 text-foreground/50 sm:hidden" aria-hidden />
-                <span className="text-sm tabular-nums sm:text-right">
+                <ChevronRight className="size-4 text-foreground/50 @lg:hidden" aria-hidden />
+                <span className="text-sm tabular-nums @lg:text-right">
                   <span className="block text-xs text-foreground/70">Cost</span>
                   {money(row.cost)}
                 </span>
-                <span className="text-sm tabular-nums sm:text-right">
+                <span className="text-sm tabular-nums @lg:text-right">
                   <span className="block text-xs text-foreground/70">Price</span>
                   <span className="font-semibold">{money(row.sell)}</span>
                 </span>
-                <span className={cn("text-sm tabular-nums sm:text-right", low && "font-semibold text-warning")} title={low ? "Below your target margin" : undefined}>
+                <span className={cn("text-sm tabular-nums @lg:text-right", low && "font-semibold text-warning")} title={low ? "Below your target margin" : undefined}>
                   <span className="block text-xs font-normal text-foreground/70">Margin</span>
                   {row.marginPercent == null ? "—" : `${row.marginPercent.toFixed(1)}%${low ? " ▾" : ""}`}
                 </span>
-                <ChevronRight className="hidden size-4 text-foreground/50 sm:block" aria-hidden />
+                <ChevronRight className="hidden size-4 text-foreground/50 @lg:block" aria-hidden />
               </Link>
             </li>
           );

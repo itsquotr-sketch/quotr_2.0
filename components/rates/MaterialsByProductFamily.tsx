@@ -37,6 +37,7 @@ import {
 } from "@/lib/rates/material-registry";
 import type { RatesPageRate } from "@/lib/rates/types";
 import { cn } from "@/lib/utils";
+import { plantRatesCatalogue, subcontractRatesCatalogue } from "@/lib/rates/rates-workspace-summary";
 import { DEFAULT_MARGIN_PERCENT } from "@/lib/estimate/constants";
 import {
   RateEditDialog,
@@ -52,6 +53,10 @@ type MaterialsByProductFamilyProps = {
   focusItemKey?: string | null;
   returnHref?: string | null;
 };
+
+const NON_MATERIAL_KEYS: ReadonlySet<string> = new Set(
+  [...subcontractRatesCatalogue(), ...plantRatesCatalogue()].map((entry) => entry.item_key)
+);
 
 const STATUS_OPTIONS: { value: MaterialStatusFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -95,6 +100,9 @@ export function MaterialsByProductFamily({
       buildMaterialRegistry({
         rates,
         editable: !readOnly,
+        // UI v5: supply-and-install subbie items and hire live in their own
+        // sections, so Materials and its tab count agree.
+        excludeKeys: NON_MATERIAL_KEYS,
       }),
     [rates, readOnly]
   );

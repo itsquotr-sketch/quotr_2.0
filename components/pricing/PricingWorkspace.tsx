@@ -781,16 +781,16 @@ export function PricingWorkspace({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-semibold leading-snug">All lines · Work Area pricing</span>
+                    <span className="text-sm font-semibold leading-snug">Edit many lines at once</span>
                     {unresolvedPriceCount > 0 ? (
                       <span className="rounded-full border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
-                        {unresolvedPriceCount} Pricing required
+                        {unresolvedPriceCount} need a price
                       </span>
                     ) : null}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-foreground/70">
                     {canEditPricing
-                      ? "Show, hide or delete many lines at once, and review supplier price changes. Single lines are edited on the Estimate page."
+                      ? "Show, hide or delete several lines together, and review supplier price changes. To change one line, open its work area above."
                       : "Review prices for each Work Area."}
                   </span>
                 </span>
