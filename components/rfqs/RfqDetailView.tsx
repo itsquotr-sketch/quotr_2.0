@@ -16,6 +16,8 @@ import { RfqPricingApply, type RfqReviewRequest } from "@/components/rfqs/RfqPri
 import { RfqScheduleCompare } from "@/components/rfqs/RfqScheduleCompare";
 import { scheduleRoleLabel, scheduleUnitLabel } from "@/lib/rfqs/schedule";
 import { SaveResponseAsRate } from "@/components/rfqs/SaveResponseAsRate";
+import { RecordPriceDialog } from "@/components/rfqs/RecordPriceDialog";
+import { isManualResponse } from "@/lib/rfqs/manual-response";
 import { formatPricingMoney } from "@/lib/pricing/format";
 import type { QuoteStatus } from "@/lib/quotes/types";
 import { scrollWorkspaceTarget } from "@/lib/rfqs/scroll-workspace";
@@ -260,6 +262,7 @@ export function RfqDetailView({
                       ) : state.hint ? (
                         <span className="text-foreground/60">{state.hint}</span>
                       ) : null}
+                      {latest && isManualResponse(latest.message) ? <span className="rounded-full bg-muted px-2.5 py-0.5 font-semibold text-foreground/70">Recorded by you</span> : null}
                       {applied ? <span className="rounded-full bg-success-soft px-2.5 py-0.5 font-semibold text-success">On Pricing</span> : null}
                     </p>
                   </div>
@@ -294,9 +297,19 @@ export function RfqDetailView({
                       </Button>
                     ) : null}
                     {canEdit && waiting ? (
-                      <Button type="button" variant="ghost" className="h-11 min-h-11" render={<Link href={estimateHref} />}>
-                        Record a price they gave you
-                      </Button>
+                      detail.pricingRequest === "lump_sum" ? (
+                        <RecordPriceDialog
+                          projectId={detail.projectId}
+                          rfqId={detail.id}
+                          recipientId={recipient.id}
+                          recipientName={recipient.tradingName}
+                          onRecorded={setNotice}
+                        />
+                      ) : (
+                        <Button type="button" variant="ghost" className="h-11 min-h-11" render={<Link href={estimateHref} />}>
+                          Set the price on Estimate
+                        </Button>
+                      )
                     ) : null}
                   </div>
                   <div className="text-sm sm:col-span-2">
@@ -358,7 +371,7 @@ export function RfqDetailView({
             const draft = answerDrafts[note.id] ?? emptyDraft;
             return (
               <article key={note.id} id={`question-${note.id}`} tabIndex={-1} className="grid scroll-mt-6 gap-2 rounded-xl border border-border p-3 outline-none focus:ring-2 focus:ring-[var(--brand-orange)]">
-                <p className="text-xs text-foreground/60">{recipient?.tradingName || "Recipient"} · {new Date(note.createdAt).toLocaleString()}</p>
+                <p className="text-xs text-foreground/60">{recipient?.tradingName || "Recipient"} · {formatWhen(note.createdAt)}</p>
                 <p className="whitespace-pre-wrap font-medium">{note.body}</p>
                 {replies.map((reply) => (
                   <p key={reply.id} className="whitespace-pre-wrap rounded-lg bg-muted/40 p-3">
@@ -431,7 +444,7 @@ export function RfqDetailView({
         <ol className="grid gap-2 pb-4">
           {diagnostics.map((event) => (
             <li key={event.id} className="text-foreground/80">
-              <time dateTime={event.createdAt} className="text-foreground/60">{new Date(event.createdAt).toLocaleString()}</time>
+              <time dateTime={event.createdAt} className="text-foreground/60">{formatWhen(event.createdAt)}</time>
               {" · "}
               {event.summary}
             </li>
@@ -469,11 +482,18 @@ function RequestBlock({ title, children }: { title: string; children: React.Reac
   );
 }
 
+// Same text on the server and in the browser (no hydration mismatch): fixed NZ format and zone.
+function formatWhen(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("en-NZ", { timeZone: "Pacific/Auckland", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 function submittedOn(value: string | null): string {
   if (!value) return "Date not recorded";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date not recorded";
-  return date.toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString("en-NZ", { timeZone: "Pacific/Auckland", day: "numeric", month: "short", year: "numeric" });
 }
 
 function HistoryDetails({
@@ -519,7 +539,7 @@ function HistoryDetails({
         {latest && pricingRequest !== "schedule" ? <SaveResponseAsRate responseId={latest.id} canSave={canEdit} /> : null}
         {rfqDeliveryFailed(recipient.deliveryState) && !latest ? <p>The email was not delivered.</p> : null}
         {events.length > 0 ? events.map((event) => (
-          <p key={event.id}>{new Date(event.createdAt).toLocaleString()} · {event.summary}</p>
+          <p key={event.id}>{formatWhen(event.createdAt)} · {event.summary}</p>
         )) : <p>No response events yet.</p>}
         {onRevoke ? (
           <Button type="button" variant="ghost" className="h-11 min-h-11 w-fit px-2 text-destructive" onClick={onRevoke}>

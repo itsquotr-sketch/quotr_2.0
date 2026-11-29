@@ -30,7 +30,7 @@ check("V4 old summary tiles and per-row figure grid removed", !vlist.includes("f
   const detailView = readFileSync("components/rfqs/RfqDetailView.tsx", "utf8");
   const compose = readFileSync("lib/rfqs/draft-compose.ts", "utf8");
   check("S10 request steps: What to price, Subbies, Site and files, Review and send", composer.includes("\"What to price\", \"Subbies\", \"Site and files\", \"Review and send\"") && composer.includes("Draft from job details") && composer.includes("function ReviewBlock"));
-  check("S11 request page: one Prices card with Use this price / Send reminder / Record a price", detailView.includes("Use this price") && detailView.includes("Send reminder") && detailView.includes("Record a price they gave you") && !detailView.includes("Award"));
+  check("S11 request page: one Prices card with Use this price / Send reminder / Record a price", detailView.includes("Use this price") && detailView.includes("Send reminder") && detailView.includes("<RecordPriceDialog") && readFileSync("components/rfqs/RecordPriceDialog.tsx", "utf8").includes("Record a price they gave you") && !detailView.includes("Award"));
   check("S12 job drafts drop internal machine values", compose.includes("export function supplierFactValue") && readFileSync("lib/rfqs/draft-facts.ts", "utf8").includes("supplierFactValue("));
 }
 console.log(`\n${passed} passed, ${failed} failed`);

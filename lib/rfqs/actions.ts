@@ -16,6 +16,7 @@ import {
   rfqPublicPath,
 } from "@/lib/rfqs/token";
 import { permissionDeniedError } from "@/lib/team/permission-server";
+import { parseManualResponse } from "@/lib/rfqs/manual-response";
 
 /**
  * RFQ writes use projects.edit and the existing projects.create entitlement.
@@ -634,4 +635,89 @@ export async function markRfqQuestionNotificationsRead(input: {
   });
   if (ids.length === 0) return;
   await context.supabase.rpc("mark_notifications_read_v1", { p_ids: ids });
+}
+
+/**
+ * UI v5: record a price a subbie gave by phone, email or text. Signed-in
+ * editors only; the request, recipient and project must belong to the
+ * caller's company. Saved as a submitted version (like a reply through the
+ * link) with a note saying who recorded it, and logged as a member event.
+ * One-price requests only — item-by-item replies come through the link.
+ */
+export async function recordRfqResponseForRecipient(input: {
+  projectId: string;
+  rfqId: string;
+  recipientId: string;
+  price: string;
+  gst: "extra" | "none" | "unknown";
+  includedScope: string;
+  excludedScope: string;
+  note: string;
+}): Promise<Ok<{ responseId: string }> | Fail> {
+  const loaded = await requireRfqWriter();
+  if (!loaded.ok) return loaded;
+  const parsed = parseManualResponse(input);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const { orgId, user } = loaded.context;
+  const admin = createAdminClient();
+  const rfq = await admin
+    .from("rfqs")
+    .select("id, org_id, project_id, status, pricing_request")
+    .eq("id", input.rfqId)
+    .eq("org_id", orgId)
+    .eq("project_id", input.projectId)
+    .maybeSingle();
+  if (!rfq.data || rfq.data.status !== "sent") return { ok: false, error: "This request is not open for prices." };
+  if (rfq.data.pricing_request === "schedule") {
+    return { ok: false, error: "Item-by-item prices need to come through the subbie’s link." };
+  }
+  const recipient = await admin
+    .from("rfq_recipients")
+    .select("id, rfq_id, org_id")
+    .eq("id", input.recipientId)
+    .eq("rfq_id", input.rfqId)
+    .eq("org_id", orgId)
+    .maybeSingle();
+  if (!recipient.data) return { ok: false, error: "That subbie is not on this request." };
+  const existing = await admin
+    .from("rfq_responses")
+    .select("version_number, status")
+    .eq("recipient_id", input.recipientId);
+  if (existing.error) return { ok: false, error: "Could not record this price. Try again." };
+  if ((existing.data ?? []).some((row) => row.status === "draft")) {
+    return { ok: false, error: "This subbie has started replying through their link. Wait for their reply or ask them to finish it." };
+  }
+  const nextVersion = (existing.data ?? []).reduce((max, row) => Math.max(max, row.version_number ?? 0), 0) + 1;
+  const now = new Date().toISOString();
+  const inserted = await admin
+    .from("rfq_responses")
+    .insert({
+      org_id: orgId,
+      recipient_id: input.recipientId,
+      version_number: nextVersion,
+      status: "submitted",
+      price_ex_gst: parsed.value.priceExGst,
+      gst_treatment: parsed.value.gst,
+      pricing_structure: "lump_sum",
+      included_scope: parsed.value.includedScope,
+      excluded_scope: parsed.value.excludedScope,
+      message: parsed.value.message,
+      submitted_at: now,
+    })
+    .select("id")
+    .single();
+  if (inserted.error || !inserted.data) return { ok: false, error: "Could not record this price. Try again." };
+  await admin.from("rfq_recipients").update({ response_state: "responded" }).eq("id", input.recipientId).eq("org_id", orgId);
+  await admin.from("rfq_events").insert({
+    org_id: orgId,
+    rfq_id: input.rfqId,
+    recipient_id: input.recipientId,
+    kind: "response_recorded_by_member",
+    summary: `Price recorded by a team member (version ${nextVersion}).`,
+    actor: "member",
+    created_by: user.id,
+  });
+  revalidatePath(`/app/projects/${input.projectId}/requests/${input.rfqId}`);
+  revalidatePath(`/app/projects/${input.projectId}/requests`);
+  return { ok: true, responseId: inserted.data.id };
 }

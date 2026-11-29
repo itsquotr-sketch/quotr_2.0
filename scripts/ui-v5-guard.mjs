@@ -52,7 +52,7 @@ const PHASES = {
   price: ["verify-ux-02a-pricing-workspace", "verify-ux-02b-pricing-lines", "verify-ux-02c-pricing-review", "verify-commercial-ux-01", "verify-pricing-ownership", "verify-ui-v5-price-protection", "verify-ui-v5-job-ledger", "verify-ui-v5-line-edit", "verify-ui-v5-price-page"],
   quote: ["verify-ux-03a-quote-workspace", "verify-ux-03b-quote-finalise", "verify-ux-03c-quote-finalise", "verify-quote-display-v1", "verify-quote-delivery-01", "verify-quote-acceptance-01", "verify-ui-v5-quote", "verify-ui-v5-job-ledger"],
   variations: ["verify-ui-v5-subbies-variations", "verify-variations-04-final-closure", "verify-variations-v1-r1-work-areas-and-response-ux", "verify-variations-03a-r2-2-editor-layout"],
-  rfqs: ["verify-ui-v5-subbies-variations", "verify-rfq-01", "verify-rfq-schedule-01", "verify-rfq-pricing-01"],
+  rfqs: ["verify-ui-v5-subbies-variations", "verify-ui-v5-record-price", "verify-rfq-01", "verify-rfq-schedule-01", "verify-rfq-pricing-01"],
   rates: ["verify-ui-v5-admin", "verify-rates-materials-ui-01", "verify-rates-productivity-ui-01", "verify-rates-presentation-closeout", "verify-ux-01j-rates-calibration"],
   analytics: ["verify-analytics-01"],
   settings: ["verify-ui-v5-admin", "verify-ux-01j4-company-team", "verify-branding-p0-company-logo"],
