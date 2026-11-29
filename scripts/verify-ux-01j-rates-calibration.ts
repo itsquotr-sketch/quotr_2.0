@@ -123,7 +123,8 @@ check(
   "subcontract and plant stay grouped, searchable, and collapsed",
   sections.includes('variant="grouped"') &&
     table.includes("groupCatalogueByWorkArea") &&
-    table.includes("aria-expanded") &&
+    // UI v5: the collapsible group header is the shared RatesGroupHeader (aria-expanded lives there).
+    (table.includes("aria-expanded") || (table.includes("<RatesGroupHeader") && read("components/rates/rates-section-chrome.tsx").includes("aria-expanded={open}"))) &&
     table.includes("Search ${title}") &&
     table.includes("data-rates-compact-list") &&
     table.includes("Pricing Required") &&

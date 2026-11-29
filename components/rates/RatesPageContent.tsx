@@ -25,8 +25,16 @@ const RatesNonDefaultSections = dynamic(
   () =>
     import("./RatesNonDefaultSections").then((mod) => mod.RatesNonDefaultSections),
   {
+    // UI v5: a skeleton in the shape of every rate section while the code loads.
     loading: () => (
-      <div className="h-40 rounded-lg border border-dashed border-border/70 bg-muted/10" />
+      <div className="space-y-3" role="status" aria-busy="true" data-rates-loading>
+        <span className="sr-only">Loading rates…</span>
+        <div className="h-5 w-40 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+        <div className="h-11 w-full max-w-md animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />
+        {[0, 1, 2].map((key) => (
+          <div key={key} className="h-16 animate-pulse rounded-2xl bg-card shadow-(--shadow-lift) motion-reduce:animate-none" />
+        ))}
+      </div>
     ),
   }
 );

@@ -8,7 +8,6 @@ import {
 import { ChevronDown, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { formatRateUnit } from "@/lib/rates/catalogue";
 import { upsertRate } from "@/lib/rates/actions";
 import { formatMoney } from "@/lib/rates/cost-first-presentation";
@@ -16,11 +15,12 @@ import {
   RateField,
   RateGridHeader,
   RateGridRow,
-  materialRateColumns,
+  moneyRateColumns,
   ratesFilterActionClass,
   ratesFilterControlClass,
   ratesFilterRowClass,
 } from "@/components/rates/rate-row-grid";
+import { RatesEmpty, RatesGroupHeader, RatesSectionHeader, RatesToolbar, ratesGroupCardClass } from "./rates-section-chrome";
 import {
   MATERIAL_CATEGORY_NAMES,
   type MaterialCategoryId,
@@ -31,7 +31,6 @@ import {
   listMaterialWorkAreaFilterOptions,
   materialEffectiveSourceLabel,
   materialLegacyLabel,
-  type MaterialCategoryGroup,
   type MaterialFamilyGroup,
   type MaterialRegistryItem,
   type MaterialStatusFilter,
@@ -61,18 +60,6 @@ const STATUS_OPTIONS: { value: MaterialStatusFilter; label: string }[] = [
   { value: "pricing_required", label: "Pricing Required" },
 ];
 
-function categorySummary(group: MaterialCategoryGroup): string {
-  // UI v5 (mock): families · variants, then what is yours and what needs a price.
-  const parts = [
-    `${group.familyCount} famil${group.familyCount === 1 ? "y" : "ies"}`,
-    `${group.variantCount} variant${group.variantCount === 1 ? "" : "s"}`,
-  ];
-  if (group.customisedCount > 0) parts.push(`${group.customisedCount} yours`);
-  if (group.pricingRequiredCount > 0) {
-    parts.push(`${group.pricingRequiredCount} need a price`);
-  }
-  return parts.join(" · ");
-}
 
 function familySummary(family: MaterialFamilyGroup): string {
   const parts = [
@@ -224,136 +211,84 @@ export function MaterialsByProductFamily({
 
   return (
     <div className="space-y-3" data-materials-by-product-family>
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold tracking-tight">Materials</h2>
-        <p className="text-sm text-muted-foreground">
-          Exact products, from category to the variant an estimate uses. Your
-          rate is used first; a Quotr benchmark fills the gap where one exists.
-        </p>
-      </div>
+      <RatesSectionHeader
+        title="Materials"
+        description="Exact products, from category to the variant an estimate uses. Your rate is used first; a Quotr benchmark fills the gap where one exists."
+      />
 
-      {/* UI v5 (mock): search, category and "Needs a price" up front; the
-          rarer filters and view controls sit under More filters. */}
-      <div className="flex flex-wrap items-center gap-2" data-rates-filters>
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search e.g. GIB, H3.2, kwila"
-          aria-label="Search materials"
-          className={cn(ratesFilterControlClass, "min-w-0 flex-1 basis-56 lg:max-w-md")}
-        />
-        <select
-          value={categoryFilter}
-          onChange={(event) => setCategoryFilter(event.target.value)}
-          aria-label="Filter by category"
-          className={cn(ratesFilterControlClass, "w-auto min-w-40 flex-none")}
-        >
-          <option value="all">All categories</option>
-          {(Object.keys(MATERIAL_CATEGORY_NAMES) as MaterialCategoryId[]).map(
-            (id) => (
+      <RatesToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder="Search e.g. GIB, H3.2, kwila"
+        searchLabel="Search materials"
+        needCount={totalPricingRequired}
+        needOn={status === "pricing_required"}
+        onNeedToggle={() => setStatus(status === "pricing_required" ? "all" : "pricing_required")}
+        moreSummary={`${categoryCount} categor${categoryCount === 1 ? "y" : "ies"} · ${familyCount} famil${familyCount === 1 ? "y" : "ies"} · ${variantCount} variant${variantCount === 1 ? "" : "s"}`}
+      >
+        <div className={ratesFilterRowClass}>
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            aria-label="Filter by category"
+            className={ratesFilterControlClass}
+          >
+            <option value="all">All categories</option>
+            {(Object.keys(MATERIAL_CATEGORY_NAMES) as MaterialCategoryId[]).map((id) => (
               <option key={id} value={id}>
                 {MATERIAL_CATEGORY_NAMES[id]}
               </option>
-            )
-          )}
-        </select>
-        <button
-          type="button"
-          aria-pressed={status === "pricing_required"}
-          onClick={() => setStatus(status === "pricing_required" ? "all" : "pricing_required")}
-          className={cn(
-            "inline-flex h-11 min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] lg:h-9 lg:min-h-9",
-            status === "pricing_required"
-              ? "border-foreground bg-foreground text-background"
-              : "border-border bg-background text-foreground/80"
-          )}
-          data-materials-need-chip
-        >
-          Needs a price
-          <span className={status === "pricing_required" ? "tabular-nums" : "tabular-nums text-warning"}>
-            {totalPricingRequired}
-          </span>
-        </button>
-      </div>
-
-      <details className="rounded-xl border border-border/60 bg-card text-sm" data-materials-more-filters>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
-          More filters
-          <span className="text-xs font-normal text-muted-foreground">
-            {categoryCount} categor{categoryCount === 1 ? "y" : "ies"} ·{" "}
-            {familyCount} famil{familyCount === 1 ? "y" : "ies"} · {variantCount}{" "}
-            variant{variantCount === 1 ? "" : "s"}
-          </span>
-        </summary>
-        <div className="space-y-3 border-t border-border/60 px-3 py-3">
-          <div className={ratesFilterRowClass}>
-            <select
-              value={workAreaFilter}
-              onChange={(event) => setWorkAreaFilter(event.target.value)}
-              aria-label="Filter by work area"
-              className={ratesFilterControlClass}
-            >
-              <option value="all">All work areas</option>
-              {workAreaOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <select
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as MaterialStatusFilter)
-              }
-              aria-label="Filter by material status"
-              className={ratesFilterControlClass}
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <div className="flex gap-2 sm:col-span-2 lg:contents">
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                className={ratesFilterActionClass}
-                onClick={() => setAllExpanded(true)}
-              >
-                Expand all
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="touch"
-                className={ratesFilterActionClass}
-                onClick={() => setAllExpanded(false)}
-              >
-                Collapse all
-              </Button>
-            </div>
+            ))}
+          </select>
+          <select
+            value={workAreaFilter}
+            onChange={(event) => setWorkAreaFilter(event.target.value)}
+            aria-label="Filter by work area"
+            className={ratesFilterControlClass}
+          >
+            <option value="all">All work areas</option>
+            {workAreaOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as MaterialStatusFilter)}
+            aria-label="Filter by material status"
+            className={ratesFilterControlClass}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <div className="flex gap-2 sm:col-span-2 lg:contents">
+            <Button type="button" variant="outline" size="touch" className={ratesFilterActionClass} onClick={() => setAllExpanded(true)}>
+              Expand all
+            </Button>
+            <Button type="button" variant="outline" size="touch" className={ratesFilterActionClass} onClick={() => setAllExpanded(false)}>
+              Collapse all
+            </Button>
           </div>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={showKeys}
-              onChange={(event) => setShowKeys(event.target.checked)}
-              className="size-4"
-            />
-            Show technical keys
-          </label>
         </div>
-      </details>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input type="checkbox" checked={showKeys} onChange={(event) => setShowKeys(event.target.checked)} className="size-4" />
+          Show technical keys
+        </label>
+      </RatesToolbar>
 
       <RateSavedNotice notice={notice} returnHref={returnHref} />
 
       {filteredCategories.length === 0 ? (
-        <p className="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
-          No material rates match this search or filter.
-        </p>
+        <RatesEmpty
+          needOn={status === "pricing_required"}
+          onShowAll={() => setStatus("all")}
+          noMatch="No material rates match this search or filter."
+          allPricedTitle="Every material has a price"
+        />
       ) : (
         <div className="space-y-2">
           {filteredCategories.map((category) => {
@@ -364,40 +299,25 @@ export function MaterialsByProductFamily({
             return (
               <section
                 key={category.categoryId}
-                className="rounded-xl border border-border/60 bg-card shadow-none"
+                className={ratesGroupCardClass}
                 data-materials-category={category.categoryId}
               >
-                <h3 className="m-0">
-                  <button
-                    type="button"
-                    id={headerId}
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    className="flex min-h-11 w-full items-start gap-2 px-3 py-3 text-left"
-                    onClick={() =>
-                      setOpenCategories((prev) => ({
-                        ...prev,
-                        [category.categoryId]: !open,
-                      }))
-                    }
-                  >
-                    <ChevronDown
-                      className={cn(
-                        "mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform",
-                        open ? "rotate-0" : "-rotate-90"
-                      )}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold tracking-tight">
-                        {category.categoryName}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {categorySummary(category)}
-                      </span>
-                    </span>
-                  </button>
-                </h3>
+                <RatesGroupHeader
+                  id={headerId}
+                  controls={panelId}
+                  open={open}
+                  onToggle={() =>
+                    setOpenCategories((prev) => ({
+                      ...prev,
+                      [category.categoryId]: !open,
+                    }))
+                  }
+                  title={category.categoryName}
+                  count={category.variantCount}
+                  noun={["variant", "variants"]}
+                  yours={category.customisedCount}
+                  need={category.pricingRequiredCount}
+                />
 
                 {open ? (
                   <div
@@ -554,14 +474,13 @@ function MaterialVariantsList({
 
   return (
     <div className="min-w-0 overflow-hidden" data-rates-compact-list>
+      {/* UI v5: same four columns as Labour, Subcontract and Plant. */}
       <RateGridHeader
-        columns={materialRateColumns}
+        columns={moneyRateColumns}
         labels={[
           { text: attrLabel },
-          { text: "Your rate", align: "end" },
+          { text: "Your cost", align: "end" },
           { text: "Quotr benchmark", align: "end" },
-          { text: "Unit" },
-          { text: "Status" },
           { text: "Action", align: "end" },
         ]}
       />
@@ -585,14 +504,19 @@ function MaterialVariantsList({
         return (
           <RateGridRow
             key={item.canonicalKey}
-            columns={materialRateColumns}
+            columns={moneyRateColumns}
             className="sm:grid sm:grid-cols-1"
             data-materials-key={item.canonicalKey}
             data-materials-legacy={legacy ? "true" : "false"}
             data-materials-benchmark={item.benchmarkKind}
           >
             <div className="min-w-0">
-              <p className="text-sm font-medium leading-snug">{primary}</p>
+              <p className="text-sm font-semibold leading-snug">{primary}</p>
+              <p className="text-xs text-muted-foreground">
+                per {formatRateUnit(item.unit)}
+                {" · "}
+                <span className={item.effectiveSource === "pricing_required" ? "font-semibold text-warning" : undefined}>{statusLabel}</span>
+              </p>
               {primary !== item.label ? (
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                   {item.label}
@@ -624,20 +548,14 @@ function MaterialVariantsList({
                 </Badge>
               ) : null}
             </div>
-            <RateField label="Your rate" align="end">
+            <RateField label="Your cost" align="end" attention={item.effectiveSource === "pricing_required"}>
               {formatMoney(item.companyOverride)}
+              <span className="sr-only">Your rate</span>
             </RateField>
             <RateField label="Quotr benchmark" align="end">
-              {formatMoney(item.quotrBenchmarkCost)}
+              <span className={item.companyOverride != null ? "text-muted-foreground" : undefined}>{formatMoney(item.quotrBenchmarkCost)}</span>
             </RateField>
-            <RateField label="Unit">{formatRateUnit(item.unit)}</RateField>
-            <RateField
-              label="Status"
-              attention={item.effectiveSource === "pricing_required"}
-            >
-              {statusLabel}
-            </RateField>
-            <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0">
+            <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:flex-col lg:items-stretch">
               <span className="text-xs text-muted-foreground lg:sr-only">
                 Action
               </span>

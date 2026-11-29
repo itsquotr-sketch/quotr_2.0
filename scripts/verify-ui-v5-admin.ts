@@ -20,7 +20,10 @@ const materials = read("components/rates/MaterialsByProductFamily.tsx");
 check("A1 Rates overview: four mock figures", ["Your rates", "Quotr benchmarks", "Need a price", "Default margin"].every((t) => overview.includes(t)));
 check("A2 Rates tabs show what needs a price", ratesContent.includes("needCounts.get(section.id)") && read("components/layout/section-nav.tsx").includes("item.count"));
 check("A3 Labour / subcontract / plant: Item · Your cost · Charge-out · Action", grid.includes("lg:grid-cols-[minmax(0,1fr)_7rem_8.5rem_7.5rem]") && table.includes('{ text: "Your cost", align: "end" }'));
-check("A4 Materials: Needs a price chip; rarer filters under More filters", materials.includes("data-materials-need-chip") && materials.includes("data-materials-more-filters") && materials.includes("Expand all"));
+check("A4 Materials: Needs a price chip; rarer filters under More filters", materials.includes("<RatesToolbar") && materials.includes("Expand all") && read("components/rates/rates-section-chrome.tsx").includes("data-rates-need-chip") && read("components/rates/rates-section-chrome.tsx").includes("data-rates-more-filters"));
+
+const productivity = read("components/rates/ProductivityByWorkArea.tsx");
+check("A14 Every rate section shares the header, toolbar, empty state and four columns", [materials, productivity, table].every((src) => src.includes("<RatesSectionHeader") && src.includes("<RatesToolbar") && src.includes("<RatesEmpty") && src.includes("moneyRateColumns")));
 
 const customers = read("components/customers/CustomersDirectory.tsx");
 const subbies = read("components/subcontractors/SubcontractorsDirectory.tsx");

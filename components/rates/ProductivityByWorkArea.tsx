@@ -9,16 +9,16 @@ import Link from "next/link";
 import { ChevronDown, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   RateField,
   RateGridHeader,
   RateGridRow,
-  productivityRateColumns,
+  moneyRateColumns,
   ratesFilterActionClass,
   ratesFilterControlClass,
   ratesFilterRowClass,
 } from "@/components/rates/rate-row-grid";
+import { RatesEmpty, RatesSectionHeader, RatesToolbar, ratesGroupCardClass, ratesGroupHeaderClass } from "./rates-section-chrome";
 import {
   DNA_CALIBRATE,
   DNA_RECALIBRATE,
@@ -53,7 +53,6 @@ import {
   productivityLegacyLabel,
   type ProductivityRegistryItem,
   type ProductivityStatusFilter,
-  type ProductivityWorkAreaGroup,
 } from "@/lib/rates/productivity-registry";
 import { summarizeProductivityWorkAreas } from "@/lib/rates/productivity-work-area-summary";
 import type { RatesPageRate } from "@/lib/rates/types";
@@ -91,17 +90,6 @@ const RW_GROUPS = [
   ["masonry", "Masonry"],
 ] as const;
 
-function headerSummary(group: ProductivityWorkAreaGroup): string {
-  const parts = [
-    `${group.operationCount} operation${group.operationCount === 1 ? "" : "s"}`,
-  ];
-  // UI v5 (mock): what is yours and what needs a rate; benchmarks fill the rest.
-  if (group.customisedCount > 0) parts.push(`${group.customisedCount} yours`);
-  if (group.pricingRequiredCount > 0) {
-    parts.push(`${group.pricingRequiredCount} need a rate`);
-  }
-  return parts.join(" · ");
-}
 
 export function ProductivityByWorkArea({
   rates,
@@ -229,6 +217,7 @@ export function ProductivityByWorkArea({
     onChanged?.();
   }
 
+  const totalNeed = allGroups.reduce((sum, group) => sum + group.pricingRequiredCount, 0);
   const areaCount = filteredGroups.length;
   const operationCount = filteredGroups.reduce(
     (sum, group) => sum + group.operationCount,
@@ -237,84 +226,59 @@ export function ProductivityByWorkArea({
 
   return (
     <div className="space-y-3" data-productivity-by-work-area>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold tracking-tight">
-          Labour productivity
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Hours required per unit. Lower values mean less labour time. Hours ×
-          your labour cost gives the labour cost on new estimates.
-        </p>
-      </div>
+      <RatesSectionHeader
+        title="Labour productivity"
+        description="Hours required per unit. Lower values mean less labour time. Hours × your labour cost gives the labour cost on new estimates."
+      />
 
-      <div className={ratesFilterRowClass} data-rates-filters>
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search work areas, tasks, keys, units"
-          aria-label="Search labour productivity"
-          className={cn(
-            ratesFilterControlClass,
-            "sm:col-span-2 lg:max-w-md lg:flex-1"
-          )}
-        />
-        <select
-          value={status}
-          onChange={(event) =>
-            setStatus(event.target.value as ProductivityStatusFilter)
-          }
-          aria-label="Filter by productivity status"
-          className={ratesFilterControlClass}
-        >
-          {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <div className="flex gap-2 sm:col-span-2 lg:contents">
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            className={ratesFilterActionClass}
-            onClick={() => setAllExpanded(true)}
+      <RatesToolbar
+        query={query}
+        onQuery={setQuery}
+        placeholder="Search work areas, tasks, units"
+        searchLabel="Search labour productivity"
+        needCount={totalNeed}
+        needOn={status === "pricing_required"}
+        onNeedToggle={() => setStatus(status === "pricing_required" ? "all" : "pricing_required")}
+        needLabel="Needs a rate"
+        moreSummary={`${areaCount} work area${areaCount === 1 ? "" : "s"} · ${operationCount} operation${operationCount === 1 ? "" : "s"}`}
+      >
+        <div className={ratesFilterRowClass}>
+          <select
+            value={status}
+            onChange={(event) => setStatus(event.target.value as ProductivityStatusFilter)}
+            aria-label="Filter by productivity status"
+            className={ratesFilterControlClass}
           >
-            Expand all
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            className={ratesFilterActionClass}
-            onClick={() => setAllExpanded(false)}
-          >
-            Collapse all
-          </Button>
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <div className="flex gap-2 sm:col-span-2 lg:contents">
+            <Button type="button" variant="outline" size="touch" className={ratesFilterActionClass} onClick={() => setAllExpanded(true)}>
+              Expand all
+            </Button>
+            <Button type="button" variant="outline" size="touch" className={ratesFilterActionClass} onClick={() => setAllExpanded(false)}>
+              Collapse all
+            </Button>
+          </div>
         </div>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {areaCount} work area{areaCount === 1 ? "" : "s"} · {operationCount}{" "}
-        operation{operationCount === 1 ? "" : "s"}
-      </p>
-
-      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={showKeys}
-          onChange={(event) => setShowKeys(event.target.checked)}
-          className="size-4"
-        />
-        Show technical keys
-      </label>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input type="checkbox" checked={showKeys} onChange={(event) => setShowKeys(event.target.checked)} className="size-4" />
+          Show technical keys
+        </label>
+      </RatesToolbar>
 
       <RateSavedNotice notice={notice} returnHref={returnHref} />
 
       {filteredGroups.length === 0 ? (
-        <p className="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
-          No productivity rates match this search or filter.
-        </p>
+        <RatesEmpty
+          needOn={status === "pricing_required"}
+          onShowAll={() => setStatus("all")}
+          noMatch="No productivity rates match this search or filter."
+          allPricedTitle="Every operation has a rate"
+        />
       ) : (
         <div className="space-y-2">
           {filteredGroups.map((group) => {
@@ -334,7 +298,7 @@ export function ProductivityByWorkArea({
             return (
               <section
                 key={group.workAreaType}
-                className="rounded-xl border border-border/60 bg-card shadow-none"
+                className={ratesGroupCardClass}
                 data-productivity-work-area={group.workAreaType}
                 data-productivity-generation={dna?.generation}
               >
@@ -344,7 +308,7 @@ export function ProductivityByWorkArea({
                     id={headerId}
                     aria-expanded={open}
                     aria-controls={panelId}
-                    className="flex w-full items-start gap-2 px-3 py-3 text-left"
+                    className={ratesGroupHeaderClass}
                     onClick={() =>
                       setOpenAreas((prev) => ({
                         ...prev,
@@ -360,11 +324,18 @@ export function ProductivityByWorkArea({
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">
+                      <span className="block text-sm font-semibold tracking-tight">
                         {group.workAreaLabel}
                       </span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">
-                        {headerSummary(group)}
+                        {group.operationCount} operation{group.operationCount === 1 ? "" : "s"}
+                        {group.customisedCount > 0 ? ` · ${group.customisedCount} yours` : ""}
+                        {group.pricingRequiredCount > 0 ? (
+                          <>
+                            {" · "}
+                            <span className="font-semibold text-warning">{group.pricingRequiredCount} need a rate</span>
+                          </>
+                        ) : null}
                         {calibrationSupported && dna
                           ? dna.status === "calibrated"
                             ? " · Ready"
@@ -387,7 +358,7 @@ export function ProductivityByWorkArea({
                     id={panelId}
                     role="region"
                     aria-labelledby={headerId}
-                    className="space-y-3 border-t border-border/60 px-3 py-3"
+                    className="space-y-3 border-t border-border/60 px-4 py-3"
                   >
                     {calibrationSupported && dna ? (
                       <div className="flex flex-wrap items-center gap-2">
@@ -587,14 +558,13 @@ function ProductivityOperationsList({
 
   return (
     <div className="min-w-0 overflow-hidden" data-rates-compact-list>
+      {/* UI v5: same four columns as every other rate section. */}
       <RateGridHeader
-        columns={productivityRateColumns}
+        columns={moneyRateColumns}
         labels={[
           { text: "Operation" },
-          { text: "Your productivity", align: "end" },
+          { text: "Your hours", align: "end" },
           { text: "Quotr benchmark", align: "end" },
-          { text: "Unit" },
-          { text: "Status" },
           { text: "Action", align: "end" },
         ]}
       />
@@ -608,13 +578,18 @@ function ProductivityOperationsList({
         return (
           <RateGridRow
             key={item.productivityKey}
-            columns={productivityRateColumns}
+            columns={moneyRateColumns}
             className="sm:grid sm:grid-cols-1"
             data-productivity-key={item.productivityKey}
             data-productivity-legacy={legacy ? "true" : "false"}
           >
             <div className="min-w-0">
-              <p className="text-sm font-medium leading-snug">{item.label}</p>
+              <p className="text-sm font-semibold leading-snug">{item.label}</p>
+              <p className="text-xs text-muted-foreground">
+                h/{formatRateUnit(item.unit)}
+                {" · "}
+                <span className={item.effectiveSource === "pricing_required" ? "font-semibold text-warning" : undefined}>{statusLabel}</span>
+              </p>
               {item.description ? (
                 <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                   {item.description}
@@ -631,22 +606,16 @@ function ProductivityOperationsList({
                 </Badge>
               ) : null}
             </div>
-            <RateField label="Your productivity" align="end">
+            <RateField label="Your hours" align="end" attention={item.effectiveSource === "pricing_required"}>
               {formatProductivityHours(item.companyOverrideHours, item.unit)}
+              <span className="sr-only">Your productivity</span>
             </RateField>
             <RateField label="Quotr benchmark" align="end">
               {item.benchmarkHours != null
                 ? formatProductivityHours(item.benchmarkHours, item.unit)
                 : "—"}
             </RateField>
-            <RateField label="Unit">h/{formatRateUnit(item.unit)}</RateField>
-            <RateField
-              label="Status"
-              attention={item.effectiveSource === "pricing_required"}
-            >
-              {statusLabel}
-            </RateField>
-            <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0">
+            <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:flex-col lg:items-stretch">
               <span className="text-xs text-muted-foreground lg:sr-only">
                 Action
               </span>

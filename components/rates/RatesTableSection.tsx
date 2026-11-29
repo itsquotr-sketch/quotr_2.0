@@ -5,16 +5,8 @@ import {
   COMPANY_RATE_SAVED_NOTICE,
   RateSavedNotice,
 } from "@/components/rates/RateSavedNotice";
-import { ChevronDown, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   formatRateUnit,
   formatProductivityHours,
@@ -41,8 +33,15 @@ import {
   RateGridRow,
   moneyRateColumns,
   productivityRateColumns,
-  ratesFilterControlClass,
+  ratesFilterActionClass,
 } from "./rate-row-grid";
+import {
+  RatesEmpty,
+  RatesGroupHeader,
+  RatesSectionHeader,
+  RatesToolbar,
+  ratesGroupCardClass,
+} from "./rates-section-chrome";
 
 type RatesTableSectionProps = {
   title: string;
@@ -254,6 +253,12 @@ export function RatesTableSection({
   const [noticeTone, setNoticeTone] = useState<"error" | "success">("success");
   const [query, setQuery] = useState(focusItemKey ?? "");
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [needOnly, setNeedOnly] = useState(false);
+  const hasCompany = (entry: RateCatalogueEntry) => {
+    const rate = rateMap.get(entry.item_key);
+    return Boolean(rate?.active && rate.cost_rate != null);
+  };
+  const needsPrice = (entry: RateCatalogueEntry) => !hasCompany(entry) && entry.defaultCostRate == null;
 
   function showNotice(message: string, tone: "error" | "success") {
     setNotice(message);
@@ -365,13 +370,15 @@ export function RatesTableSection({
     }
   }
 
+  const needCount = catalogue.filter(needsPrice).length;
   const filteredGroups = groups
     .map((group) => {
       const q = query.trim().toLowerCase();
-      if (!q) return group;
+      const base = needOnly ? group.entries.filter(needsPrice) : group.entries;
+      if (!q) return { ...group, entries: base };
       return {
         ...group,
-        entries: group.entries.filter((entry) => {
+        entries: base.filter((entry) => {
           const haystack = [
             entry.label,
             entry.item_key,
@@ -392,104 +399,100 @@ export function RatesTableSection({
   const collapsible =
     (variant === "grouped" || variant === "productivity") && groups.length > 1;
 
+  const searching = Boolean(query.trim()) || needOnly;
+
   return (
     <>
-      <Card className="rounded-xl border-border/60 shadow-none ring-0">
-        <CardHeader className="flex flex-col items-start justify-between gap-3 space-y-0 sm:flex-row sm:gap-4">
-          <div>
-            <CardTitle className="text-base">{title}</CardTitle>
-            <CardDescription className="mt-1.5">{description}</CardDescription>
-          </div>
-          {showAddButton && !readOnly && unsetEntries.length > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              className="shrink-0"
-              onClick={() => {
-                setEditingEntry(unsetEntries[0]);
-                setNotice(null);
-              }}
-            >
-              <Plus className="mr-1 size-3.5" />
-              Add rate
-            </Button>
-          ) : null}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <RateSavedNotice
-            notice={notice}
-            returnHref={returnHref}
-            tone={noticeTone === "error" ? "alert" : "status"}
-          />
+      {/* UI v5: same header, toolbar, group cards and empty states as every rate section. */}
+      <div className="space-y-3" data-rates-table-section>
+        <RatesSectionHeader
+          title={title}
+          description={description}
+          action={
+            showAddButton && !readOnly && unsetEntries.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
+                className="shrink-0"
+                onClick={() => {
+                  setEditingEntry(unsetEntries[0]);
+                  setNotice(null);
+                }}
+              >
+                <Plus className="mr-1 size-3.5" />
+                Add rate
+              </Button>
+            ) : null
+          }
+        />
+        <RateSavedNotice
+          notice={notice}
+          returnHref={returnHref}
+          tone={noticeTone === "error" ? "alert" : "status"}
+        />
 
-          {catalogue.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No rates in this section.
-            </p>
-          ) : (
-            <>
-              <Input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search this section"
-                aria-label={`Search ${title}`}
-                className={cn(ratesFilterControlClass, "sm:col-span-2 lg:max-w-md")}
-              />
-              {filteredGroups.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No matching rates.
-                </p>
-              ) : (
-                filteredGroups.map((group) => {
+        {catalogue.length === 0 ? (
+          <p className="rounded-2xl bg-card px-4 py-6 text-center text-sm text-muted-foreground shadow-(--shadow-lift)">
+            No rates in this section.
+          </p>
+        ) : (
+          <>
+            <RatesToolbar
+              query={query}
+              onQuery={setQuery}
+              placeholder={`Search ${title.toLowerCase()}`}
+              searchLabel={`Search ${title}`}
+              needCount={needCount}
+              needOn={needOnly}
+              onNeedToggle={() => setNeedOnly((on) => !on)}
+              moreSummary={`${catalogue.length} rate${catalogue.length === 1 ? "" : "s"}`}
+            >
+              {collapsible ? (
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="touch" className={ratesFilterActionClass} onClick={() => setOpenGroups(Object.fromEntries(groups.map((group) => [group.workAreaLabel || "labour", true])))}>
+                    Expand all
+                  </Button>
+                  <Button type="button" variant="outline" size="touch" className={ratesFilterActionClass} onClick={() => setOpenGroups({})}>
+                    Collapse all
+                  </Button>
+                </div>
+              ) : null}
+            </RatesToolbar>
+            {filteredGroups.length === 0 ? (
+              <RatesEmpty needOn={needOnly} onShowAll={() => setNeedOnly(false)} noMatch="No rates match this search." />
+            ) : (
+              <div className="space-y-2">
+                {filteredGroups.map((group) => {
                   const groupKey = group.workAreaLabel || "labour";
-                  const expanded =
-                    !collapsible || Boolean(query.trim()) || openGroups[groupKey] === true;
+                  const expanded = !collapsible || searching || openGroups[groupKey] === true;
+                  const panelId = `rates-group-${groupKey.replace(/\W+/g, "-")}`;
                   return (
-                    <div key={groupKey} className="space-y-1" data-rates-group={groupKey}>
+                    <section key={groupKey} className={ratesGroupCardClass} data-rates-group={groupKey}>
                       {collapsible && group.workAreaLabel ? (
-                        <button
-                          type="button"
-                          className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
-                          aria-expanded={expanded}
-                          onClick={() =>
-                            setOpenGroups((current) => ({
-                              ...current,
-                              [groupKey]: !expanded,
-                            }))
-                          }
-                        >
-                          <span className="text-sm font-medium">
-                            {group.workAreaLabel}
-                            <span className="ml-2 font-normal text-muted-foreground">
-                              {group.entries.length}
-                            </span>
-                          </span>
-                          <ChevronDown
-                            className={cn(
-                              "size-4 shrink-0 text-muted-foreground transition-transform",
-                              expanded && "rotate-180"
-                            )}
-                            aria-hidden
-                          />
-                        </button>
+                        <RatesGroupHeader
+                          open={expanded}
+                          onToggle={() => setOpenGroups((current) => ({ ...current, [groupKey]: !expanded }))}
+                          title={group.workAreaLabel}
+                          count={group.entries.length}
+                          noun={productivityTable ? ["operation", "operations"] : ["rate", "rates"]}
+                          yours={group.entries.filter(hasCompany).length}
+                          need={group.entries.filter(needsPrice).length}
+                          controls={panelId}
+                        />
                       ) : group.workAreaLabel ? (
-                        <h3 className="text-sm font-medium">{group.workAreaLabel}</h3>
+                        <h3 className="px-4 pt-3 text-sm font-semibold">{group.workAreaLabel}</h3>
                       ) : null}
 
                       {expanded ? (
                         <div
-                          className="min-w-0 overflow-hidden"
+                          id={panelId}
+                          className={cn("min-w-0 overflow-hidden px-4 pb-1", collapsible && "border-t border-border/60")}
                           data-rates-compact-list
                           role={collapsible ? "region" : undefined}
                         >
                           <RateGridHeader
-                            columns={
-                              productivityTable
-                                ? productivityRateColumns
-                                : moneyRateColumns
-                            }
+                            columns={productivityTable ? productivityRateColumns : moneyRateColumns}
                             labels={
                               productivityTable
                                 ? [
@@ -527,14 +530,14 @@ export function RatesTableSection({
                           ))}
                         </div>
                       ) : null}
-                    </div>
+                    </section>
                   );
-                })
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+                })}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {editingEntry && !readOnly ? (
         <RateEditDialog

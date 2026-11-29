@@ -86,7 +86,8 @@ check(
 );
 check(
   "live Materials controls exist on the real component",
-  materialsUi.includes('aria-label="Search materials"') &&
+  // UI v5: search comes from the shared RatesToolbar (searchLabel becomes its aria-label).
+  (materialsUi.includes('aria-label="Search materials"') || materialsUi.includes('searchLabel="Search materials"')) &&
     materialsUi.includes('aria-label="Filter by category"') &&
     materialsUi.includes('aria-label="Filter by work area"') &&
     materialsUi.includes('aria-label="Filter by material status"') &&
