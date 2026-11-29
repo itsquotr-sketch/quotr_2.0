@@ -43,5 +43,10 @@ const panelAt = workspace.indexOf("const actionPanel = (");
 check("Quote sidebar leads with the ledger, document tools after", workspace.indexOf("<QuoteSummaryPanel", panelAt) < workspace.indexOf("data-quote-document-tools", panelAt));
 check("client-facing template untouched by these names", !/Full detail|Qty & prices|Prices only|By work area/.test(read("components/quotes/QuoteTemplate.tsx")));
 
+const qwDesk = read("components/quotes/QuoteWorkspace.tsx");
+check("Q12 desktop shows the quote document with tools, edit-details panel and sidebar (mock)", qwDesk.includes("data-quote-wide") && qwDesk.includes("data-quote-tools") && qwDesk.includes("data-quote-edit-details") && qwDesk.includes("{beforeSendingCard}"));
+check("Q13 phone keeps Finalise / Client preview tabs; desktop layout shown by CSS (no flash)", qwDesk.includes("lg:hidden print:block\" data-quote-narrow") && qwDesk.includes("hidden lg:block print:hidden\" data-quote-wide"));
+check("Q14 quote details form is rendered in one layout only (unique field ids)", qwDesk.includes("{isWide ? detailsSection : null}") && qwDesk.includes("{isWide ? null : detailsSection}"));
+check("Q15 one QuoteTemplate source; costs-never-included note", qwDesk.split("<QuoteTemplate").length === 2 && qwDesk.includes("Costs and margin are never included."));
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
