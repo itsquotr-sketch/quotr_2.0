@@ -62,14 +62,14 @@ const STATUS_OPTIONS: { value: MaterialStatusFilter; label: string }[] = [
 ];
 
 function categorySummary(group: MaterialCategoryGroup): string {
+  // UI v5 (mock): families · variants, then what is yours and what needs a price.
   const parts = [
-    `${group.familyCount} product famil${group.familyCount === 1 ? "y" : "ies"}`,
+    `${group.familyCount} famil${group.familyCount === 1 ? "y" : "ies"}`,
     `${group.variantCount} variant${group.variantCount === 1 ? "" : "s"}`,
-    `${group.customisedCount} customised`,
-    `${group.benchmarkCount} Quotr benchmark${group.benchmarkCount === 1 ? "" : "s"}`,
   ];
+  if (group.customisedCount > 0) parts.push(`${group.customisedCount} yours`);
   if (group.pricingRequiredCount > 0) {
-    parts.push(`${group.pricingRequiredCount} pricing required`);
+    parts.push(`${group.pricingRequiredCount} need a price`);
   }
   return parts.join(" · ");
 }
@@ -209,6 +209,10 @@ export function MaterialsByProductFamily({
   }
 
   const categoryCount = filteredCategories.length;
+  const totalPricingRequired = allCategories.reduce(
+    (sum, category) => sum + category.pricingRequiredCount,
+    0
+  );
   const familyCount = filteredCategories.reduce(
     (sum, category) => sum + category.familyCount,
     0
@@ -223,29 +227,27 @@ export function MaterialsByProductFamily({
       <div className="space-y-1">
         <h2 className="text-base font-semibold tracking-tight">Materials</h2>
         <p className="text-sm text-muted-foreground">
-          Your rate is primary when set. Otherwise Quotr benchmark is used
-          where one exists. Browse by category, then product family, then exact
-          purchasable variant.
+          Exact products, from category to the variant an estimate uses. Your
+          rate is used first; a Quotr benchmark fills the gap where one exists.
         </p>
       </div>
 
-      <div className={ratesFilterRowClass} data-rates-filters>
+      {/* UI v5 (mock): search, category and "Needs a price" up front; the
+          rarer filters and view controls sit under More filters. */}
+      <div className="flex flex-wrap items-center gap-2" data-rates-filters>
         <Input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search families, sizes, thickness, keys, work areas"
+          placeholder="Search e.g. GIB, H3.2, kwila"
           aria-label="Search materials"
-          className={cn(
-            ratesFilterControlClass,
-            "sm:col-span-2 lg:max-w-md lg:flex-1"
-          )}
+          className={cn(ratesFilterControlClass, "min-w-0 flex-1 basis-56 lg:max-w-md")}
         />
         <select
           value={categoryFilter}
           onChange={(event) => setCategoryFilter(event.target.value)}
           aria-label="Filter by category"
-          className={ratesFilterControlClass}
+          className={cn(ratesFilterControlClass, "w-auto min-w-40 flex-none")}
         >
           <option value="all">All categories</option>
           {(Object.keys(MATERIAL_CATEGORY_NAMES) as MaterialCategoryId[]).map(
@@ -256,69 +258,95 @@ export function MaterialsByProductFamily({
             )
           )}
         </select>
-        <select
-          value={workAreaFilter}
-          onChange={(event) => setWorkAreaFilter(event.target.value)}
-          aria-label="Filter by work area"
-          className={ratesFilterControlClass}
+        <button
+          type="button"
+          aria-pressed={status === "pricing_required"}
+          onClick={() => setStatus(status === "pricing_required" ? "all" : "pricing_required")}
+          className={cn(
+            "inline-flex h-11 min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] lg:h-9 lg:min-h-9",
+            status === "pricing_required"
+              ? "border-foreground bg-foreground text-background"
+              : "border-border bg-background text-foreground/80"
+          )}
+          data-materials-need-chip
         >
-          <option value="all">All work areas</option>
-          {workAreaOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={status}
-          onChange={(event) =>
-            setStatus(event.target.value as MaterialStatusFilter)
-          }
-          aria-label="Filter by material status"
-          className={ratesFilterControlClass}
-        >
-          {STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <div className="flex gap-2 sm:col-span-2 lg:contents">
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            className={ratesFilterActionClass}
-            onClick={() => setAllExpanded(true)}
-          >
-            Expand all
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="touch"
-            className={ratesFilterActionClass}
-            onClick={() => setAllExpanded(false)}
-          >
-            Collapse all
-          </Button>
-        </div>
+          Needs a price
+          <span className={status === "pricing_required" ? "tabular-nums" : "tabular-nums text-warning"}>
+            {totalPricingRequired}
+          </span>
+        </button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {categoryCount} categor{categoryCount === 1 ? "y" : "ies"} ·{" "}
-        {familyCount} famil{familyCount === 1 ? "y" : "ies"} · {variantCount}{" "}
-        variant{variantCount === 1 ? "" : "s"}
-      </p>
 
-      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={showKeys}
-          onChange={(event) => setShowKeys(event.target.checked)}
-          className="size-4"
-        />
-        Show technical keys
-      </label>
+      <details className="rounded-xl border border-border/60 bg-card text-sm" data-materials-more-filters>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-medium marker:content-none [&::-webkit-details-marker]:hidden">
+          More filters
+          <span className="text-xs font-normal text-muted-foreground">
+            {categoryCount} categor{categoryCount === 1 ? "y" : "ies"} ·{" "}
+            {familyCount} famil{familyCount === 1 ? "y" : "ies"} · {variantCount}{" "}
+            variant{variantCount === 1 ? "" : "s"}
+          </span>
+        </summary>
+        <div className="space-y-3 border-t border-border/60 px-3 py-3">
+          <div className={ratesFilterRowClass}>
+            <select
+              value={workAreaFilter}
+              onChange={(event) => setWorkAreaFilter(event.target.value)}
+              aria-label="Filter by work area"
+              className={ratesFilterControlClass}
+            >
+              <option value="all">All work areas</option>
+              {workAreaOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={status}
+              onChange={(event) =>
+                setStatus(event.target.value as MaterialStatusFilter)
+              }
+              aria-label="Filter by material status"
+              className={ratesFilterControlClass}
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <div className="flex gap-2 sm:col-span-2 lg:contents">
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
+                className={ratesFilterActionClass}
+                onClick={() => setAllExpanded(true)}
+              >
+                Expand all
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="touch"
+                className={ratesFilterActionClass}
+                onClick={() => setAllExpanded(false)}
+              >
+                Collapse all
+              </Button>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={showKeys}
+              onChange={(event) => setShowKeys(event.target.checked)}
+              className="size-4"
+            />
+            Show technical keys
+          </label>
+        </div>
+      </details>
 
       <RateSavedNotice notice={notice} returnHref={returnHref} />
 

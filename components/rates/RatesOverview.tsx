@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * UI v5 Rates overview (mock): four figures — your rates, Quotr benchmarks,
+ * need a price, default margin — then one row per section with what is yours,
+ * what is a benchmark and what still needs a price. Same counts and
+ * navigation as before (buildRatesWorkspaceSummary, onOpenSection).
+ */
+import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   buildRatesWorkspaceSummary,
@@ -13,124 +20,121 @@ type RatesOverviewProps = {
   onOpenSection: (section: RatesWorkspaceSectionId | "defaults" | "waste" | "legacy" | "benchmarks") => void;
 };
 
-function coverageLine(section: RatesWorkspaceSection): string | null {
+function coverageLine(section: RatesWorkspaceSection) {
   const total = section.company + section.benchmark + section.pricingRequired;
   if (section.id === "calibration" || total === 0) return null;
-  return `${section.company} company · ${section.benchmark} Quotr benchmark · ${section.pricingRequired} Pricing Required`;
+  return (
+    <>
+      {section.company} yours · {section.benchmark} benchmark
+      {section.pricingRequired > 0 ? (
+        <>
+          {" · "}
+          <span className="font-semibold text-warning">{section.pricingRequired} need a price</span>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function formatMargin(value: number | null | undefined) {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 }
 
 export function RatesOverview({ state, onOpenSection }: RatesOverviewProps) {
   const summary = buildRatesWorkspaceSummary(state);
   const { coverage, nextAction } = summary;
+  const tiles = [
+    { key: "company", label: "Your rates", value: String(coverage.company), note: "used first on estimates" },
+    { key: "benchmark", label: "Quotr benchmarks", value: String(coverage.benchmark), note: "fill gaps until you set yours" },
+    { key: "need", label: "Need a price", value: String(coverage.pricingRequired), note: "block complete estimates", warn: coverage.pricingRequired > 0 },
+    { key: "margin", label: "Default margin", value: formatMargin(state.settings?.default_margin_percent), note: "on lines without a sell price" },
+  ];
 
   return (
     <div className="space-y-4" data-rates-overview>
-      <section className="rounded-xl border border-border/60 bg-card px-4 py-4">
-        <h2 className="text-base font-semibold tracking-tight">Your rate book</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Company rates you have set, Quotr benchmarks still in use, and rates
-          that still need a price.
-        </p>
-        <dl className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
-          <div className="min-w-0">
-            <dt className="text-[11px] leading-tight text-muted-foreground sm:text-xs">
-              Company rates
-            </dt>
-            <dd className="mt-0.5 text-base font-semibold tabular-nums sm:text-lg">
-              {coverage.company}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-[11px] leading-tight text-muted-foreground sm:text-xs">
-              Quotr benchmarks
-            </dt>
-            <dd className="mt-0.5 text-base font-semibold tabular-nums sm:text-lg">
-              {coverage.benchmark}
-            </dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-[11px] leading-tight text-muted-foreground sm:text-xs">
-              Pricing Required
-            </dt>
-            <dd
-              className="mt-0.5 text-base font-semibold tabular-nums text-[var(--brand-ink)] sm:text-lg"
-              data-rates-pricing-required={coverage.pricingRequired}
-            >
-              {coverage.pricingRequired}
-            </dd>
-          </div>
+      <section className="rounded-2xl bg-card shadow-(--shadow-lift)">
+        <h2 className="sr-only">Your rate book</h2>
+        <dl className="grid grid-cols-2 divide-border/70 sm:grid-cols-4 sm:divide-x">
+          {tiles.map((tile) => (
+            <div key={tile.key} className="min-w-0 px-4 py-4" data-rates-tile={tile.key}>
+              <dt className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{tile.label}</dt>
+              <dd
+                className={tile.warn ? "mt-1 text-2xl font-semibold tabular-nums text-warning" : "mt-1 text-2xl font-semibold tabular-nums"}
+                data-rates-pricing-required={tile.key === "need" ? coverage.pricingRequired : undefined}
+              >
+                {tile.value}
+              </dd>
+              <dd className="text-xs text-muted-foreground">{tile.note}</dd>
+            </div>
+          ))}
         </dl>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm">
-            <span className="font-medium">{nextAction.label}.</span>{" "}
-            <span className="text-muted-foreground">{nextAction.reason}.</span>
-          </p>
-          <Button
-            type="button"
-            size="touch"
-            className="w-full sm:w-auto"
-            onClick={() => onOpenSection(nextAction.section)}
-          >
-            {nextAction.label}
-          </Button>
-        </div>
+        {coverage.pricingRequired > 0 ? (
+          <div className="flex flex-col gap-2 border-t border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm">
+              <span className="font-semibold">{nextAction.label}.</span>{" "}
+              <span className="text-muted-foreground">{nextAction.reason}.</span>
+            </p>
+            <Button type="button" size="touch" className="w-full sm:w-auto" onClick={() => onOpenSection(nextAction.section)}>
+              {nextAction.label}
+            </Button>
+          </div>
+        ) : null}
       </section>
 
-      <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/60 bg-card">
+      <ul className="divide-y divide-border/70 overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)">
         {summary.sections.map((section) => {
           const line = coverageLine(section);
           return (
             <li key={section.id}>
               <button
                 type="button"
-                className="flex min-h-11 w-full flex-col items-start gap-0.5 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-inset"
+                className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-inset"
                 onClick={() => onOpenSection(section.id)}
+                data-rates-section-row={section.id}
               >
-                <span className="text-sm font-medium">{section.label}</span>
-                <span className="text-sm text-muted-foreground">
-                  {section.purpose}
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{section.label}</span>
+                  <span className="block text-sm text-muted-foreground">{section.purpose}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {section.id === "calibration"
+                      ? `Readiness: ${summary.readinessLabel}`
+                      : line ?? "No rates in this section yet."}
+                  </span>
                 </span>
-                {section.id === "calibration" ? (
-                  <span className="text-xs text-muted-foreground">
-                    Readiness: {summary.readinessLabel}
-                  </span>
-                ) : line ? (
-                  <span className="text-xs text-muted-foreground">
-                    {line}
-                  </span>
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    No rates in this section yet.
-                  </span>
-                )}
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
               </button>
             </li>
           );
         })}
       </ul>
 
-      <div className="rounded-xl border border-dashed border-border/70 px-4 py-3">
-        <p className="text-xs font-medium text-muted-foreground">Also available</p>
-        <div className="mt-2 flex flex-wrap gap-2">
+      <section className="rounded-2xl bg-card shadow-(--shadow-lift)" aria-label="More rate settings">
+        <ul className="divide-y divide-border/70">
           {(
             [
-              ["defaults", "Margin and wastage"],
-              ["waste", "Waste disposal"],
-              ["legacy", "Legacy package rates"],
-              ["benchmarks", "Fallback settings"],
+              ["defaults", "Margin and wastage", "Default margin, contingency and material wastage."],
+              ["waste", "Waste disposal", "Disposal rates used for removal and strip-out work."],
+              ["benchmarks", "Fallback settings", "When Quotr benchmarks fill gaps in your rates."],
+              ["legacy", "Legacy package rates", "Older package rates, kept for reference."],
             ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className="min-h-11 rounded-full border border-border/60 bg-card px-3 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
-              onClick={() => onOpenSection(id)}
-            >
-              {label}
-            </button>
+          ).map(([id, label, purpose]) => (
+            <li key={id}>
+              <button
+                type="button"
+                className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-inset"
+                onClick={() => onOpenSection(id)}
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{purpose}</span>
+                </span>
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+              </button>
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+      </section>
     </div>
   );
 }

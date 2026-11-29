@@ -94,11 +94,11 @@ const RW_GROUPS = [
 function headerSummary(group: ProductivityWorkAreaGroup): string {
   const parts = [
     `${group.operationCount} operation${group.operationCount === 1 ? "" : "s"}`,
-    `${group.customisedCount} customised`,
-    `${group.benchmarkCount} Quotr benchmark${group.benchmarkCount === 1 ? "" : "s"}`,
   ];
+  // UI v5 (mock): what is yours and what needs a rate; benchmarks fill the rest.
+  if (group.customisedCount > 0) parts.push(`${group.customisedCount} yours`);
   if (group.pricingRequiredCount > 0) {
-    parts.push(`${group.pricingRequiredCount} pricing required`);
+    parts.push(`${group.pricingRequiredCount} need a rate`);
   }
   return parts.join(" · ");
 }
@@ -242,7 +242,8 @@ export function ProductivityByWorkArea({
           Labour productivity
         </h3>
         <p className="text-sm text-muted-foreground">
-          Hours required per unit. Lower values mean less labour time.
+          Hours required per unit. Lower values mean less labour time. Hours ×
+          your labour cost gives the labour cost on new estimates.
         </p>
       </div>
 

@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 export type SectionNavItem = {
   id: string;
   label: string;
+  /** Optional warning count shown after the label (e.g. rates that need a price). */
+  count?: number;
 };
 
 type SettingsSectionNavProps = {
@@ -61,6 +63,11 @@ export function SettingsSectionNav({
               )}
             >
               {item.label}
+              {item.count ? (
+                <span className="ml-1.5 font-semibold text-warning" aria-label={`, ${item.count} need attention`}>
+                  {item.count}
+                </span>
+              ) : null}
             </button>
           );
         })}

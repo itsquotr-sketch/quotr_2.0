@@ -1,11 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { SettingsSectionNav } from "@/components/layout/section-nav";
 import { getRatesPageState } from "@/lib/rates/actions";
+import { buildRatesWorkspaceSummary } from "@/lib/rates/rates-workspace-summary";
 import type { RatesPageRate, RatesPageState } from "@/lib/rates/types";
 import {
   parseRatesSection,
@@ -130,6 +131,14 @@ export function RatesPageContent({
 
   const view = viewFor(activeSection);
   const navActive = navIdFor(activeSection);
+  // UI v5 (mock): each tab shows how many of its rates still need a price.
+  const needCounts = useMemo(
+    () =>
+      new Map<string, number>(
+        buildRatesWorkspaceSummary(state).sections.map((section) => [section.id, section.pricingRequired])
+      ),
+    [state]
+  );
   const showNonDefault =
     view === "materials" ||
     view === "labour" ||
@@ -202,7 +211,10 @@ export function RatesPageContent({
         </select>
       </label>
       <SettingsSectionNav
-        items={[...RATES_SECTIONS]}
+        items={RATES_SECTIONS.map((section) => ({
+          ...section,
+          count: needCounts.get(section.id) ?? 0,
+        }))}
         activeId={navActive}
         onChange={selectSection}
         label="Rates sections"

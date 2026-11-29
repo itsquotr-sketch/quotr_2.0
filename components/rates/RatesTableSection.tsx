@@ -111,6 +111,80 @@ function RateMobileCard({
     ? `h/${formatRateUnit(entry.unit)}`
     : formatRateUnit(entry.unit);
 
+  const actions = readOnly ? (
+    <span className="text-sm text-muted-foreground">—</span>
+  ) : (
+    <div className="flex flex-wrap justify-end gap-1 lg:flex-col">
+      {canAdopt ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="touch"
+          className="h-11 min-h-11 px-2 text-xs lg:h-9 lg:min-h-9 lg:w-full lg:whitespace-normal"
+          onClick={onAdoptBenchmark}
+        >
+          {productivity ? "Use starter hours" : "Use benchmark cost"}
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        variant="outline"
+        size="touch"
+        className="h-11 min-h-11 lg:h-9 lg:min-h-9 lg:w-full"
+        onClick={onEdit}
+      >
+        <Pencil className="mr-1 size-3.5" />
+        {hasCompanyRate ? "Edit" : "Add"}
+      </Button>
+    </div>
+  );
+
+  // UI v5 (mock): Item · Your cost · Charge-out · Edit. Unit, source and the
+  // Quotr benchmark sit under the name instead of in their own columns.
+  if (!productivity) {
+    const needsPrice = statusLabel === "Pricing Required";
+    return (
+      <RateGridRow
+        columns={moneyRateColumns}
+        data-rate-key={entry.item_key}
+        data-rate-authority={statusLabel}
+      >
+        <div className="min-w-0">
+          <p className="text-sm font-semibold leading-snug">{labelColumn}</p>
+          <p className="text-xs text-muted-foreground">
+            per {unitLabel}
+            {" · "}
+            <span className={needsPrice ? "font-semibold text-warning" : undefined}>{statusLabel}</span>
+            {entry.defaultCostRate != null && hasCompanyRate ? ` · benchmark ${benchmarkDisplay}` : ""}
+          </p>
+          {entry.trade ? (
+            <p className="line-clamp-2 text-xs text-muted-foreground">{entry.trade}</p>
+          ) : null}
+        </div>
+        <RateField label="Your cost" align="end" attention={needsPrice}>
+          {hasCompanyRate ? yourRateDisplay : entry.defaultCostRate != null ? (
+            <span className="text-muted-foreground">{benchmarkDisplay}</span>
+          ) : (
+            "—"
+          )}
+        </RateField>
+        <RateField label="Charge-out" align="end">
+          {charge.value != null ? formatMoney(charge.value) : "—"}
+          {charge.value != null ? (
+            <span className="block text-xs text-muted-foreground">
+              {charge.isCustom ? "Your charge-out" : `from ${companyGrossMarginPercent}% margin`}
+            </span>
+          ) : null}
+          <span className="sr-only">Recommended charge-out</span>
+        </RateField>
+        <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:flex-col lg:items-stretch">
+          <span className="text-xs text-muted-foreground lg:sr-only">Action</span>
+          {actions}
+        </div>
+      </RateGridRow>
+    );
+  }
+
   return (
     <RateGridRow
       columns={productivity ? productivityRateColumns : moneyRateColumns}
@@ -145,33 +219,7 @@ function RateMobileCard({
       )}
       <div className="flex min-h-11 items-center justify-between gap-2 lg:min-h-0 lg:flex-col lg:items-stretch">
         <span className="text-xs text-muted-foreground lg:sr-only">Action</span>
-        {readOnly ? (
-          <span className="text-sm text-muted-foreground">—</span>
-        ) : (
-          <div className="flex flex-wrap justify-end gap-1 lg:flex-col">
-            {canAdopt ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="touch"
-                className="h-11 min-h-11 px-2 text-xs lg:h-9 lg:min-h-9 lg:w-full lg:whitespace-normal"
-                onClick={onAdoptBenchmark}
-              >
-                {productivity ? "Use starter hours" : "Use benchmark cost"}
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              className="h-11 min-h-11 lg:h-9 lg:min-h-9 lg:w-full"
-              onClick={onEdit}
-            >
-              <Pencil className="mr-1 size-3.5" />
-              {hasCompanyRate ? "Edit" : "Add"}
-            </Button>
-          </div>
-        )}
+        {actions}
       </div>
     </RateGridRow>
   );
@@ -454,10 +502,7 @@ export function RatesTableSection({
                                   ]
                                 : [
                                     { text: "Item" },
-                                    { text: "Your rate", align: "end" },
-                                    { text: "Quotr benchmark", align: "end" },
-                                    { text: "Unit" },
-                                    { text: "Status" },
+                                    { text: "Your cost", align: "end" },
                                     { text: "Charge-out", align: "end" },
                                     { text: "Action", align: "end" },
                                   ]

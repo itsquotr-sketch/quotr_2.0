@@ -25,7 +25,7 @@ export default async function RatesPage({ searchParams }: RatesPageProps) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <PageHeader
         title="Rates"
-        description="Company costs, Quotr benchmarks, and rates that still need a price."
+        description="Your costs and sell prices come first. Quotr benchmarks fill the gaps and are always labelled."
         wrapDescription
         actions={<UserMenu className="hidden md:inline-flex" />}
       />

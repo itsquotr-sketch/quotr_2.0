@@ -98,9 +98,11 @@ check(
 check(
   "overview uses live coverage and one next action",
   overview.includes("data-rates-overview") &&
-    overview.includes("Company rates") &&
+    // UI v5 (mock): tiles read Your rates / Quotr benchmarks / Need a price / Default margin.
+    overview.includes("Your rates") &&
     overview.includes("Quotr benchmarks") &&
-    overview.includes("Pricing Required") &&
+    overview.includes("Need a price") &&
+    overview.includes("Default margin") &&
     overview.includes("nextAction.label") &&
     summary.includes("buildMaterialRegistry") &&
     summary.includes("buildProductivityRegistry") &&
