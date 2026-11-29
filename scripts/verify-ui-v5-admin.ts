@@ -46,5 +46,12 @@ check("A11 Plan & billing: current plan card keeps Manage billing / Upgrade", bi
 check("A12 Analytics: figures in one card", read("components/analytics/analytics-view.tsx").includes("summaryCardClass"));
 check("A13 Phone More menu says Plan & billing", read("components/layout/mobile-menu-sheet.tsx").includes('"Plan & billing"'));
 
+const jobsList = read("components/projects/DashboardProjectList.tsx");
+const jobsLoader = read("lib/dashboard/load-dashboard-page.ts");
+check("A16 Jobs: search and stage chips with counts in one card", jobsList.includes("data-jobs-filters") && jobsList.includes("filterCounts[value]") && jobsLoader.includes("filterCounts[option.value]"));
+check("A17 Jobs: Job · Stage · Value incl GST · Next step · Updated", ["<span>Job</span>", "Value incl GST", "<span>Next step</span>", "<span>Updated</span>"].every((t) => jobsList.includes(t)) && read("components/projects/ProjectRow.tsx").includes("formatJobValue"));
+check("A18 Jobs: value is the latest quote total, else the pricing total (incl GST)", jobsLoader.includes("value_incl_gst: quoteTotal ?? pricingTotal") && jobsLoader.includes("project.quote_number]"));
+check("A19 Jobs phone: card with value, stage and next step", read("components/projects/ProjectMobileCard.tsx").includes("formatJobValue") && read("components/projects/ProjectMobileCard.tsx").includes("ChevronRight"));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

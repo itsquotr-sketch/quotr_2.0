@@ -184,10 +184,11 @@ check(
 );
 check(
   "Projects workspace groups search, filters, and list",
-  projectList.includes("rounded-xl") &&
-    projectList.includes("Search projects") &&
+  // UI v5 (mock): one card with search and stage chips; the list says "jobs".
+  projectList.includes("rounded-2xl") &&
+    projectList.includes("Search jobs") &&
     projectList.includes("DASHBOARD_FILTER_OPTIONS") &&
-    projectList.includes('id="dashboard-status-filter"')
+    projectList.includes("data-jobs-filters")
 );
 const filterOptions = read("lib/projects/status.ts");
 check(

@@ -9,7 +9,6 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useIsDesktop, useMediaQuery } from "@/lib/hooks/use-media-query";
 import { PROJECT_REGISTER_GRID } from "@/lib/projects/register-columns";
 import {
@@ -19,19 +18,33 @@ import {
 import type { DashboardProjectListItem, ProjectListFilter } from "@/lib/projects/types";
 import { cn } from "@/lib/utils";
 
-const filterSelectClassName = cn(
-  "h-11 min-h-11 w-full rounded-xl border border-border/80 bg-card px-3 text-base outline-none transition-[color,box-shadow]",
-  "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
-  "disabled:cursor-not-allowed disabled:opacity-50"
-);
-
 export const PROJECT_REGISTER_PAGE_SIZE = 24;
+
+/** UI v5 (mock): plain names for the stage filters. Values are unchanged. */
+const FILTER_LABELS: Partial<Record<ProjectListFilter, string>> = {
+  lead: "Leads",
+  estimate_ready: "Pricing",
+  quote_draft: "Quote drafts",
+  quote_sent: "Quotes out",
+};
+
+/** Active first, as in the mock; All sits before Archived. */
+const FILTER_ORDER: ProjectListFilter[] = [
+  "active",
+  ...DASHBOARD_FILTER_OPTIONS.map((option) => option.value).filter(
+    (value) => value !== "active" && value !== "all" && value !== "archived"
+  ),
+  "all",
+  "archived",
+];
 
 type DashboardProjectListProps = {
   projects: DashboardProjectListItem[];
   initialFilter: ProjectListFilter;
   initialSearch: string;
   canCreateProject?: boolean;
+  /** How many jobs each filter holds, before search. */
+  filterCounts?: Partial<Record<ProjectListFilter, number>>;
 };
 
 export function DashboardProjectList({
@@ -39,6 +52,7 @@ export function DashboardProjectList({
   initialFilter,
   initialSearch,
   canCreateProject = false,
+  filterCounts = {},
 }: DashboardProjectListProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -77,96 +91,93 @@ export function DashboardProjectList({
     [router, searchParams]
   );
 
-  const emptyTitle =
-    initialSearch.trim().length > 0
-      ? "No projects match your search."
-      : isLifecycleArchiveFilter(initialFilter)
-        ? "No archived projects."
-        : initialFilter === "all"
-          ? "No projects yet."
-          : initialFilter === "active"
-            ? "No active projects yet."
-            : `No ${DASHBOARD_FILTER_OPTIONS.find((option) => option.value === initialFilter)?.label.toLowerCase() ?? "matching"} projects.`;
+  const labelFor = (value: ProjectListFilter) =>
+    FILTER_LABELS[value] ??
+    DASHBOARD_FILTER_OPTIONS.find((option) => option.value === value)?.label ??
+    value;
+  const searching = initialSearch.trim().length > 0;
 
-  const emptyDescription =
-    initialSearch.trim().length > 0
-      ? "Try a different search term or clear the filter."
-      : isLifecycleArchiveFilter(initialFilter)
-        ? "Archived projects will appear here."
+  const emptyTitle = searching
+    ? `No jobs match “${initialSearch.trim()}”`
+    : isLifecycleArchiveFilter(initialFilter)
+      ? "No archived jobs."
+      : initialFilter === "all"
+        ? "No jobs yet."
         : initialFilter === "active"
-          ? "Create your first project to start estimating."
-          : "Try a different status filter or create a new project.";
+          ? "No active jobs yet."
+          : `No jobs in ${labelFor(initialFilter).toLowerCase()}.`;
+
+  const emptyDescription = searching
+    ? "Search looks at job name, client, address and quote number."
+    : isLifecycleArchiveFilter(initialFilter)
+      ? "Archived jobs will appear here."
+      : initialFilter === "active"
+        ? "Create your first job to start estimating."
+        : "Try a different stage or create a new job.";
 
   const visibleProjects = projects.slice(0, visibleCount);
   const remaining = projects.length - visibleProjects.length;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
-      <div className="space-y-3 border-b border-border/70 p-3">
+    <div className="overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift)" data-jobs-list>
+      <div className="flex flex-wrap items-center gap-3 border-b border-border/70 px-4 py-3 lg:px-5">
         <form
-          className="relative min-w-0"
+          className="relative w-full min-w-0 lg:w-80"
+          role="search"
           onSubmit={(event) => {
             event.preventDefault();
             const formData = new FormData(event.currentTarget);
             updateParams({ q: String(formData.get("q") ?? "") });
           }}
         >
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             type="search"
             name="q"
-            placeholder="Search by title, client, or address…"
+            placeholder="Search jobs, clients or Q-numbers"
             defaultValue={initialSearch}
-            className="h-11 min-h-11 pl-9 md:h-10 md:min-h-10"
-            aria-label="Search projects"
+            className="h-11 min-h-11 rounded-xl pl-9 md:h-10 md:min-h-10"
+            aria-label="Search jobs"
           />
         </form>
 
-        <div className="space-y-1 md:hidden">
-          <Label htmlFor="dashboard-status-filter" className="text-xs text-muted-foreground">
-            Status
-          </Label>
-          <select
-            id="dashboard-status-filter"
-            aria-label="Filter projects by status"
-            disabled={isPending}
-            value={initialFilter}
-            onChange={(event) =>
-              updateParams({
-                filter: event.target.value as ProjectListFilter,
-              })
-            }
-            className={filterSelectClassName}
-          >
-            {DASHBOARD_FILTER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label === "All" ? "All projects" : option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="hidden md:-mx-0 md:block">
-          <div className="flex flex-wrap gap-1.5">
-            {DASHBOARD_FILTER_OPTIONS.map((option) => (
+        <div
+          className="-mx-4 flex w-[calc(100%+2rem)] gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:w-auto lg:flex-1 lg:flex-wrap lg:overflow-visible lg:px-0"
+          role="group"
+          aria-label="Filter jobs by stage"
+          data-jobs-filters
+        >
+          {FILTER_ORDER.map((value) => {
+            const pressed = initialFilter === value;
+            const count = filterCounts[value];
+            return (
               <button
-                key={option.value}
+                key={value}
                 type="button"
                 disabled={isPending}
-                onClick={() => updateParams({ filter: option.value })}
+                onClick={() => updateParams({ filter: value })}
                 className={cn(
-                  "inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
-                  initialFilter === option.value
-                    ? "border-[var(--brand-orange-muted)] bg-[var(--brand-orange-muted)] text-foreground"
-                    : "border-border/60 bg-card text-muted-foreground hover:border-border hover:text-foreground"
+                  "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]",
+                  pressed
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-card text-foreground/75 hover:text-foreground"
                 )}
-                aria-pressed={initialFilter === option.value}
+                aria-pressed={pressed}
               >
-                {option.label}
+                {labelFor(value)}
+                {count != null ? (
+                  <span className={cn("tabular-nums text-xs", pressed ? "text-background/75" : "text-muted-foreground")}>{count}</span>
+                ) : null}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
+        {isPending ? (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" role="status">
+            <Loader2 className="size-3 animate-spin" aria-hidden />
+            Updating…
+          </span>
+        ) : null}
       </div>
 
       {projects.length === 0 ? (
@@ -174,39 +185,29 @@ export function DashboardProjectList({
           title={emptyTitle}
           description={emptyDescription}
           action={
-            canCreateProject &&
-            initialFilter === "active" &&
-            !initialSearch.trim() ? (
+            searching ? (
+              <Button variant="outline" size="touch" onClick={() => updateParams({ q: "" })}>
+                Clear search
+              </Button>
+            ) : canCreateProject && initialFilter === "active" ? (
               <NewProjectDialog trigger={<Button size="touch">New job</Button>} />
             ) : undefined
           }
         />
       ) : (
         <div className="min-w-0">
-          <div className="flex items-center gap-2 px-3 py-2">
-            <p className="text-xs font-medium text-muted-foreground">
-              {remaining > 0
-                ? `Showing ${visibleProjects.length} of ${projects.length}`
-                : `${projects.length} project${projects.length === 1 ? "" : "s"}`}
-            </p>
-            {isPending ? (
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                <Loader2 className="size-3 animate-spin" />
-                Updating…
-              </span>
-            ) : null}
-          </div>
           {showColumns ? (
             <div
               className={cn(
                 PROJECT_REGISTER_GRID,
-                "border-b border-border/70 px-3 py-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+                "border-b border-border/70 px-5 py-2 text-xs font-medium tracking-wide text-muted-foreground uppercase"
               )}
             >
-              <span>Project</span>
+              <span>Job</span>
               <span>Stage</span>
+              <span className="text-right">Value incl GST</span>
+              <span>Next step</span>
               <span>Updated</span>
-              <span>Next</span>
               <span className="sr-only">Actions</span>
             </div>
           ) : null}
@@ -227,21 +228,25 @@ export function DashboardProjectList({
               )
             )}
           </div>
-          {remaining > 0 ? (
-            <div className="border-t border-border/70 px-3 py-2 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-2.5 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-5">
+            <p className="text-xs text-muted-foreground">
+              {remaining > 0
+                ? `Showing ${visibleProjects.length} of ${projects.length} jobs`
+                : `${projects.length} job${projects.length === 1 ? "" : "s"}`}
+            </p>
+            {remaining > 0 ? (
               <Button
                 type="button"
                 variant="outline"
                 size="touch"
-                className="w-full sm:w-auto"
                 onClick={() =>
                   setVisibleCount((count) => count + PROJECT_REGISTER_PAGE_SIZE)
                 }
               >
                 Load more
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       )}
     </div>

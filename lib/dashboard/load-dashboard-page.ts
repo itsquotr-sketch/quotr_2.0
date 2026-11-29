@@ -23,7 +23,7 @@ import {
   probeProjectSchemaColumns,
   withLifecycleDefaults,
 } from "@/lib/projects/query-utils";
-import { ACTIVE_PIPELINE_STATUSES } from "@/lib/projects/status";
+import { ACTIVE_PIPELINE_STATUSES, DASHBOARD_FILTER_OPTIONS } from "@/lib/projects/status";
 import type {
   DashboardPipelineSummary,
   ProjectListFilter,
@@ -48,6 +48,8 @@ const EMPTY_SUMMARY: DashboardPipelineSummary = {
 
 export type DashboardPageData = {
   projects: ProjectListItem[];
+  /** UI v5: how many jobs each Jobs list filter holds (before search). */
+  filterCounts: Partial<Record<ProjectListFilter, number>>;
   summary: DashboardPipelineSummary;
   readiness: CompanySetupReadiness;
   hasProjects: boolean;
@@ -120,6 +122,26 @@ function mapQuoteSummary(row: {
   };
 }
 
+function moneyOrNull(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+/** UI v5 Jobs list: the latest quote's total, else the pricing total (incl GST). */
+function jobValue(
+  quote: QuoteSummary | null,
+  quoteRows: Map<string, { total_incl_gst?: unknown; quote_number?: unknown }>,
+  pricingTotal: number | null
+): { value_incl_gst: number | null; quote_number: string | null } {
+  const row = quote ? quoteRows.get(quote.id) : undefined;
+  const quoteTotal = row ? moneyOrNull(row.total_incl_gst) : null;
+  return {
+    value_incl_gst: quoteTotal ?? pricingTotal,
+    quote_number: row && typeof row.quote_number === "string" ? row.quote_number : null,
+  };
+}
+
 export async function loadDashboardPageData(options: {
   filter: ProjectListFilter;
   search: string;
@@ -129,6 +151,7 @@ export async function loadDashboardPageData(options: {
     const readiness = await getCompanySetupReadiness();
     return {
       projects: [],
+      filterCounts: {},
       summary: EMPTY_SUMMARY,
       readiness,
       hasProjects: false,
@@ -183,14 +206,14 @@ export async function loadDashboardPageData(options: {
       ),
     supabase
       .from("pricing_documents")
-      .select("id, status, project_id, created_at, needs_recalibration")
+      .select("id, status, project_id, created_at, needs_recalibration, total_incl_gst")
       .eq("org_id", orgId)
       .neq("status", "archived")
       .order("created_at", { ascending: false }),
     supabase
       .from("quotes")
       .select(
-        "id, status, pricing_document_id, created_at, revision_number, superseded_by_quote_id, project_id, quote_number, sent_at, viewed_at, accepted_at, declined_at"
+        "id, status, pricing_document_id, created_at, revision_number, superseded_by_quote_id, project_id, quote_number, sent_at, viewed_at, accepted_at, declined_at, total_incl_gst"
       )
       .eq("org_id", orgId)
       .neq("status", "archived")
@@ -224,7 +247,7 @@ export async function loadDashboardPageData(options: {
       const fallback = await supabase
         .from("quotes")
         .select(
-          "id, status, pricing_document_id, created_at, project_id, quote_number, sent_at, viewed_at, accepted_at, declined_at"
+          "id, status, pricing_document_id, created_at, project_id, quote_number, sent_at, viewed_at, accepted_at, declined_at, total_incl_gst"
         )
         .eq("org_id", orgId)
         .neq("status", "archived")
@@ -267,8 +290,10 @@ export async function loadDashboardPageData(options: {
   );
 
   const pricingByProject = new Map<string, PricingSummary>();
+  const pricingTotalByProject = new Map<string, number | null>();
   for (const row of pricingResult.data ?? []) {
     if (!pricingByProject.has(row.project_id)) {
+      pricingTotalByProject.set(row.project_id, moneyOrNull(row.total_incl_gst));
       pricingByProject.set(row.project_id, {
         id: row.id,
         status: row.status as PricingSummary["status"],
@@ -289,6 +314,10 @@ export async function loadDashboardPageData(options: {
     const picked = pickLatestQuoteSummary(summaries);
     if (picked) quoteByProject.set(projectId, picked);
   }
+  // UI v5 Jobs list: value and number of each job's latest quote.
+  const quoteRowById = new Map(
+    (quoteRows ?? []).map((row) => [String(row.id), row as { total_incl_gst?: unknown; quote_number?: unknown }])
+  );
 
   const missingPriceLineCounts = missingPriceLinesResult.error
     ? null
@@ -302,6 +331,11 @@ export async function loadDashboardPageData(options: {
       estimate_is_stale: estimate?.is_stale ?? false,
       pricing_summary: pricingByProject.get(project.id) ?? null,
       quote_summary: quoteByProject.get(project.id) ?? null,
+      ...jobValue(
+        quoteByProject.get(project.id) ?? null,
+        quoteRowById,
+        pricingTotalByProject.get(project.id) ?? null
+      ),
       missing_price_line_count: missingPriceLineCounts
         ? (missingPriceLineCounts.get(project.id) ?? 0)
         : null,
@@ -320,7 +354,7 @@ export async function loadDashboardPageData(options: {
   const search = options.search.trim().toLowerCase();
   if (search) {
     listed = listed.filter((project) => {
-      const haystack = [project.title, project.client_name, project.site_address]
+      const haystack = [project.title, project.client_name, project.site_address, project.quote_number]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
@@ -369,8 +403,19 @@ export async function loadDashboardPageData(options: {
     projectTitle: titleById.get(item.projectId) ?? item.projectTitle,
   }));
 
+  const filterCounts: Partial<Record<ProjectListFilter, number>> = {};
+  for (const option of DASHBOARD_FILTER_OPTIONS) {
+    filterCounts[option.value] = applyProjectListFilter(
+      commercialProjects,
+      option.value,
+      schema.lifecycleAvailable,
+      schema.businessStatusAvailable
+    ).length;
+  }
+
   return {
     projects,
+    filterCounts,
     summary,
     readiness,
     hasProjects,

@@ -63,16 +63,15 @@ check(
   /grid-cols-2/.test(statusRow) && /lg:grid-cols-4/.test(statusRow)
 );
 check(
-  "6 Status dropdown remains canonical mobile filter",
-  projectList.includes('id="dashboard-status-filter"') &&
+  // UI v5 (mock): the stage chips replace the phone dropdown; they scroll sideways.
+  "6 stage chips are the canonical filter on every size",
+  projectList.includes("data-jobs-filters") &&
     projectList.includes("DASHBOARD_FILTER_OPTIONS") &&
-    projectList.includes("md:hidden")
+    projectList.includes("overflow-x-auto")
 );
 check(
-  "7 desktop pills remain",
-  /rounded-full border px-3 py-1\.5/.test(projectList) &&
-    (projectList.includes("hidden md:block") ||
-      projectList.includes("hidden md:-mx-0 md:block"))
+  "7 filter chips remain",
+  /rounded-full border px-3/.test(projectList) && projectList.includes("aria-pressed")
 );
 check(
   "8 New job CTA remains (empty states; the shell owns the main New job action)",

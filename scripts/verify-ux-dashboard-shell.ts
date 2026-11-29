@@ -208,7 +208,8 @@ check(
   read("app/(protected)/app/projects/page.tsx").includes(
     'params.filter ? parseProjectListFilter(params.filter) : "active"'
   ) &&
-    read("components/projects/DashboardProjectList.tsx").includes("Search projects") &&
+    // UI v5: the search is labelled "Search jobs".
+    read("components/projects/DashboardProjectList.tsx").includes("Search jobs") &&
     read("components/projects/DashboardProjectList.tsx").includes("DASHBOARD_FILTER_OPTIONS") &&
     read("components/projects/DashboardProjectList.tsx").includes("PROJECT_REGISTER_PAGE_SIZE = 24") &&
     read("components/projects/DashboardProjectList.tsx").includes("Load more") &&
@@ -461,7 +462,8 @@ const registerGrid = read("lib/projects/register-columns.ts");
 check(
   "projects header and rows share one grid",
   registerGrid.includes("minmax(0,1fr)") &&
-    registerGrid.includes("minmax(13rem,15rem)") &&
+    // UI v5 (mock): Job · Stage · Value incl GST · Next step · Updated.
+    registerGrid.includes("minmax(11rem,14rem)") &&
     read("components/projects/ProjectRow.tsx").includes("PROJECT_REGISTER_GRID") &&
     read("components/projects/DashboardProjectList.tsx").includes("PROJECT_REGISTER_GRID") &&
     read("components/projects/ProjectRow.tsx").includes("whitespace-nowrap text-sm")

@@ -50,6 +50,13 @@ export type ProjectListItem = Project & {
   scope_coverage_gap_count?: number | null;
   pricing_summary: PricingSummary | null;
   quote_summary: QuoteSummary | null;
+  /**
+   * UI v5 Jobs list: the client price incl GST — the latest quote's total,
+   * else the latest pricing total. Null when neither exists yet.
+   */
+  value_incl_gst?: number | null;
+  /** Latest quote number, for search. */
+  quote_number?: string | null;
 };
 
 export type CreateProjectInput = ProjectDetailsInput;
