@@ -308,7 +308,8 @@ function staticMain() {
   assert("a lump sum has no borrowed quantity", byTitle("Price the cladding as a lump sum")?.unit === "lump_sum" && byTitle("Price the cladding as a lump sum")?.quantity === "");
   assert("millimetres are not read as metres", parseScheduleMeasure("10 mm plasterboard") === null && byTitle("10 mm cladding packers")?.quantity === "");
   assert("25 m² cannot be sent as 25 item", Boolean(mismatchedScheduleQuantity("25", "item", "25 m²")) && mismatchedScheduleQuantity("25", "m2", "25 m²") === null);
-  assert("public request names the work", pub.includes("The work requested") && pub.includes("Your price and qualifications"));
+  // UI v5: the form heading is now "Your price"; qualifications sit inside it.
+  assert("public request names the work", pub.includes("The work requested") && pub.includes('"Your price"') && pub.includes("What’s included"));
   assert("scope change is not an ordinary answer", questions.includes("SCOPE_CHANGE") && actions.includes("SCOPE_CHANGE"));
   assert("questions notify editors only", questions.includes("rfq_question") && questions.includes("'owner', 'admin', 'estimator'") && !questions.includes("'viewer'"));
   const priceNotice = read("supabase/migrations/107_rfq_price_notification.sql");

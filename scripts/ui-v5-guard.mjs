@@ -56,7 +56,7 @@ const PHASES = {
   rates: ["verify-ui-v5-admin", "verify-rates-materials-ui-01", "verify-rates-productivity-ui-01", "verify-rates-presentation-closeout", "verify-ux-01j-rates-calibration"],
   analytics: ["verify-analytics-01"],
   settings: ["verify-ui-v5-admin", "verify-ux-01j4-company-team", "verify-branding-p0-company-logo"],
-  public: ["verify-quote-safety", "verify-quote-display-v1c-final-close"],
+  public: ["verify-ui-v5-public", "verify-quote-safety", "verify-quote-display-v1c-final-close", "verify-rfq-01", "verify-variations-04-final-closure", "verify-variations-v1-r1-work-areas-and-response-ux"],
 };
 const PROTECTED = [/^supabase\//, /^lib\/commercial-engine\//, /^lib\/quotes\/(mappers|delivery-client-payload|actions)\.ts$/, /^lib\/auth\//, /^app\/api\//, /^app\/auth\//, /^middleware\.ts$/, /^lib\/supabase\//, /^lib\/billing\//, /^\.cursor\/rules\/preview-auth-stability\.mdc$/, /^lib\/estimate\/adjustments\.ts$/];
 const CLIENT_FACING = [/^app\/q\//, /^app\/v\//, /^app\/r\//, /\/print\//, /^components\/quotes\/Quote(Public|Template|Print)/, /^components\/variations\/Variation(Public|Document|ClientResponse)/, /^components\/rfqs\/RfqPublic/];
