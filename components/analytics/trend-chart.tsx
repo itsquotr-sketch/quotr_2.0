@@ -44,10 +44,10 @@ export function TrendChart({ trend, unavailableReason }: TrendChartProps) {
     : null;
 
   return (
-    <section className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-4" data-analytics-trend={density}>
+    <section className="min-w-0 rounded-2xl bg-card px-4 py-4 shadow-(--shadow-lift)" data-analytics-trend={density}>
       <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-medium">Commercial activity</h2>
+            <h2 className="text-base font-semibold">Sent and accepted</h2>
           </div>
         {density === "chart" ? (
           <div className="flex gap-2" role="group" aria-label="Chart series">

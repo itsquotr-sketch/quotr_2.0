@@ -25,6 +25,9 @@ check("A4 Materials: Needs a price chip; rarer filters under More filters", mate
 const productivity = read("components/rates/ProductivityByWorkArea.tsx");
 check("A14 Every rate section shares the header, toolbar, empty state and four columns", [materials, productivity, table].every((src) => src.includes("<RatesSectionHeader") && src.includes("<RatesToolbar") && src.includes("<RatesEmpty") && src.includes("moneyRateColumns")));
 
+const analytics = read("components/analytics/analytics-view.tsx");
+check("A15 Analytics: Quotes sent / Win rate / Accepted value / Estimates, averages, bars, quick ranges", ["label=\"Quotes sent\"", "label=\"Win rate\"", "label=\"Accepted value\"", "data-analytics-averages"].every((t) => analytics.includes(t)) && read("components/analytics/work-areas.tsx").includes("data-analytics-work-area-bars") && read("components/analytics/period-filters.tsx").includes("data-analytics-quick-ranges"));
+
 const customers = read("components/customers/CustomersDirectory.tsx");
 const subbies = read("components/subcontractors/SubcontractorsDirectory.tsx");
 const contactsNav = read("components/contacts/ContactsSectionBody.tsx");
