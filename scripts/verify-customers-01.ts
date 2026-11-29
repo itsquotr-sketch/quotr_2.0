@@ -124,7 +124,8 @@ function staticMain() {
   assert("directory edit uses projects.edit", customerActions.includes('requireCustomerContext("projects.edit")'));
 
   section("UI");
-  assert("page heading and copy", page.includes("CustomersDirectory") && page.includes("Save customer details for faster project setup."));
+  // UI v5 (mock): one Contacts line for both tabs.
+  assert("page heading and copy", page.includes("CustomersDirectory") && page.includes("Clients you quote and subbies you ask for prices."));
   assert("contacts title", read("components/contacts/ContactsPageFrame.tsx").includes('title="Contacts"') && page.includes('section="customers"'));
   assert("legacy customer URL redirects into Contacts", legacy.includes('redirect(') && legacy.includes("/app/contacts") && legacy.includes("archived=1"));
   assert("viewer gates", page.includes("memberCanCreateProjects") && page.includes("memberCanEditProjects"));

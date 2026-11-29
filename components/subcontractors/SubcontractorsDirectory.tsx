@@ -32,7 +32,25 @@ const selectClass =
   "h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm sm:max-w-xs";
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1.15fr)_6.5rem_minmax(11.5rem,auto)] items-center gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.15fr)_6.5rem_minmax(11.5rem,auto)]";
+  "grid grid-cols-[minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(11.5rem,auto)] items-center gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(11.5rem,auto)]";
+
+function TradeTags({ types }: { types: readonly string[] }) {
+  if (types.length === 0) return <span className="text-sm text-muted-foreground">No trades yet</span>;
+  const labels = types.map((type) => workAreaLabels([type]));
+  const shown = labels.slice(0, 3);
+  return (
+    <span className="flex flex-wrap gap-1" title={labels.join(", ")}>
+      {shown.map((label) => (
+        <span key={label} className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground/80">
+          {label}
+        </span>
+      ))}
+      {labels.length > shown.length ? (
+        <span className="px-1 text-xs text-muted-foreground">+{labels.length - shown.length}</span>
+      ) : null}
+    </span>
+  );
+}
 
 function primaryContact(subcontractor: Subcontractor): SubcontractorContact | null {
   return (
@@ -40,12 +58,6 @@ function primaryContact(subcontractor: Subcontractor): SubcontractorContact | nu
     subcontractor.contacts[0] ??
     null
   );
-}
-
-function contactLine(contact: SubcontractorContact | null): string {
-  if (!contact) return "No contact yet";
-  const reach = contact.email ?? contact.phone;
-  return reach ? `${contact.name} · ${reach}` : contact.name;
 }
 
 function StatusBadge({ archived }: { archived: boolean }) {
@@ -192,52 +204,52 @@ export function SubcontractorsDirectory({
       {visible.length > 0 ? (
         <>
           <div
-            className="hidden overflow-hidden rounded-xl border border-border/60 bg-card md:block"
+            className="hidden overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift) md:block"
             data-subcontractor-list="aligned"
+            data-v5-contacts
           >
             <div
               className={`${ROW_GRID} border-b px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase`}
             >
-              <span>Business</span>
-              <span className="hidden lg:block">Work areas</span>
-              <span>Primary contact</span>
-              <span>Status</span>
+              <span>Name</span>
+              <span className="hidden lg:block">Trades</span>
+              <span>Contact</span>
               <span className="sr-only">Actions</span>
             </div>
             <ul>
               {visible.map((subcontractor) => {
                 const areas = workAreaLabels(subcontractor.work_area_types);
-                const contact = contactLine(primaryContact(subcontractor));
+                const person = primaryContact(subcontractor);
+                const reach = person?.email ?? person?.phone ?? null;
                 return (
                   <li
                     key={subcontractor.id}
-                    className={`${ROW_GRID} border-b px-4 py-2 last:border-b-0`}
+                    className={`${ROW_GRID} border-b border-border/70 px-4 py-3 last:border-b-0`}
                     data-subcontractor-row
                   >
                     <div className="min-w-0">
                       <Link
                         href={profileHref(subcontractor)}
-                        className="block truncate font-medium underline-offset-2 hover:underline"
+                        className="block truncate font-semibold underline-offset-2 hover:underline"
                         title={subcontractor.trading_name}
                         onClick={() => markContactsNav("record")}
                       >
                         {subcontractor.trading_name}
                       </Link>
-                      {areas ? (
-                        <p className="truncate text-sm text-muted-foreground lg:hidden" title={areas}>
-                          {areas}
-                        </p>
-                      ) : (
-                        <p className="text-sm text-muted-foreground lg:hidden">No work area yet</p>
-                      )}
+                      <p className="truncate text-sm text-muted-foreground">
+                        {person?.name ?? "No contact yet"}
+                        {archived ? " · Archived" : ""}
+                      </p>
+                      <p className="truncate text-sm text-muted-foreground lg:hidden" title={areas}>
+                        {areas || "No trades yet"}
+                      </p>
                     </div>
-                    <p className="hidden min-w-0 truncate text-sm text-muted-foreground lg:block" title={areas}>
-                      {areas || "No work area yet"}
+                    <div className="hidden min-w-0 lg:block">
+                      <TradeTags types={subcontractor.work_area_types} />
+                    </div>
+                    <p className="min-w-0 truncate text-sm" title={reach ?? undefined}>
+                      {reach ?? <span className="text-muted-foreground">No email or phone</span>}
                     </p>
-                    <p className="min-w-0 truncate text-sm text-muted-foreground" title={contact}>
-                      {contact}
-                    </p>
-                    <StatusBadge archived={archived} />
                     <SubcontractorActions
                       subcontractor={subcontractor}
                       archived={archived}

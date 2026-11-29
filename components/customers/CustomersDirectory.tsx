@@ -19,7 +19,7 @@ type CustomersDirectoryProps = {
 };
 
 const CUSTOMER_GRID =
-  "grid grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,0.9fr)_11.5rem] items-center gap-3";
+  "grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_11.5rem] items-center gap-3";
 
 function CustomerActions({
   customer,
@@ -64,7 +64,7 @@ export function CustomersDirectory({
     <div className="flex flex-col gap-4" data-customers-directory>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label className="block min-w-0 flex-1">
-          <span className="sr-only">Search customers</span>
+          <span className="sr-only">Search clients</span>
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -90,12 +90,12 @@ export function CustomersDirectory({
       {emptyDirectory ? (
         <div className="rounded-xl border border-border/60 bg-card px-4 py-10 text-center">
           <p className="text-base font-medium">
-            {archived ? "No archived customers" : "No customers yet"}
+            {archived ? "No archived clients" : "No clients yet"}
           </p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
             {archived
-              ? "Archived customers stay linked to existing projects and stay out of new jobs."
-              : "Save a customer once, then choose them when you start a job."}
+              ? "Archived clients stay linked to existing jobs and stay out of new ones."
+              : "Save a client once, then choose them when you start a job."}
           </p>
           {!archived && canCreate ? (
             <div className="mt-4 flex justify-center">
@@ -107,29 +107,30 @@ export function CustomersDirectory({
 
       {emptySearch ? (
         <p className="rounded-xl border border-border/60 bg-card px-4 py-8 text-center text-sm text-muted-foreground">
-          No customers match that search.
+          No clients match that search.
         </p>
       ) : null}
 
       {visible.length > 0 ? (
         <>
-          <div className="hidden overflow-hidden rounded-xl border border-border/60 bg-card md:block" data-customer-list="aligned">
-            <div className={`${CUSTOMER_GRID} border-b px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase`}>
+          <div className="hidden overflow-hidden rounded-2xl bg-card shadow-(--shadow-lift) md:block" data-customer-list="aligned">
+            <div className={`${CUSTOMER_GRID} border-b border-border/70 px-4 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase`}>
               <span>Name</span>
-              <span>Email</span>
-              <span>Phone</span>
+              <span>Contact</span>
               <span className="sr-only">Actions</span>
             </div>
             <ul>
               {visible.map((customer) => (
                 <li
                   key={customer.id}
-                  className={`${CUSTOMER_GRID} border-b px-4 py-2 last:border-b-0`}
+                  className={`${CUSTOMER_GRID} border-b border-border/70 px-4 py-3 last:border-b-0`}
                   data-customer-row
                 >
-                  <p className="min-w-0 truncate font-medium">{customer.name}</p>
-                  <p className="min-w-0 truncate text-sm text-muted-foreground">{customer.email ?? ""}</p>
-                  <p className="min-w-0 truncate text-sm text-muted-foreground">{customer.phone ?? ""}</p>
+                  <p className="min-w-0 truncate font-semibold">{customer.name}</p>
+                  <div className="min-w-0 text-sm">
+                    <p className="truncate">{customer.email ?? <span className="text-muted-foreground">No email</span>}</p>
+                    {customer.phone ? <p className="truncate text-muted-foreground">{customer.phone}</p> : null}
+                  </div>
                   <CustomerActions customer={customer} archived={archived} canEdit={canEdit} />
                 </li>
               ))}
@@ -139,7 +140,7 @@ export function CustomersDirectory({
             {visible.map((customer) => (
               <li
                 key={customer.id}
-                className="min-w-0 rounded-xl border border-border/60 bg-card px-4 py-3"
+                className="min-w-0 rounded-2xl bg-card px-4 py-3 shadow-(--shadow-lift)"
                 data-customer-row
               >
                 <div className="flex min-w-0 flex-col gap-3">
