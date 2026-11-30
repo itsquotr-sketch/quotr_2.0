@@ -504,21 +504,25 @@ export async function loadSupplierPriceReview(
 ): Promise<SupplierPriceReview | null> {
   const context = await getAuthOrgContext();
   if (!context) return null;
-  const pricing = await loadJobPricingForRates(projectId);
+  // UI v5 speed: these three do not depend on each other, so they run together
+  // (org-scoped; nothing is returned unless the pricing check below passes).
+  const [pricing, applications, scheduleApplications] = await Promise.all([
+    loadJobPricingForRates(projectId),
+    context.supabase
+      .from("subcontractor_rate_applications")
+      .select("allowance_item_id, rate_id, rate_version_id, version_number, scope, exclusions, unit, quantity, cost_ex_gst, sell_ex_gst, sell_treatment, minimum_applied, work_area_id")
+      .eq("pricing_document_id", pricingDocumentId)
+      .eq("org_id", context.orgId)
+      .is("superseded_at", null),
+    context.supabase
+      .from("rfq_schedule_pricing_applications")
+      .select("allowance_item_id, response_id, response_version, rfq_id, schedule_item_id, scope, excluded_scope, unit, quantity, cost_ex_gst, sell_ex_gst, sell_treatment, work_area_id, replaced_item_ids, before_lines")
+      .eq("pricing_document_id", pricingDocumentId)
+      .eq("org_id", context.orgId)
+      .is("superseded_at", null),
+  ]);
   if (!pricing || pricing.documentId !== pricingDocumentId) return null;
-  const applications = await context.supabase
-    .from("subcontractor_rate_applications")
-    .select("allowance_item_id, rate_id, rate_version_id, version_number, scope, exclusions, unit, quantity, cost_ex_gst, sell_ex_gst, sell_treatment, minimum_applied, work_area_id")
-    .eq("pricing_document_id", pricingDocumentId)
-    .eq("org_id", context.orgId)
-    .is("superseded_at", null);
   const rows = applications.data ?? [];
-  const scheduleApplications = await context.supabase
-    .from("rfq_schedule_pricing_applications")
-    .select("allowance_item_id, response_id, response_version, rfq_id, schedule_item_id, scope, excluded_scope, unit, quantity, cost_ex_gst, sell_ex_gst, sell_treatment, work_area_id, replaced_item_ids, before_lines")
-    .eq("pricing_document_id", pricingDocumentId)
-    .eq("org_id", context.orgId)
-    .is("superseded_at", null);
   if (rows.length === 0 && (scheduleApplications.data ?? []).length === 0) return { projectId, pricing, byItemId: {} };
   if (rows.length === 0) {
     const byItemId: Record<string, SupplierPriceLine> = {};

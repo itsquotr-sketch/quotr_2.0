@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { QuotrProgress } from "@/components/brand/QuotrProgress";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,6 +90,34 @@ export function CreateFinalPricingDialog({
       }
     });
   };
+
+  // UI v5: no "Continue to Pricing?" confirmation. When nothing blocks it,
+  // opening this starts Pricing straight away with a progress screen. The
+  // dialog only shows for a block (update estimate, productivity review) or
+  // an error.
+  const autoStart = open && !blocked && !error;
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      autoStartedRef.current = false;
+      return;
+    }
+    if (!autoStart || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    handleCreate();
+    // handleCreate is stable enough for a one-shot start per open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, autoStart]);
+
+  if (autoStart) {
+    return (
+      <QuotrProgress
+        title="Opening Pricing"
+        steps={["Copying your estimate", "Setting your prices", "Opening Pricing"]}
+        stepMs={700}
+      />
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
