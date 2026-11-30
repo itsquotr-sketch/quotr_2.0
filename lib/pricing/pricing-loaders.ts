@@ -259,6 +259,13 @@ export async function getPricingWorkspaceDataWithContext(
   let workspaceItems = mappedItems;
   let documentMeaningDrift = false;
   const estimateId = (document.estimate_id as string | null) ?? null;
+  // UI v5 speed: the subbie offers lookup does not depend on the estimate
+  // lines, so it starts now instead of after them.
+  const offersPromise = supabase
+    .from("rfq_pricing_applications")
+    .select("rfq_id, allowance_item_id, replaced_item_ids")
+    .eq("pricing_document_id", pricingDocumentId)
+    .is("superseded_at", null);
   if (estimateId) {
     const { data: estimateLines } = await supabase
       .from("estimate_line_items")
@@ -283,11 +290,7 @@ export async function getPricingWorkspaceDataWithContext(
       workspaceItems = [...mappedItems, ...projected];
     }
   }
-  const offers = await supabase
-    .from("rfq_pricing_applications")
-    .select("rfq_id, allowance_item_id, replaced_item_ids")
-    .eq("pricing_document_id", pricingDocumentId)
-    .is("superseded_at", null);
+  const offers = await offersPromise;
   if (!offers.error) {
     const hrefFor = new Map<string, string>();
     for (const offer of offers.data ?? []) {

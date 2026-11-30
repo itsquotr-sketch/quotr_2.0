@@ -43,7 +43,7 @@ export function QuotrProgress({
         <QuotrMark size={64} />
       </span>
       <p className="mt-6 text-lg font-semibold">{title}</p>
-      <ol className="mt-5 grid w-full max-w-xs gap-2.5 text-left text-sm">
+      <ol className="mx-auto mt-5 grid w-fit max-w-xs gap-2.5 text-left text-sm">
         {steps.map((step, index) => {
           const done = index < active;
           const current = index === active;
