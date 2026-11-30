@@ -1,5 +1,5 @@
 /**
- * iPhone app mode: sign-up allowed, no buying in the app; Android unchanged.
+ * Store app mode (iPhone and Android): sign-up allowed, no buying in the app.
  * Run: npx tsx scripts/verify-app-store-surface.ts
  */
 import { readFileSync } from "node:fs";
@@ -17,12 +17,17 @@ function check(name: string, ok: boolean) {
 const read = (p: string) => readFileSync(p, "utf8");
 
 check("S1 ios.get-quotr.com is the iPhone surface", appStoreSurfaceKind("ios.get-quotr.com") === "ios" && appStoreSurfaceKind("ios.get-quotr.com:443") === "ios");
-check("S2 Android hosts are not affected (Android keeps sign-up and paying on the website)", !isAppStoreSurfaceHost("play.get-quotr.com") && !isAppStoreSurfaceHost("quotr-play-abc123.vercel.app"));
+check("S2 play.get-quotr.com and the quotr-play addresses are the Android surface", ["play.get-quotr.com", "play.get-quotr.com:443", "quotr-play.vercel.app", "quotr-play-abc123-quotr1.vercel.app", "quotr-2-0-git-android-play-twa-quotr1.vercel.app"].every((h) => appStoreSurfaceKind(h) === "android"));
 check("S3 the website is never an app surface", ["app.get-quotr.com", "get-quotr.com", "www.get-quotr.com", "localhost:3000", ""].every((h) => !isAppStoreSurfaceHost(h)));
 process.env.QUOTR_IOS_SURFACE_HOSTS = "app.get-quotr.com,ios-preview.example.test";
 check("S4 env list adds hosts but can never include the website", appStoreSurfaceKind("ios-preview.example.test") === "ios" && !isAppStoreSurfaceHost("app.get-quotr.com"));
 check("S5 malformed hosts are ignored", !isAppStoreSurfaceHost("evil.com/ios.get-quotr.com") && !isAppStoreSurfaceHost("a@ios.get-quotr.com"));
 check("S6 iPhone wording does not send people to buy elsewhere (Apple 3.1.1)", !/website|web site|get-quotr|subscribe|buy online/i.test(APP_STORE_BILLING_NOTE.ios));
+process.env.QUOTR_PLAY_SURFACE_HOSTS = "get-quotr.com,android-preview.example.test";
+check("S7 Android env list adds hosts but can never include the website", appStoreSurfaceKind("android-preview.example.test") === "android" && !isAppStoreSurfaceHost("get-quotr.com"));
+check("S8 Android keeps the wording already live in the Play app", APP_STORE_BILLING_NOTE.android === "This app does not sell plans or seats. An existing Quotr subscription is managed on the Quotr website.");
+const links = JSON.parse(read("public/.well-known/assetlinks.json"));
+check("S9 the Android app-link file names com.getquotr.app with both signing keys", links[0]?.target?.package_name === "com.getquotr.app" && links[0]?.target?.sha256_cert_fingerprints?.length === 2);
 
 const billing = read("lib/billing/billing-actions.ts");
 check("A1 Checkout, billing portal and upgrade are refused in the app", (billing.match(/await appStorePurchaseBlock\(\)/g) ?? []).length === 3 && billing.includes("isAppStorePurchaseRequest()"));
