@@ -37,5 +37,12 @@ check("U2 trial banner and access-denied box have no buy links in the app", read
 check("U3 Team hides prices and Invite someone in the app", read("components/team/TeamPageContent.tsx").includes("view.canInvite && appStoreNote") && read("components/team/TeamPageContent.tsx").includes("appStoreNote ? null : view.extraUserPriceLabel"));
 check("U5 the root layout provides the surface to every screen", read("app/layout.tsx").includes("<AppStoreSurfaceProvider kind={appStoreSurface}>"));
 
+// App Store 5.1.1(v): account deletion can be started inside the app.
+const deletion = read("lib/account-deletion/actions.ts");
+check("D1 Profile links to account deletion", read("components/profile/ProfilePageContent.tsx").includes('href="/app/profile/deletion"'));
+check("D2 signed-in requests re-check the password before recording", deletion.includes("signInWithPassword") && deletion.includes("submitSignedInDeletionRequest"));
+check("D3 a request records only; it never deletes", !/\.delete\(\)|auth\.admin\.deleteUser/.test(deletion) && read("lib/account-deletion/request.ts").includes("They do not delete a"));
+check("D4 a public request page exists for people who cannot sign in", read("app/account-deletion/page.tsx").includes("<PublicDeletionForm"));
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);
