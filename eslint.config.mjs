@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".claude/**",
+    // The iPhone app shell has its own packages and tooling.
+    "mobile/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

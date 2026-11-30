@@ -26,6 +26,7 @@ import {
 } from "@/lib/billing/plan-copy";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { useAppStoreBillingNote } from "@/components/app-store/AppStoreSurfaceProvider";
 import {
   Card,
   CardContent,
@@ -146,7 +147,10 @@ export function BillingPageContent({
     });
   }
 
-  const showPlans = view.canCheckout;
+  // iPhone / Android app: no buying, no prices, no links out to buy.
+  const appStoreNote = useAppStoreBillingNote();
+  const inApp = appStoreNote != null;
+  const showPlans = view.canCheckout && !inApp;
   const trialCta =
     view.kind === "trial" && view.trial && (view.trial.daysRemaining ?? 99) <= 3
       ? "Subscribe now"
@@ -154,7 +158,12 @@ export function BillingPageContent({
 
   return (
     <div className="space-y-6">
-      {checkout === "cancelled" ? (
+      {inApp ? (
+        <p className="rounded-2xl bg-muted/60 px-4 py-3 text-sm" data-app-store-billing-note>
+          {appStoreNote}
+        </p>
+      ) : null}
+      {checkout === "cancelled" && !inApp ? (
         <p className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
           Checkout was cancelled. Your trial is unchanged.
         </p>
@@ -174,7 +183,7 @@ export function BillingPageContent({
         </p>
       ) : null}
 
-      {upgradePaymentNeeded && !confirmingUpgrade && view.planCode !== "business" ? (
+      {upgradePaymentNeeded && !confirmingUpgrade && view.planCode !== "business" && !inApp ? (
         <p className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm">
           Your upgrade has not completed because payment needs attention. You
           remain on Builder until billing confirms Business. Use Manage billing
@@ -193,9 +202,9 @@ export function BillingPageContent({
           <CardHeader>
             <CardTitle>Your 14-day trial has ended</CardTitle>
             <CardDescription>
-              Choose Quotr Builder or Business to continue creating and sending
-              new work. Existing Projects, Estimates, Pricing, and Quotes stay
-              available to view.
+              {inApp
+                ? "Existing Projects, Estimates, Pricing, and Quotes stay available to view."
+                : "Choose Quotr Builder or Business to continue creating and sending new work. Existing Projects, Estimates, Pricing, and Quotes stay available to view."}
             </CardDescription>
           </CardHeader>
         </Card>
@@ -236,7 +245,7 @@ export function BillingPageContent({
               <h2 className="mt-1 text-xl font-semibold tracking-tight">{view.planLabel ?? "Current plan"}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {[
-                  view.monthlyPriceLabel,
+                  inApp ? null : view.monthlyPriceLabel,
                   view.planCode === "business"
                     ? view.reservedUserCount != null && view.maxSelfServiceUsers != null
                       ? `${view.reservedUserCount} of ${view.maxSelfServiceUsers} users`
@@ -250,7 +259,7 @@ export function BillingPageContent({
                   .filter(Boolean)
                   .join(" · ")}
               </p>
-              {view.planCode === "business" && view.extraUserPriceLabel ? (
+              {view.planCode === "business" && view.extraUserPriceLabel && !inApp ? (
                 <p className="text-sm text-muted-foreground">{view.extraUserPriceLabel}</p>
               ) : null}
             </div>
@@ -262,7 +271,7 @@ export function BillingPageContent({
             </p>
           ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
-          {view.canManagePortal ? (
+          {view.canManagePortal && !inApp ? (
             <Button
               type="button"
               disabled={isPending}
@@ -271,7 +280,7 @@ export function BillingPageContent({
               {pendingPlan === "portal" ? "Opening…" : "Manage billing"}
             </Button>
           ) : null}
-          {view.canUpgradeToBusiness ? (
+          {view.canUpgradeToBusiness && !inApp ? (
             <Button
               type="button"
               variant="outline"
@@ -320,20 +329,21 @@ export function BillingPageContent({
             onSelect={() => runAction("business", () => startCheckout("business"))}
           />
         </div>
-      ) : view.checkoutBlockedReason && view.kind !== "trial" ? (
+      ) : view.checkoutBlockedReason && view.kind !== "trial" && !inApp ? (
         <p className="text-sm text-muted-foreground">{view.checkoutBlockedReason}</p>
       ) : null}
 
       {/* Shown once: the plan card already carries it on Business. */}
-      {(view.source === "stripe" || view.source === "override") &&
-      view.planCode === "business" &&
-      view.extraUserPriceLabel ? null : (
+      {inApp ||
+      ((view.source === "stripe" || view.source === "override") &&
+        view.planCode === "business" &&
+        view.extraUserPriceLabel) ? null : (
         <p className="text-sm text-muted-foreground">
           Additional Business users are $35 + GST per user/month. Invite people
           from Team.
         </p>
       )}
-      {view.billingManageBlockedReason ? (
+      {view.billingManageBlockedReason && !inApp ? (
         <p className="text-sm text-muted-foreground">
           {view.billingManageBlockedReason}
         </p>

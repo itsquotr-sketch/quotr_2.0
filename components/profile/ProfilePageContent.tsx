@@ -355,6 +355,14 @@ export function ProfilePageContent({
             </Button>
           )}
         </LogoutForm>
+        {/* App Store 5.1.1(v): account deletion can be started from inside the app. */}
+        <Link
+          href="/app/profile/deletion"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-destructive underline-offset-4 hover:underline"
+          data-profile-account-deletion
+        >
+          Request account deletion
+        </Link>
       </section>
     </div>
   );

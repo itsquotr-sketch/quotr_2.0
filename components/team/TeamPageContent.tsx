@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAppStoreBillingNote } from "@/components/app-store/AppStoreSurfaceProvider";
 
 type ActionState = { error?: string; warning?: string; success?: boolean };
 
@@ -58,6 +59,8 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
   const roles = roleOptionCopy();
   const inviteRoleCopy = roles.find((option) => option.value === inviteRole);
   const activeCount = view.members.filter((member) => member.status === "active").length;
+  // iPhone / Android app: inviting can add a paid seat, so it stays on the website; no prices.
+  const appStoreNote = useAppStoreBillingNote();
   const removeTarget = view.members.find(
     (member) => member.membershipId === confirmRemoveId
   );
@@ -130,10 +133,13 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
           {view.pendingLabel ? (
             <p className="mt-2 text-sm text-muted-foreground">{view.pendingLabel}</p>
           ) : null}
-          {view.extraUserPriceLabel ? (
+          {view.extraUserPriceLabel && !appStoreNote ? (
             <p className="mt-2 text-sm text-muted-foreground">{view.extraUserPriceLabel}</p>
           ) : null}
-          {view.ctaHref && view.ctaLabel ? (
+          {appStoreNote && (view.kind === "builder" || view.kind === "trial") ? (
+            <p className="mt-3 text-sm text-muted-foreground" data-app-store-team-note>{appStoreNote}</p>
+          ) : null}
+          {view.ctaHref && view.ctaLabel && !appStoreNote ? (
             <Button
               render={<Link href={view.ctaHref} />}
               size="touch"
@@ -163,7 +169,7 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
             <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-4">
               <h2 className="text-base font-semibold tracking-tight">{view.title}</h2>
               <p className="text-xs text-muted-foreground" data-team-seats>
-                {[view.usageLabel, view.extraUserPriceLabel].filter(Boolean).join(" · ")}
+                {[view.usageLabel, appStoreNote ? null : view.extraUserPriceLabel].filter(Boolean).join(" · ")}
               </p>
             </div>
             <div className="hidden border-y border-border/70 px-4 py-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_6.5rem_8.5rem]">
@@ -291,7 +297,9 @@ export function TeamPageContent({ view }: { view: TeamPageView }) {
               ) : null}
             </div>
             <div className="flex flex-col gap-2 border-t border-border/70 px-4 py-4 sm:flex-row sm:items-center">
-              {view.canInvite ? (
+              {view.canInvite && appStoreNote ? (
+                <p className="text-sm text-muted-foreground" data-app-store-team-note>{appStoreNote}</p>
+              ) : view.canInvite ? (
                 <Button
                   type="button"
                   size="touch"

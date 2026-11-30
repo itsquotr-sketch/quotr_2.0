@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { UpgradeTarget } from "@/lib/billing/entitlement-reasons";
 import { Button } from "@/components/ui/button";
+import { useAppStoreBillingNote } from "@/components/app-store/AppStoreSurfaceProvider";
 
 export type BillingAccessDeniedProps = {
   error: string;
@@ -50,6 +53,20 @@ export function BillingAccessDenied({
   className,
 }: BillingAccessDeniedProps) {
   const actions = actionsFor({ error, reasonCode, upgradeTarget });
+  // iPhone / Android app: explain, but no buttons that lead to buying.
+  const appStoreNote = useAppStoreBillingNote();
+  if (appStoreNote) {
+    return (
+      <div
+        className={className ?? "space-y-1 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-3 text-sm"}
+        role="alert"
+        data-app-store-billing-denied
+      >
+        <p className="text-destructive">This isn’t available on your current subscription.</p>
+        <p className="text-muted-foreground">{appStoreNote}</p>
+      </div>
+    );
+  }
   return (
     <div
       className={

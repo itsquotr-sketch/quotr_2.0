@@ -14,6 +14,8 @@ import {
 } from "@/lib/billing/stripe-idempotency";
 import { paidSeatQuantityFromExtraSeats } from "@/lib/billing/seats";
 import type { StripePendingUpdateLike } from "@/lib/billing/upgrade-policy";
+import { appStoreBillingNote } from "@/lib/app-store/surface";
+import { appStoreSurfaceRequestKind, isAppStorePurchaseRequest } from "@/lib/app-store/surface.server";
 
 function pendingFromStripe(pending: unknown): StripePendingUpdateLike {
   if (!pending || typeof pending !== "object") return null;
@@ -53,6 +55,11 @@ export async function applyPaidSeatIncrease(input: {
   operationId: string;
   desiredPaidSeatQuantity: number;
 }): Promise<SeatStripeApplyResult> {
+  // App-store hosts never buy seats.
+  if (await isAppStorePurchaseRequest()) {
+    const note = appStoreBillingNote(await appStoreSurfaceRequestKind());
+    return { ok: false, errorCode: "app_store_surface", errorSafe: note };
+  }
   const prices = requireStripePriceConfig();
   const stripe = getStripeClient();
   const billingEnvironment = resolveBillingEnvironment();
