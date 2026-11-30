@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ImageOff, Loader2 } from "lucide-react";
+import { Camera, ImageOff, Loader2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -344,7 +344,10 @@ export function ProjectDocumentsSection({
     return (
       <section className="space-y-2" data-job-details-files="true">
         <div className="space-y-1">
-          <h4 className="text-sm font-semibold text-foreground">Photos and files</h4>
+          <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Camera className="size-4 text-muted-foreground" aria-hidden />
+            Photos and files
+          </h4>
           <p className="text-xs text-muted-foreground">
             Saved with the job for reference. Quotr does not analyse files yet.
           </p>
@@ -356,11 +359,11 @@ export function ProjectDocumentsSection({
         ) : listed.length === 0 && drafts.length === 0 ? (
           <p className="text-sm text-muted-foreground">No files yet.</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="flex flex-wrap gap-1.5">
             {names.map((document) => {
               const current = currentReadyVersion(document);
               return (
-                <li key={document.id} className="break-words text-sm leading-5">
+                <li key={document.id} className="max-w-full truncate rounded-full bg-card px-2.5 py-1 text-xs font-medium ring-1 ring-border/60">
                   {current?.displayFilename || document.title}
                 </li>
               );
@@ -393,7 +396,7 @@ export function ProjectDocumentsSection({
             <Button
               type="button"
               variant="outline"
-              className="h-11 min-h-11 w-full sm:w-auto"
+              className="h-11 min-h-11 w-full bg-card sm:w-auto"
               onClick={() => {
                 rememberFocus();
                 setVisibility("internal");

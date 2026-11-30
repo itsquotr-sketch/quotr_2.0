@@ -581,7 +581,7 @@ check(
     shellSource.includes("restoreDeckProductivityDecisions") &&
     dialogSource.includes("onApply") &&
     dialogSource.includes("onOpenChange(false)") &&
-    dialogSource.includes("Use selections") &&
+    dialogSource.includes("Use these rates") /* UI v5: plainer button label */ &&
     read("lib/assistant/deck-productivity-actions.ts").includes("regenerateStaticEstimate") &&
     !read("lib/assistant/deck-productivity-actions.ts").includes('.from("rates").update')
 );

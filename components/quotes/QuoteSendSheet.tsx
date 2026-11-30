@@ -30,6 +30,7 @@ import {
 } from "@/lib/quotes/display";
 import { defaultQuoteDeliveryMessage } from "@/lib/quotes/delivery-message";
 import { sendQuoteToClient, finalizeQuoteDelivery } from "@/lib/quotes/actions";
+import { QuotrProgress } from "@/components/brand/QuotrProgress";
 import { useIsDesktop } from "@/lib/hooks/use-media-query";
 import type { Quote } from "@/lib/quotes/types";
 import type { QuoteDeliveryRecord } from "@/lib/quotes/delivery-types";
@@ -191,6 +192,9 @@ export function QuoteSendSheet({
   const router = useRouter();
   const isDesktop = useIsDesktop();
   const [isPending, startTransition] = useTransition();
+  // UI v5: after a successful send, show the finished progress screen briefly, then close.
+  const [sentTitle, setSentTitle] = useState<string | null>(null);
+  const [sentEmailed, setSentEmailed] = useState(true);
   const latest = deliveries[0];
   const defaultMessage = useMemo(
     () =>
@@ -278,12 +282,17 @@ export function QuoteSendSheet({
         return;
       }
       setNeedsFinalizeId(null);
-      setSuccess(
-        result.emailSubmitted
-          ? `Quote sent to ${result.recipientEmail ?? recipientEmail}.`
-          : "Quote issued."
-      );
+      const sentMessage = result.emailSubmitted
+        ? `Quote sent to ${result.recipientEmail ?? recipientEmail}.`
+        : "Quote issued.";
+      setSuccess(sentMessage);
+      setSentEmailed(Boolean(result.emailSubmitted));
+      setSentTitle(result.emailSubmitted ? "Quote sent" : "Quote issued");
       router.refresh();
+      window.setTimeout(() => {
+        setSentTitle(null);
+        onOpenChange(false);
+      }, 1600);
     });
   };
 
@@ -365,8 +374,25 @@ export function QuoteSendSheet({
   const dialogOpen = open && isDesktop;
   const sheetOpen = open && !isDesktop;
 
+  const sendSteps = [
+    "Locking this revision",
+    "Creating the client's secure link",
+    mode === "resend" ? "Emailing it again" : "Emailing your client",
+  ];
+
   return (
     <>
+      {isPending && !needsFinalizeId ? (
+        <QuotrProgress title={mode === "resend" ? "Resending your quote" : "Sending your quote"} steps={sendSteps} />
+      ) : null}
+      {sentTitle ? (
+        <QuotrProgress
+          title={sentTitle}
+          // Only claim the email step when the email actually went.
+          steps={sentEmailed ? sendSteps : [...sendSteps.slice(0, 2), "Ready to share"]}
+          done
+        />
+      ) : null}
       <Dialog open={dialogOpen} onOpenChange={onOpenChange}>
         <DialogContent
           data-quote-send-mode="dialog"

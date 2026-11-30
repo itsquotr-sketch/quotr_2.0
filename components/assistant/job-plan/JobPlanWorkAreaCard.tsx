@@ -85,7 +85,9 @@ function ScopeRow({
       className={cn(
         stackOnMobile
           ? "flex flex-col gap-1.5 py-1.5 sm:min-h-11 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:py-0.5"
-          : "flex min-h-11 items-center justify-between gap-2 py-0.5",
+          : showActions
+            ? "flex min-h-11 items-center justify-between gap-2 py-0.5"
+            : "flex min-h-8 items-center justify-between gap-2 py-1",
         tone === "excluded" && "text-muted-foreground"
       )}
       data-job-plan-item={item.id}
@@ -125,15 +127,9 @@ function ScopeRow({
             {item.label}
           </span>
           {tone === "check" ? (
-            <span
-              className="mt-0.5 block text-[11px] font-medium text-muted-foreground"
-              data-job-plan-check-status=""
-            >
+            <span className="sr-only" data-job-plan-check-status="">
               Need to confirm
             </span>
-          ) : null}
-          {tone === "excluded" ? (
-            <span className="ml-0 text-xs">— Not included</span>
           ) : null}
           {tone === "available" ? (
             <span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">
@@ -153,7 +149,7 @@ function ScopeRow({
       </span>
       {showActions && onToggle ? (
         <span
-          className="flex w-full gap-1.5 sm:w-auto sm:shrink-0"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl bg-background/70 p-1 ring-1 ring-border/60 sm:flex sm:w-auto sm:shrink-0"
           data-job-plan-check-actions={tone === "check" ? "true" : undefined}
         >
           <Button
@@ -161,10 +157,10 @@ function ScopeRow({
             size="touch"
             variant="outline"
             className={cn(
-              "min-h-11 flex-1 px-3 sm:h-8 sm:min-h-8 sm:flex-none sm:gap-1",
+              "min-h-10 flex-1 border-0 px-3 shadow-none sm:h-8 sm:min-h-8 sm:flex-none sm:gap-1",
               includedSelected
-                ? "border-primary/40 bg-primary/10 font-medium text-foreground ring-1 ring-primary/20"
-                : "hover:bg-muted/40"
+                ? "bg-foreground font-semibold text-background hover:bg-foreground/90"
+                : "bg-transparent hover:bg-muted/60"
             )}
             aria-label={`Include ${item.label}`}
             aria-pressed={includedSelected}
@@ -182,10 +178,10 @@ function ScopeRow({
             size="touch"
             variant="outline"
             className={cn(
-              "min-h-11 flex-1 border px-3 sm:h-8 sm:min-h-8 sm:flex-none sm:gap-1",
+              "min-h-10 flex-1 border-0 px-3 shadow-none sm:h-8 sm:min-h-8 sm:flex-none sm:gap-1",
               excludedSelected
-                ? "border-border bg-muted font-medium text-foreground ring-1 ring-border"
-                : "border-border bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                ? "bg-muted font-semibold text-foreground"
+                : "bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             )}
             aria-label={`Mark ${item.label} as not included`}
             aria-pressed={excludedSelected}
@@ -286,7 +282,7 @@ export function JobPlanWorkAreaCardView({
       data-work-area-id={card.workAreaId}
       data-work-area-type={card.workAreaType}
       aria-labelledby={headingId}
-      className="rounded-xl border border-border/60 bg-card px-4 py-4 sm:px-5"
+      className="rounded-xl bg-muted/35 px-3 py-3.5 ring-1 ring-border/60 sm:px-5 sm:py-4"
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1.5">
@@ -325,6 +321,21 @@ export function JobPlanWorkAreaCardView({
             </div>
           ) : null}
         </div>
+        <div className="flex shrink-0 items-center gap-1">
+        {readOnly ? null : (
+          <Button
+            type="button"
+            size="touch"
+            variant={editOpen ? "default" : "outline"}
+            className="h-9 min-h-9 px-3"
+            data-job-plan-edit
+            aria-expanded={editOpen}
+            aria-label="Edit scope and specification"
+            onClick={() => setEditOpen((open) => !open)}
+          >
+            {editOpen ? "Done" : "Edit"}
+          </Button>
+        )}
         {readOnly || !onRemove ? null : (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -349,6 +360,7 @@ export function JobPlanWorkAreaCardView({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        </div>
       </header>
 
       {onRemove ? (
@@ -455,9 +467,9 @@ export function JobPlanWorkAreaCardView({
         </section>
       ) : null}
 
+      <div className={cn("mt-3 grid gap-x-6 gap-y-3", !editOpen && card.notIncluded.length > 0 && "sm:grid-cols-2")}>
       {card.included.length > 0 ? (
         <section
-          className="mt-3"
           data-job-plan-included
           data-job-plan-section="included"
         >
@@ -531,7 +543,6 @@ export function JobPlanWorkAreaCardView({
 
       {card.notIncluded.length > 0 ? (
         <section
-          className="mt-3"
           data-job-plan-excluded
           data-job-plan-section="excluded"
         >
@@ -563,6 +574,8 @@ export function JobPlanWorkAreaCardView({
         </section>
       ) : null}
 
+      </div>
+
       {editOpen && specEditor ? (
         <div className="mt-3 border-t border-border pt-3">
           <h4 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
@@ -572,22 +585,6 @@ export function JobPlanWorkAreaCardView({
         </div>
       ) : null}
 
-      {readOnly ? null : (
-        <div className="mt-3">
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            className="sm:h-9 sm:min-h-9"
-            data-job-plan-edit
-            aria-expanded={editOpen}
-            aria-label="Edit scope and specification"
-            onClick={() => setEditOpen((open) => !open)}
-          >
-            {editOpen ? "Done" : ASSISTANT_ACTION_LABELS.editScope}
-          </Button>
-        </div>
-      )}
     </article>
   );
 }

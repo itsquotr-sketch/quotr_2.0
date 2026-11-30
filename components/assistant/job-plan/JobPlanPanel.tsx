@@ -22,7 +22,6 @@ import type {
 import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-labels";
 import {
   mobileActionFlowClass,
-  mobileNavBottomClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
 import type { SaveStatus } from "@/lib/assistant/presentation/save-status";
@@ -227,9 +226,6 @@ export function JobPlanPanel({
     >
       {showIntro ? (
         <header className="space-y-1" data-job-plan-intro>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Step 2 of 3
-          </p>
           <p className="text-base font-semibold text-foreground" data-job-plan-counts>
             {cardsToRender.length === 1
               ? "1 work area"
@@ -248,7 +244,7 @@ export function JobPlanPanel({
       <p className="text-sm leading-5 text-muted-foreground" data-work-area-term>
         {WORK_AREA_INTRODUCTION}
       </p>
-      <div className={cn("flex flex-col gap-3", !projectId || focusWorkAreaId ? "max-md:pb-36" : null)}>
+      <div className="flex flex-col gap-3">
         {cardsToRender.map((card) => (
           <JobPlanWorkAreaCardView
             key={card.workAreaId}
@@ -283,7 +279,7 @@ export function JobPlanPanel({
       </div>
 
       {projectId && !focusWorkAreaId ? (
-        <div className="max-md:pb-36" data-job-plan-preliminaries-after-work>
+        <div data-job-plan-preliminaries-after-work>
           <PreliminariesSection
             key={preliminariesKey}
             projectId={projectId}
@@ -299,8 +295,8 @@ export function JobPlanPanel({
       {showCtaBar ? (
         <div
           className={cn(
-            "sticky z-10 -mx-1 border-t border-border bg-background px-3 pt-3 pb-3 md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
-            mobileNavBottomClass,
+            "sticky z-10 -mx-4 rounded-b-2xl border-t border-border/70 bg-card/95 px-4 pt-3 pb-3 backdrop-blur sm:-mx-5 sm:px-5 md:bottom-0 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+            // UI v5 fix: in-card bar, in-card offset only (the screen offset clashed).
             mobileActionFlowClass
           )}
           data-job-plan-cta-bar

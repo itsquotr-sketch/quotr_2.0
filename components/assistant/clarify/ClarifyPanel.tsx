@@ -18,8 +18,7 @@ import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-lab
 import { Loader2 } from "lucide-react";
 import { PREMIUM } from "@/lib/ui/premium";
 import {
-  mobileActionDockClass,
-  mobileActionInnerClass,
+  mobileActionFlowClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
 import { shouldShowWhyThisMatters, whyThisMattersForKey } from "@/lib/assistant/presentation/why-this-matters";
@@ -153,7 +152,7 @@ function ClarifyQuestion({
   return (
     <div
       className={cn(
-        "relative space-y-2 py-3 first:pt-0",
+        "relative space-y-2.5 py-4 first:pt-1",
         current &&
           "before:absolute before:-left-3 before:top-3 before:bottom-3 before:w-[3px] before:rounded-full before:bg-brand-orange first:before:top-0 sm:before:-left-4",
         focused && "rounded-lg ring-2 ring-primary/40 ring-offset-2 ring-offset-background"
@@ -711,7 +710,7 @@ export function ClarifyPanel({
 
   return (
     <div
-      className="max-w-[880px] space-y-4 overflow-x-hidden pb-2 max-md:pb-24 md:space-y-5"
+      className="max-w-[880px] space-y-4 overflow-x-hidden pb-1 md:space-y-5"
       data-clarify-panel
       data-details-complete-capture="true"
       data-clarify-count={view.visibleCount}
@@ -753,7 +752,7 @@ export function ClarifyPanel({
             className={cn(
               PREMIUM.card,
               PREMIUM.cardPad,
-              "min-w-0",
+              "min-w-0 border-0 bg-muted/35 shadow-none ring-1 ring-border/60",
               workAreaGroups.length === 1 && "lg:col-span-2"
             )}
             data-details-group={group.workAreaId ?? undefined}
@@ -892,7 +891,7 @@ export function ClarifyPanel({
 
       {projectGroup ? (
         <section
-          className={cn(PREMIUM.card, PREMIUM.cardPad, "min-w-0")}
+          className={cn(PREMIUM.card, PREMIUM.cardPad, "min-w-0 border-0 bg-muted/35 shadow-none ring-1 ring-border/60")}
           data-details-group="project"
           data-details-section="project_conditions"
         >
@@ -960,10 +959,12 @@ export function ClarifyPanel({
       (savesPending && !showCreateEstimate && !finishingAnswers && !isGenerating && !continuePending) ? (
       <div
         className={cn(
-          "sticky z-30 border-t border-border bg-background px-3",
-          mobileActionDockClass,
-          mobileActionInnerClass,
-          "md:bottom-0"
+          "sticky z-30 -mx-4 rounded-b-2xl border-t border-border/70 bg-card/95 px-4 backdrop-blur sm:-mx-5 sm:px-5",
+          // UI v5 fix: this bar sits inside the stage card, so it uses the
+          // in-card offset. The full-screen dock offset lifted it ~72px over
+          // the last answers and left an empty band under it on phones.
+          mobileActionFlowClass,
+          "py-3 md:bottom-0"
         )}
         data-clarify-cta-bar=""
       >

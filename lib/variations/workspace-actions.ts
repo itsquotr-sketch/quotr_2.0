@@ -425,6 +425,18 @@ export async function loadVariationEditor(projectId: string, variationId: string
 > {
   const owned = await ownedProject(projectId);
   if (!owned.ok) return owned;
+  // UI v5 speed: sends and attachments only need the variation id, so they
+  // start now and run alongside the main batch instead of after it.
+  const deliveryPromise = owned.context.supabase
+    .from("variation_deliveries")
+    .select("id, revision_id, recipient_email, status, kind, attempted_at, sent_at, failed_at, failure_message_safe")
+    .eq("variation_id", variationId)
+    .order("created_at", { ascending: true });
+  const attachmentPromise = owned.context.supabase
+    .from("variation_attachments")
+    .select("id, variation_revision_id, visibility, display_filename, mime_type, byte_size, caption, internal_description, linked_variation_item_id, sort_order, upload_status, object_confirmed, created_at, frozen_at")
+    .eq("variation_id", variationId)
+    .order("sort_order", { ascending: true });
   const [loaded, project, lifecycle, snapshot, lines, areas, marginRow, company, revisionDates, acceptedRows, withdrawalEvents, responseRow] =
     await Promise.all([
     loadVariation({ variationId }),
@@ -565,11 +577,7 @@ export async function loadVariationEditor(projectId: string, variationId: string
   const withdrawnById = new Map(revisionDateRows.map((row) => [row.id, formatDate(row.withdrawn_at)]));
   const withdrawalMetadata = ((withdrawalEvents.data ?? []) as Array<{ metadata?: { withdrawalReason?: unknown } }>)[0]?.metadata;
   const withdrawalReason = typeof withdrawalMetadata?.withdrawalReason === "string" ? withdrawalMetadata.withdrawalReason : null;
-  const deliveryQuery = await owned.context.supabase
-    .from("variation_deliveries")
-    .select("id, revision_id, recipient_email, status, kind, attempted_at, sent_at, failed_at, failure_message_safe")
-    .eq("variation_id", variationId)
-    .order("created_at", { ascending: true });
+  const deliveryQuery = await deliveryPromise;
   if (deliveryQuery.error) return { ok: false, error: "That variation could not be found." };
   const deliveries: VariationDeliveryAttempt[] = ((deliveryQuery.data ?? []) as Array<{
     id: string;
@@ -595,11 +603,7 @@ export async function loadVariationEditor(projectId: string, variationId: string
       failureMessage: row.failure_message_safe,
     }];
   });
-  const attachmentQuery = await owned.context.supabase
-    .from("variation_attachments")
-    .select("id, variation_revision_id, visibility, display_filename, mime_type, byte_size, caption, internal_description, linked_variation_item_id, sort_order, upload_status, object_confirmed, created_at, frozen_at")
-    .eq("variation_id", variationId)
-    .order("sort_order", { ascending: true });
+  const attachmentQuery = await attachmentPromise;
   if (attachmentQuery.error) return { ok: false, error: "That variation could not be found." };
   const attachments: VariationAttachmentView[] = ((attachmentQuery.data ?? []) as Array<{
     id: string;

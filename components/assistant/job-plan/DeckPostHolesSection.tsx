@@ -35,6 +35,7 @@ import {
   deckConcreteCalculationLines,
 } from "@/lib/estimate/deck-post-hole-result";
 import type { EstimateFact } from "@/lib/estimate/types";
+import { cn } from "@/lib/utils";
 
 type FactWrite = {
   key: string;
@@ -430,10 +431,10 @@ export function DeckPostHolesSection({
           <Label className="text-sm text-foreground" htmlFor={`deck-hole-reason-${workAreaId}`}>
             Reason the hole count differs
           </Label>
-          <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 items-stretch gap-2">
             <Input
               ref={reasonRef}
-              className={fieldClass}
+              className={cn(fieldClass, "min-w-0 flex-1")}
               id={`deck-hole-reason-${workAreaId}`}
               type="text"
               defaultValue={savedReason}
@@ -1167,9 +1168,11 @@ function NumberField({
         {unit ? <span> ({unit})</span> : null}
       </Label>
       {helper ? <p className="text-sm text-foreground">{helper}</p> : null}
+      {/* UI v5: the number and its Save button share one line. */}
+      <div className="flex items-stretch gap-2">
       <Input
         ref={fieldRef}
-        className={fieldClass}
+        className={cn(fieldClass, "min-w-0 flex-1")}
         id={id}
         type="number"
         inputMode="decimal"
@@ -1184,13 +1187,14 @@ function NumberField({
       <Button
         type="button"
         variant="outline"
-        className="min-h-11 w-full border-foreground/30 bg-background text-foreground sm:w-auto"
+        className="min-h-11 shrink-0 border-foreground/30 bg-background px-4 text-foreground"
         aria-busy={saving || undefined}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onCommit(fieldRef.current?.value ?? "")}
       >
         {saving ? "Saving…" : "Save"}
       </Button>
+      </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert" {...(errorAttr ? { [errorAttr]: "" } : {})}>
           {error}

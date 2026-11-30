@@ -67,11 +67,18 @@ export function OptionSelect({
   });
   const exclusiveDisplay = multiple ? display : exclusiveDisplayValue(display);
   const selectedList = selectedListFromValue(display, multiple);
+  // UI v5: short answers ("90", "Easy", "< 10m") sit side by side instead of
+  // one full-width row each; longer answers or ones with detail stay stacked.
+  const shortOptions = options.every((option) => {
+    const copy = splitOptionCopy(option);
+    return !copy.detail && copy.title.length <= 22;
+  });
 
   return (
     <div
       className={cn(
-        "grid w-full min-w-0 max-md:pb-16",
+        "grid w-full min-w-0",
+        shortOptions && options.length > 1 && "grid-cols-2 sm:grid-cols-3",
         compact ? "gap-1.5" : "gap-2"
       )}
       data-option-select={multiple ? "multi" : "single"}
@@ -91,7 +98,8 @@ export function OptionSelect({
             aria-pressed={selected}
             data-option-selected={selected ? "true" : "false"}
             className={cn(
-              "w-full min-w-0 scroll-mb-28 rounded-xl border px-4 text-left text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "w-full min-w-0 scroll-mb-28 rounded-xl border px-4 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              shortOptions ? "text-center" : "text-left",
               "min-h-11 py-2.5",
               selected
                 ? "border-foreground bg-foreground font-medium text-background ring-2 ring-foreground"

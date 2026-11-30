@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { BillingAccessDenied } from "@/components/billing/BillingAccessDenied";
+import { QuotrProgress } from "@/components/brand/QuotrProgress";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { createQuoteFromPricing } from "@/lib/quotes/actions";
 import type { QuoteSummary } from "@/lib/quotes/types";
 import { cn } from "@/lib/utils";
@@ -23,6 +32,10 @@ type CreateQuoteButtonProps = {
   onPrepare?: () => Promise<boolean>;
 };
 
+/** UI v5: the responsibility note, shown once in a confirm pop-up instead of under the button. */
+export const PREPARE_QUOTE_DISCLAIMER =
+  "Preparing the quote marks this pricing as checked. Quotr’s figures are a guide; you’re responsible for the final price, quantities and what’s included.";
+
 export function CreateQuoteButton({
   projectId,
   pricingDocumentId,
@@ -35,6 +48,7 @@ export function CreateQuoteButton({
   const prepareMode = !isReviewed && Boolean(onPrepare);
   const [isPending, startTransition] = useTransition();
   const createLockRef = useRef(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [denial, setDenial] = useState<{
     reasonCode?: string;
@@ -60,6 +74,7 @@ export function CreateQuoteButton({
   const handleCreate = () => {
     if (isPending || createLockRef.current) return;
     createLockRef.current = true;
+    setConfirmOpen(false);
     setError(null);
     setDenial(null);
     startTransition(async () => {
@@ -99,7 +114,7 @@ export function CreateQuoteButton({
           (isReviewed || prepareMode) && !quoteBlockedReason ? "true" : "false"
         }
         data-pricing-prepare-quote={prepareMode ? "true" : undefined}
-        onClick={handleCreate}
+        onClick={() => (prepareMode ? setConfirmOpen(true) : handleCreate())}
       >
         {isPending ? (prepareMode ? "Preparing quote…" : "Creating quote…") : prepareMode ? "Prepare quote" : "Create quote"}
       </Button>
@@ -111,11 +126,7 @@ export function CreateQuoteButton({
           {quoteBlockedReason}
         </p>
       ) : null}
-      {prepareMode ? (
-        <p className="text-xs leading-relaxed text-muted-foreground" data-prepare-quote-disclaimer>
-          Preparing the quote marks this pricing as checked. Quotr’s figures are a guide; you’re responsible for the final price, quantities and what’s included.
-        </p>
-      ) : !isReviewed ? (
+      {!isReviewed && !prepareMode ? (
         <p className="text-xs leading-relaxed text-muted-foreground">
           Mark pricing as reviewed before creating a quote.
         </p>
@@ -132,6 +143,36 @@ export function CreateQuoteButton({
             {error}
           </p>
         )
+      ) : null}
+
+      {prepareMode ? (
+        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <DialogContent className="sm:max-w-md" data-prepare-quote-confirm>
+            <DialogHeader>
+              <DialogTitle>Prepare the quote?</DialogTitle>
+              <DialogDescription data-prepare-quote-disclaimer>{PREPARE_QUOTE_DISCLAIMER}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button type="button" variant="outline" className="h-11" onClick={() => setConfirmOpen(false)}>
+                Not yet
+              </Button>
+              <Button type="button" className="h-11" onClick={handleCreate}>
+                Prepare quote
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {isPending ? (
+        <QuotrProgress
+          title={prepareMode ? "Preparing your quote" : "Creating your quote"}
+          steps={[
+            "Checking your pricing",
+            "Building the client quote",
+            "Opening it for you",
+          ]}
+        />
       ) : null}
     </div>
   );

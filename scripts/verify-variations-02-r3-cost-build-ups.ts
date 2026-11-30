@@ -52,7 +52,8 @@ check("migrations 063 to 066 are not edited", !diff.includes("supabase/migration
 check("editor offers both pricing methods and a total sell", editor.includes("Simple price") && editor.includes("Build from costs") && editor.includes("Client sell total, ex GST") && editor.includes("Approx. client rate per unit"));
 check("mode changes are explicit", editor.includes("does not turn the existing unit cost into components") && editor.includes("deletes the draft cost components") && editor.includes("Confirm pricing method change"));
 check("internal incomplete-cost warning stays off the client document view", editor.includes("Internal cost is incomplete. Margin and profit are not available.") && !documentView.includes("Internal cost is incomplete") && !documentView.includes("variation_item_cost_components"));
-check("simple price wording remains", editor.includes("Internal cost per unit") && editor.includes("Client sell per unit, ex GST") && domain.includes("return roundMoney(cost / (1 - marginRate))"));
+// UI v5 feedback: simpler Add item form (Add work / Remove work / Swap / No cost; Enter my own / Use my rates). Same stored values.
+check("simple price wording remains", editor.includes('label="Your cost each"') && editor.includes("Client price each, ex GST") && domain.includes("return roundMoney(cost / (1 - marginRate))"));
 
 const lines = [componentLineCost(15, 28), componentLineCost(9.6, 4.75), componentLineCost(12, 65), componentLineCost(1, 300)];
 const cost = aggregateComponentCost(lines);

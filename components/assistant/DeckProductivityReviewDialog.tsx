@@ -150,76 +150,61 @@ export function DeckProductivityReviewDialog({
         showCloseButton
         className="flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 max-sm:top-3 max-sm:bottom-[calc(5.75rem+env(safe-area-inset-bottom))] max-sm:h-auto max-sm:max-h-none max-sm:translate-y-0 sm:max-w-lg"
       >
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-6 pb-4">
-          <DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <DialogHeader className="pr-8">
             <DialogTitle id={titleId}>Review Deck productivity</DialogTitle>
             <DialogDescription>
-              These stored calibrations stay on the organisation. A choice here applies to this job only.
+              Choose which labour rate to use on this job. Your saved rates stay as they are.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-4 space-y-4">
+          <div className="mt-4 space-y-3">
             {decisions.map((decision) => {
               const choice = choices[decision.id];
               return (
                 <section
                   key={decision.id}
-                  className="min-w-0 space-y-3 rounded-lg border border-border p-3"
+                  className="min-w-0 space-y-3 rounded-xl bg-muted/35 p-3 ring-1 ring-border/60"
                   data-productivity-review={decision.factKey}
                 >
-                  <div>
-                    <h3 className="text-sm font-semibold break-words">{decision.title}</h3>
-                    <p className="mt-1 text-sm tabular-nums">{decision.quantityLabel}</p>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="min-w-0 text-sm font-semibold break-words">{decision.title}</h3>
+                    <p className="shrink-0 text-sm tabular-nums text-muted-foreground">{decision.quantityLabel}</p>
                   </div>
-                  <div className="flex flex-col gap-2" role="group" aria-label={decision.title}>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className={cn(
-                        "h-auto min-h-11 w-full flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left",
-                        choice?.kind === "calibration" &&
-                          "border-2 border-primary bg-primary/10 font-semibold"
-                      )}
-                      aria-pressed={choice?.kind === "calibration"}
-                      data-productivity-choice="calibration"
+                  {/* UI v5 fix: plain radio rows (the old buttons forced one line and overlapped on phones). */}
+                  <div className="grid gap-1.5" role="radiogroup" aria-label={decision.title}>
+                    <ChoiceRow
+                      selected={choice?.kind === "calibration"}
                       disabled={pending}
-                      onClick={() => select(decision.id, "calibration")}
-                    >
-                      <span>Company calibration{choice?.kind === "calibration" ? " · Selected" : ""}</span>
-                      <span className="text-sm font-normal">{decision.storedHours}</span>
-                      <span className="text-sm font-normal">{decision.afterAccessLabel} on this job</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className={cn(
-                        "h-auto min-h-11 w-full flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left",
-                        choice?.kind === "benchmark" &&
-                          "border-2 border-primary bg-primary/10 font-semibold"
-                      )}
-                      aria-pressed={choice?.kind === "benchmark"}
-                      data-productivity-choice="benchmark"
+                      dataChoice="calibration"
+                      label="Your saved rate"
+                      rate={decision.storedHours}
+                      total={`${decision.afterAccessLabel} on this job`}
+                      onSelect={() => select(decision.id, "calibration")}
+                    />
+                    <ChoiceRow
+                      selected={choice?.kind === "benchmark"}
                       disabled={pending}
-                      onClick={() => select(decision.id, "benchmark")}
-                    >
-                      <span>Quotr alternative{choice?.kind === "benchmark" ? " · Selected" : ""}</span>
-                      <span className="text-sm font-normal">{decision.alternativePhrase}</span>
-                      <span className="text-sm font-normal">{decision.alternativeAfterLabel} on this job</span>
-                    </Button>
+                      dataChoice="benchmark"
+                      label="Quotr’s rate"
+                      rate={decision.alternativePhrase ?? ""}
+                      total={`${decision.alternativeAfterLabel} on this job`}
+                      onSelect={() => select(decision.id, "benchmark")}
+                    />
                     <label
                       className={cn(
-                        "block rounded-lg border px-3 py-2 text-sm",
+                        "grid gap-1.5 rounded-xl px-3 py-2.5 text-sm ring-1",
                         choice?.kind === "job"
-                          ? "border-2 border-primary bg-primary/10 font-semibold"
-                          : "border-border"
+                          ? "bg-card ring-2 ring-[var(--brand-orange)]"
+                          : "bg-card ring-border/70"
                       )}
                     >
-                      <span>
-                        Use a different rate for this job
-                        {choice?.kind === "job" ? " · Selected" : ""}
+                      <span className="flex items-center gap-2 font-medium">
+                        <RadioDot on={choice?.kind === "job"} />
+                        A different rate for this job
                       </span>
-                      <span className="mt-1 flex items-center gap-2 font-normal">
+                      <span className="flex items-center gap-2 pl-6 font-normal">
                         <input
-                          className="block h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-2"
+                          className="block h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-base tabular-nums"
                           inputMode="decimal"
                           value={choice?.hours ?? ""}
                           disabled={pending}
@@ -236,9 +221,9 @@ export function DeckProductivityReviewDialog({
                       </span>
                     </label>
                   </div>
-                  <p className="text-sm text-foreground/80 break-words">{decision.reason}</p>
+                  <p className="text-xs leading-5 text-muted-foreground break-words">{decision.reason}</p>
                   <details className="text-sm">
-                    <summary className="cursor-pointer font-medium">
+                    <summary className="min-h-10 cursor-pointer text-xs font-medium leading-10 text-foreground/80">
                       How was this rate recorded?
                     </summary>
                     <div
@@ -260,7 +245,7 @@ export function DeckProductivityReviewDialog({
             })}
           </div>
         </div>
-        <div className="shrink-0 space-y-2 border-t border-border bg-popover px-6 py-3">
+        <div className="shrink-0 space-y-2 border-t border-border bg-popover px-4 py-3 sm:px-6">
           {shownError ? (
             <div className="space-y-2">
               <p
@@ -296,10 +281,66 @@ export function DeckProductivityReviewDialog({
             aria-busy={pending || undefined}
             onClick={() => void apply()}
           >
-            Use selections
+            Use these rates
           </Button>
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function RadioDot({ on }: { on: boolean }) {
+  return (
+    <span
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center rounded-full border-2",
+        on ? "border-[var(--brand-orange)]" : "border-border"
+      )}
+      aria-hidden
+    >
+      {on ? <span className="size-2 rounded-full bg-[var(--brand-orange)]" /> : null}
+    </span>
+  );
+}
+
+/** UI v5: one choice — name on the left, the rate and job hours on the right. */
+function ChoiceRow({
+  selected,
+  disabled,
+  dataChoice,
+  label,
+  rate,
+  total,
+  onSelect,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  dataChoice: string;
+  label: string;
+  rate: string;
+  total: string;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-pressed={selected}
+      data-productivity-choice={dataChoice}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(
+        "grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl px-3 py-2 text-left text-sm outline-none ring-1 focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] disabled:opacity-60",
+        selected ? "bg-card ring-2 ring-[var(--brand-orange)]" : "bg-card ring-border/70 hover:ring-foreground/30"
+      )}
+    >
+      <RadioDot on={selected} />
+      <span className="min-w-0">
+        <span className="block font-medium">{label}</span>
+        <span className="block break-words text-xs text-muted-foreground">{rate}</span>
+      </span>
+      <span className="text-right text-sm font-semibold tabular-nums">{total}</span>
+    </button>
   );
 }

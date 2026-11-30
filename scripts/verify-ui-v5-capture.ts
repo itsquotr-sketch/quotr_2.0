@@ -53,7 +53,8 @@ check("A14 brief persist unchanged", capture.includes("onBriefPersist?.(event.ta
 // --- Slice B: Here's the work I found
 const plan = read("components/assistant/job-plan/JobPlanPanel.tsx");
 const card = read("components/assistant/job-plan/JobPlanWorkAreaCard.tsx");
-check("B1 step intro with counts", plan.includes("Step 2 of 3") && plan.includes("data-job-plan-counts") && plan.includes("items to confirm"));
+// UI v5 feedback: the step bar above already says the step, so the panel keeps only the counts.
+check("B1 step intro with counts", plan.includes("data-job-plan-counts") && plan.includes("items to confirm"));
 check("B2 intro hidden once confirmed or editing", plan.includes("const showIntro = !submitted && !workspaceEditing && !focusWorkAreaId;"));
 check("B3 work cards render before preliminaries", plan.indexOf("<JobPlanWorkAreaCardView") < plan.indexOf("data-job-plan-preliminaries-after-work"));
 check("B4 continue action unchanged", plan.includes("onClick={onContinue}") && plan.includes("disabled={plan.cards.length === 0 || isSaving}"));

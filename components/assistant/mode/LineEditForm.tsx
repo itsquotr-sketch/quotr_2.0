@@ -7,7 +7,7 @@
  * are the same labelled preview the Price page uses; the server recalculates
  * authoritatively on save.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -295,29 +295,40 @@ export function LinePanelEditor({
   const [starting, setStarting] = useState(false);
   const pricingItemId = boardPricing(line).pricingItemId;
   const item = sheet.data?.items.find((row) => row.id === pricingItemId) ?? null;
+  // UI v5: line edits live on the job's pricing sheet (the estimate stays
+  // Quotr's recommendation). Opening a line starts that sheet in the
+  // background, so a line can be edited straight from Estimate with no extra
+  // step. Nothing is sent to the client and the page does not change.
+  const autoStarted = useRef(false);
+  const needsSheet = !sheet.pricingId;
+  const { create } = sheet;
+  useEffect(() => {
+    if (!needsSheet || autoStarted.current) return;
+    autoStarted.current = true;
+    setStarting(true);
+    void create().finally(() => setStarting(false));
+  }, [needsSheet, create]);
   if (!sheet.pricingId) {
     return (
       <section className="space-y-2 rounded-xl border border-border p-4" data-line-edit-start>
-        <p className="text-sm font-semibold">Change this line</p>
-        <p className="text-sm text-foreground/75">
-          Editing starts the pricing sheet for this job, the same as Continue to Pricing. Nothing is sent to the client.
-        </p>
-        <Button
-          type="button"
-          className="h-11 bg-[var(--brand-orange)] text-white hover:bg-[var(--brand-orange-hover)]"
-          disabled={starting}
-          onClick={async () => {
-            setStarting(true);
-            try {
-              await sheet.create();
-            } finally {
-              setStarting(false);
-            }
-          }}
-        >
-          {starting ? "Starting pricing…" : "Edit this line"}
-        </Button>
-        {sheet.error ? <p className="text-sm text-destructive" role="alert">{sheet.error}</p> : null}
+        {sheet.error && !starting ? (
+          <>
+            <p className="text-sm text-destructive" role="alert">{sheet.error}</p>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => {
+                setStarting(true);
+                void create().finally(() => setStarting(false));
+              }}
+            >
+              Try again
+            </Button>
+          </>
+        ) : (
+          <p className="text-sm text-foreground/70" role="status">Opening this line…</p>
+        )}
       </section>
     );
   }

@@ -39,18 +39,21 @@ export function AnalyseNotesSection({
     }
   }
 
+  // UI v5: nothing to do, nothing shown.
+  if (pendingAnalysisCount === 0 && !analyseError) return null;
+
   return (
-    <div className="space-y-2 rounded-xl border border-dashed bg-muted/10 p-4">
-      <p className="text-xs text-muted-foreground">
-        Quotr will look for measurements, scope changes, access issues and
-        client requests. You choose what to apply.
+    <div className="flex flex-col gap-3 rounded-xl bg-brand-orange-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-analyse-notes>
+      <p className="text-sm text-foreground">
+        {pendingAnalysisCount === 1 ? "1 new site note." : `${pendingAnalysisCount} new site notes.`}{" "}
+        <span className="text-muted-foreground">
+          Quotr will look for measurements, scope changes, access issues and client requests. You choose what to apply.
+        </span>
       </p>
-      {pendingAnalysisCount === 0 ? (
-        <p className="text-xs text-muted-foreground">No new notes to analyse.</p>
-      ) : (
+      {pendingAnalysisCount === 0 ? null : (
         <Button
           type="button"
-          size="sm"
+          className="h-11 shrink-0"
           onClick={handleAnalyseNotes}
           disabled={isAnalysing || pendingAnalysisCount === 0}
         >

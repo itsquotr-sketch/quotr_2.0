@@ -174,6 +174,8 @@ export const pricingDocumentInputSchema = z.object({
 export const createPricingFromEstimateInputSchema = z.object({
   projectId: uuidSchema,
   estimateId: uuidSchema.optional(),
+  /** UI v5: return the new sheet instead of opening the Price page (editing a line on Estimate). */
+  stay: z.boolean().optional(),
 });
 
 export const addPricingItemInputSchema = z.object({
