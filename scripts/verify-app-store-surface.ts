@@ -1,0 +1,41 @@
+/**
+ * iPhone app mode: sign-up allowed, no buying in the app; Android unchanged.
+ * Run: npx tsx scripts/verify-app-store-surface.ts
+ */
+import { readFileSync } from "node:fs";
+import {
+  APP_STORE_BILLING_NOTE,
+  appStoreSurfaceKind,
+  isAppStoreSurfaceHost,
+} from "../lib/app-store/surface";
+
+let passed = 0;
+let failed = 0;
+function check(name: string, ok: boolean) {
+  if (ok) { passed += 1; console.log(`PASS  ${name}`); } else { failed += 1; console.log(`FAIL  ${name}`); }
+}
+const read = (p: string) => readFileSync(p, "utf8");
+
+check("S1 ios.get-quotr.com is the iPhone surface", appStoreSurfaceKind("ios.get-quotr.com") === "ios" && appStoreSurfaceKind("ios.get-quotr.com:443") === "ios");
+check("S2 Android hosts are not affected (Android keeps sign-up and paying on the website)", !isAppStoreSurfaceHost("play.get-quotr.com") && !isAppStoreSurfaceHost("quotr-play-abc123.vercel.app"));
+check("S3 the website is never an app surface", ["app.get-quotr.com", "get-quotr.com", "www.get-quotr.com", "localhost:3000", ""].every((h) => !isAppStoreSurfaceHost(h)));
+process.env.QUOTR_IOS_SURFACE_HOSTS = "app.get-quotr.com,ios-preview.example.test";
+check("S4 env list adds hosts but can never include the website", appStoreSurfaceKind("ios-preview.example.test") === "ios" && !isAppStoreSurfaceHost("app.get-quotr.com"));
+check("S5 malformed hosts are ignored", !isAppStoreSurfaceHost("evil.com/ios.get-quotr.com") && !isAppStoreSurfaceHost("a@ios.get-quotr.com"));
+check("S6 iPhone wording does not send people to buy elsewhere (Apple 3.1.1)", !/website|web site|get-quotr|subscribe|buy online/i.test(APP_STORE_BILLING_NOTE.ios));
+
+const billing = read("lib/billing/billing-actions.ts");
+check("A1 Checkout, billing portal and upgrade are refused in the app", (billing.match(/await appStorePurchaseBlock\(\)/g) ?? []).length === 3 && billing.includes("isAppStorePurchaseRequest()"));
+check("A2 seat purchase is refused in the app", read("lib/billing/seat-apply.ts").includes("if (await isAppStorePurchaseRequest())"));
+check("A3 team invites (paid seats) are refused in the app", read("lib/team/actions.ts").includes("if (await isAppStorePurchaseRequest())"));
+check("A4 sign-up stays open in the iPhone app", !read("app/(auth)/actions.ts").includes("app-store") && !read("app/(auth)/signup/page.tsx").includes("app-store"));
+check("A5 the Stripe webhook is not treated as a purchase", read("lib/app-store/surface.server.ts").includes('pathname.startsWith("/api/webhooks/stripe")'));
+
+const page = read("components/billing/BillingPageContent.tsx");
+check("U1 Plan & billing hides plans, prices, Manage billing and Upgrade in the app", page.includes("const showPlans = view.canCheckout && !inApp;") && page.includes("view.canManagePortal && !inApp") && page.includes("view.canUpgradeToBusiness && !inApp") && page.includes("inApp ? null : view.monthlyPriceLabel"));
+check("U2 trial banner and access-denied box have no buy links in the app", read("components/billing/TrialNoticeBanner.tsx").includes("appStoreNote ? null") && read("components/billing/BillingAccessDenied.tsx").includes("data-app-store-billing-denied"));
+check("U3 Team hides prices and Invite someone in the app", read("components/team/TeamPageContent.tsx").includes("view.canInvite && appStoreNote") && read("components/team/TeamPageContent.tsx").includes("appStoreNote ? null : view.extraUserPriceLabel"));
+check("U5 the root layout provides the surface to every screen", read("app/layout.tsx").includes("<AppStoreSurfaceProvider kind={appStoreSurface}>"));
+
+console.log(`\n${passed} passed, ${failed} failed`);
+if (failed > 0) process.exit(1);

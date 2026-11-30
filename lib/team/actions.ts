@@ -34,6 +34,8 @@ import {
 
 import { lookupPublicInvitation } from "@/lib/team/public-invite";
 import { mapTeamRpcError, teamRpcErrorBlob } from "@/lib/team/rpc-errors";
+import { appStoreBillingNote } from "@/lib/app-store/surface";
+import { appStoreSurfaceRequestKind, isAppStorePurchaseRequest } from "@/lib/app-store/surface.server";
 
 export type TeamActionResult = { error?: string; success?: boolean; warning?: string };
 
@@ -132,6 +134,10 @@ export async function inviteTeamMember(input: {
   email: string;
   role: string;
 }): Promise<TeamActionResult> {
+  // App-store hosts: an invite can add a paid seat, so it stays on the website.
+  if (await isAppStorePurchaseRequest()) {
+    return { error: appStoreBillingNote(await appStoreSurfaceRequestKind()) };
+  }
   const context = await getAuthOrgContext();
   if (!context) return { error: "Your organisation profile could not be loaded." };
 

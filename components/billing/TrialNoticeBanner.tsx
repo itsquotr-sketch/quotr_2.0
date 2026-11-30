@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { TrialBannerNotice } from "@/lib/billing/trial-countdown";
 import { cn } from "@/lib/utils";
+import { useAppStoreBillingNote } from "@/components/app-store/AppStoreSurfaceProvider";
 
 type TrialNoticeBannerProps = {
   notice: TrialBannerNotice;
@@ -15,6 +18,8 @@ const TONE_CLASS: Record<TrialBannerNotice["tone"], string> = {
 };
 
 export function TrialNoticeBanner({ notice }: TrialNoticeBannerProps) {
+  // iPhone / Android app: the trial notice stays, without a "buy" link.
+  const appStoreNote = useAppStoreBillingNote();
   return (
     <div
       className={cn(
@@ -24,14 +29,16 @@ export function TrialNoticeBanner({ notice }: TrialNoticeBannerProps) {
     >
       <div className="min-w-0">
         <p className="text-sm font-medium">{notice.title}</p>
-        <p className="text-sm opacity-90">{notice.message}</p>
+        <p className="text-sm opacity-90">{appStoreNote ?? notice.message}</p>
       </div>
+      {appStoreNote ? null : (
       <Link
         href={notice.href}
         className="shrink-0 text-sm font-medium underline-offset-4 hover:underline"
       >
         {notice.ctaLabel}
       </Link>
+      )}
     </div>
   );
 }
