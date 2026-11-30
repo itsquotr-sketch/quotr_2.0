@@ -46,7 +46,7 @@ You need:
 ```bash
 git clone https://github.com/itsquotr-sketch/quotr_2.0.git
 cd quotr_2.0
-git checkout ui/v5-ios-phase-1        # or the branch this was merged into
+git checkout release/website-estimating-stage-1
 cd mobile/ios
 npm install
 npx cap sync ios
@@ -62,7 +62,7 @@ npx cap open ios                      # opens Xcode
 2. **+ Capability** → **Push Notifications**.
 3. **+ Capability** → **Background Modes** → tick **Remote notifications**.
 4. On the **General** tab, check:
-   - Display Name **Quotr**, Version **1.0.0**, Build **1**;
+   - Display Name **Quotr**, Version **1.0**, Build **1**;
    - Minimum Deployments **iOS 15** or higher;
    - iPhone only (untick iPad for the first release unless you want it).
 5. **Try it on your iPhone.** Plug it in, choose it at the top of Xcode, and press ▶. Check that:
