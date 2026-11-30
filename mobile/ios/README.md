@@ -64,7 +64,7 @@ npx cap open ios                      # opens Xcode
 4. On the **General** tab, check:
    - Display Name **Quotr**, Version **1.0**, Build **1**;
    - Minimum Deployments **iOS 15** or higher;
-   - iPhone only (untick iPad for the first release unless you want it).
+   - iPhone only (already set in the project).
 5. **Try it on your iPhone.** Plug it in, choose it at the top of Xcode, and press ▶. Check that:
    - you can log in;
    - you can take a site photo (allow the camera);

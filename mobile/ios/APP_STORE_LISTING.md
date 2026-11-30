@@ -110,7 +110,7 @@ Not collected: Health, Financial Info, Location, Sensitive Info, Contacts, Brows
 
 ## Screenshots
 
-The iPhone 6.9" set (1320 × 2868) is in `store-assets/screenshots/`. Apple scales it down for smaller iPhones. All screens use sample data only.
+Uploaded to App Store Connect: `store-assets/screenshots-6.3/` (1206 × 2622), which Apple uses for every iPhone size. A 6.9" set (1320 × 2868) is in `store-assets/screenshots/`. All screens use sample data only.
 
 | # | Headline | Screen |
 |---|---|---|
