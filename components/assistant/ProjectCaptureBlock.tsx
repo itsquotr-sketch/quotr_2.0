@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FileText, NotebookPen } from "lucide-react";
 import { AddWorkAreaDialog } from "@/components/assistant/AddWorkAreaDialog";
 import type { WorkArea } from "@/components/assistant/types";
 import { SiteNotesCaptureCard } from "@/components/project-notes/SiteNotesCaptureCard";
@@ -126,9 +127,7 @@ export function ProjectCaptureBlock({
     <div className="@container space-y-4" data-capture-v5>
       {showHeard ? (
         <header className="space-y-1" data-capture-intro>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Step 1 of 3
-          </p>
+          {/* UI v5: the step bar above already shows the step. */}
           <h3 className="text-xl font-semibold tracking-tight text-foreground">
             Tell us about the job
           </h3>
@@ -150,10 +149,12 @@ export function ProjectCaptureBlock({
       {!isAnalysing ? (
       <section
         aria-labelledby="project-brief-heading"
-        className="space-y-3 rounded-xl border border-border/60 bg-card px-4 py-4 sm:px-5 sm:py-5"
+        className="space-y-3 rounded-xl bg-muted/35 px-3 py-3.5 ring-1 ring-border/60 sm:px-5 sm:py-4"
+        data-capture-tile="brief"
       >
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
+            <FileText className="size-4 text-muted-foreground" aria-hidden />
             <Label
               id="project-brief-heading"
               htmlFor="project-brief"
@@ -162,7 +163,7 @@ export function ProjectCaptureBlock({
               Job description
             </Label>
             {briefIncluded ? (
-              <span className="rounded-md border border-border/60 bg-background px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">
                 Included in analysis
               </span>
             ) : null}
@@ -171,6 +172,16 @@ export function ProjectCaptureBlock({
             Describe the work the client wants.
           </p>
         </div>
+        {submitted ? (
+          // UI v5: once analysed, the description reads as text, not a greyed-out box.
+          <p
+            id="project-brief"
+            className="whitespace-pre-wrap break-words rounded-lg bg-card px-3 py-2.5 text-sm leading-6 text-foreground ring-1 ring-border/50"
+            data-capture-brief-text
+          >
+            {briefText.trim() || "No written description."}
+          </p>
+        ) : (
         <Textarea
           id="project-brief"
           value={briefText}
@@ -186,9 +197,10 @@ export function ProjectCaptureBlock({
           className={
             submitted
               ? "min-h-36 w-full bg-background text-base leading-6"
-              : "min-h-44 w-full bg-muted/30 text-base leading-7 focus-visible:bg-background"
+              : "min-h-44 w-full bg-card text-base leading-6 sm:leading-7"
           }
         />
+        )}
         {showHeard ? <CaptureHeardInline briefText={briefText} /> : null}
       </section>
       ) : null}
@@ -196,24 +208,23 @@ export function ProjectCaptureBlock({
       {!isAnalysing ? (
       <section
         aria-labelledby="site-notes-heading"
-        className="space-y-3 rounded-xl border border-border/60 bg-card px-4 py-4"
+        className="space-y-3 rounded-xl bg-muted/35 px-3 py-3.5 ring-1 ring-border/60 sm:px-5 sm:py-4"
         data-site-notes-section
+        data-capture-tile="notes"
       >
         <div className="space-y-1">
           <h4
             id="site-notes-heading"
-            className="text-sm font-semibold text-foreground"
+            className="flex items-center gap-2 text-sm font-semibold text-foreground"
           >
+            <NotebookPen className="size-4 text-muted-foreground" aria-hidden />
             Site notes
           </h4>
           <p className="text-xs text-muted-foreground">
             Add measurements, access details or existing conditions.
           </p>
         </div>
-        <div
-          className="rounded-md border border-dashed border-border/70 bg-background px-3 py-2.5"
-          data-site-notes-nesting="responsive"
-        >
+        <div data-site-notes-nesting="responsive">
           <SiteNotesCaptureCard
             projectId={projectId}
             initialNotes={initialNotes}
@@ -226,17 +237,16 @@ export function ProjectCaptureBlock({
       ) : null}
 
       {!isAnalysing && (documents || submitted) ? (
-        <section aria-labelledby="supporting-inputs-heading" className="space-y-3">
-          <h4 id="supporting-inputs-heading" className="text-sm font-semibold text-foreground">
-            Supporting information
-          </h4>
+        <section aria-label="Supporting information" className="space-y-3">
           {documents ? (
+            <div className="rounded-xl bg-muted/35 px-3 py-3.5 ring-1 ring-border/60 sm:px-5 sm:py-4" data-capture-tile="files">
             <ProjectDocumentsSection
               projectId={projectId}
               centre={documents}
               variant="capture"
               canUpload={canUploadFiles}
             />
+            </div>
           ) : null}
           {submitted ? (
             <AnalyseNotesSection

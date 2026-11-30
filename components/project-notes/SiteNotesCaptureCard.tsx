@@ -193,14 +193,11 @@ export function SiteNotesCaptureCard({
 
       {/* Compact Add Site Note — composer closed until deliberately opened */}
       {!showComposer ? (
-        <div
-          className="rounded-xl border border-dashed border-border/60 bg-transparent p-0"
-          data-site-notes-composer="collapsed"
-        >
+        <div data-site-notes-composer="collapsed">
           <Button
             type="button"
             variant="outline"
-            className="mt-1 h-11 min-h-11 w-full"
+            className="h-11 min-h-11 w-full bg-card sm:w-auto"
             data-site-notes-add
             onClick={() => setComposerOpen(true)}
           >

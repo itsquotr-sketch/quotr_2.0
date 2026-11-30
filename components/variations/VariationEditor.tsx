@@ -22,7 +22,6 @@ import {
 } from "@/lib/variations/attachment-files";
 import { VariationDocument } from "@/components/variations/VariationDocument";
 import { VariationRatePicker, variationRateSourceText, type VariationRateChoice } from "@/components/variations/VariationRatePicker";
-import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -509,11 +508,27 @@ export function VariationEditor(props: EditorProps) {
       >
         ← All variations
       </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold text-foreground">Variation {props.variation.variationNumber}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5" data-variation-header>
+        <div className="min-w-0">
+          <h2 className="break-words text-xl font-semibold text-foreground">
+            Variation {props.variation.variationNumber}
+            {viewing.title ? <span className="text-foreground/70"> · {viewing.title}</span> : null}
+          </h2>
           <p className="text-sm text-muted-foreground">Revision {viewing.revisionNumber}</p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+          {/* UI v5: the change and the new contract total, up front. */}
+          <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2" data-variation-header-money>
+            <div>
+              <dt className="text-xs font-medium text-muted-foreground">Change incl GST</dt>
+              <dd className="text-2xl font-semibold tabular-nums tracking-tight">
+                {viewing.totalAdjustmentInclGst == null ? "Not priced yet" : formatSignedAdjustment(viewing.totalAdjustmentInclGst, currency)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs font-medium text-muted-foreground">New contract total</dt>
+              <dd className="text-lg font-semibold tabular-nums">{proposedLabel ?? "—"}</dd>
+            </div>
+          </dl>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <StatusBadge variant={variationBadgeVariant({
               status: viewing.status,
               latestAttempt: latestDelivery(props.deliveries, viewing.id),
@@ -549,7 +564,7 @@ export function VariationEditor(props: EditorProps) {
         </DropdownMenu>
       </div>
       {draft && !readiness.ready ? (
-        <section className="rounded-xl border border-border/60 bg-card px-4 py-3 shadow-none" data-variation-readiness-summary="true">
+        <section className="rounded-2xl bg-brand-orange-muted px-4 py-3 xl:hidden" data-variation-readiness-summary="true">
           <h2 className="text-sm font-semibold">{VARIATION_NOT_READY_HEADING}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {readiness.blockers.length} outstanding {readiness.blockers.length === 1 ? "requirement" : "requirements"}
@@ -583,9 +598,9 @@ export function VariationEditor(props: EditorProps) {
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
       <div className="contents xl:block xl:min-w-0 xl:space-y-4" data-variation-customer-column="true">
-      <section id="variation-customer-details" className="order-1 scroll-mt-24 rounded-xl border border-border/60 bg-card p-4 shadow-none xl:order-none">
-        <h2 className="text-base font-semibold">Customer document</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Title, scope and notes the client can see. Variation {props.variation.variationNumber}.</p>
+      <section id="variation-customer-details" className="order-1 scroll-mt-24 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5 xl:order-none">
+        <h2 className="flex items-center gap-2 text-base font-semibold"><StepNumber n={1} />What’s changing</h2>
+        <p className="mt-1 text-sm text-muted-foreground">The title, summary and notes your client sees.</p>
         <p className="mt-3 text-sm text-muted-foreground">{props.baseline.referenceLabel}</p>
         {draft ? (
           <HeaderForm
@@ -619,7 +634,7 @@ export function VariationEditor(props: EditorProps) {
       </section>
 
       {scopeAreas.length > 0 ? (
-        <section className="order-2 scroll-mt-24 rounded-xl border border-border/60 bg-card p-4 shadow-none xl:order-none" data-variation-scope-groups="true">
+        <section className="order-2 scroll-mt-24 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5 xl:order-none" data-variation-scope-groups="true">
           <h2 className="text-sm font-semibold">Scope</h2>
           <ul className="mt-2 space-y-2">
             {scopeAreas.map((area) => (
@@ -649,13 +664,13 @@ export function VariationEditor(props: EditorProps) {
 
       <section id="variation-scope-pricing" className="order-3 scroll-mt-24 space-y-3 xl:order-none">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Scope and pricing</h2>
+          <h2 className="flex items-center gap-2 text-base font-semibold"><StepNumber n={2} />Items and price</h2>
           {draft && itemEditor == null ? (
             <Button type="button" size="touch" onClick={() => setItemEditor("add")}>Add item</Button>
           ) : null}
         </div>
         {viewing.items.length === 0 ? (
-          <p className="rounded-xl border border-border/60 bg-card px-4 py-3 text-sm shadow-none">No items yet. Add the scope and price changes included in this Variation.</p>
+          <p className="rounded-2xl border border-dashed border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground">No items yet. Add the work and price changes in this Variation.</p>
         ) : null}
         {groups.map((group) => {
           const lead = group.kind === "single" ? group.item : group.remove;
@@ -664,12 +679,16 @@ export function VariationEditor(props: EditorProps) {
           const variationArea = scopeAreas.find((row) => row.id === lead.variationWorkAreaId);
           const area = variationArea ?? props.workAreas.find((row) => row.id === (lead.workAreaId ?? scope?.workAreaId));
           return (
-            <article key={lead.id} className="rounded-xl border border-border/60 bg-card p-4 text-sm shadow-none">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Badge variant="outline">{group.kind === "pair" ? "Substitution" : itemBadge(lead.itemType)}</Badge>
-                <p className="tabular-nums">{line == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(groupNet(group), currency)}</p>
+            <article key={lead.id} className="rounded-2xl bg-card p-4 text-sm shadow-(--shadow-lift)" data-variation-item-row>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className={cn("inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-semibold", itemTone(group.kind === "pair" ? "substitution" : lead.itemType))}>
+                    {group.kind === "pair" ? "Substitution" : itemBadge(lead.itemType)}
+                  </span>
+                  <p className="mt-1.5 break-words text-base font-semibold">{group.kind === "pair" ? `${group.remove.clientDescription} / ${group.add.clientDescription}` : lead.clientDescription}</p>
+                </div>
+                <p className={cn("shrink-0 text-base font-semibold tabular-nums", line == null && "text-warning")}>{line == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(groupNet(group), currency)}</p>
               </div>
-              <p className="mt-2 break-words font-medium">{group.kind === "pair" ? `${group.remove.clientDescription} / ${group.add.clientDescription}` : lead.clientDescription}</p>
               <p className="mt-1 text-muted-foreground">{area ? area.name : "New scope"}{scope ? ` · ${scope.description}` : ""}</p>
               <p className="mt-1">{lead.quantity} {lead.unit} · {provenanceLabel(readProvenance(lead.internalMetadata, lead.itemType, lead.lineSellAdjustmentExGst == null ? lead.unitSell : lead.lineSellAdjustmentExGst))}</p>
               {(group.kind === "pair" ? [group.remove, group.add] : [lead]).map((row) => row.pricingMode === "build_up" ? (
@@ -696,9 +715,9 @@ export function VariationEditor(props: EditorProps) {
                 </div>
               ) : null)}
               {draft ? (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-3 flex flex-wrap gap-2 border-t border-border/60 pt-3">
                   <Button type="button" size="touch" variant="outline" onClick={() => setItemEditor(lead.id)}>Edit item</Button>
-                  <Button type="button" size="touch" variant="destructive" onClick={() => setItemEditor(`delete:${lead.id}`)}>Delete item</Button>
+                  <Button type="button" size="touch" variant="ghost" className="text-destructive" onClick={() => setItemEditor(`delete:${lead.id}`)}>Delete item</Button>
                 </div>
               ) : null}
             </article>
@@ -720,16 +739,16 @@ export function VariationEditor(props: EditorProps) {
         </div>
       ) : null}
 
-      <section className="order-6 scroll-mt-24 rounded-xl border border-border/60 bg-card p-4 shadow-none xl:order-none">
-        <h2 className="text-base font-semibold">Client document</h2>
+      <section className="order-6 scroll-mt-24 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5 xl:order-none">
+        <h2 className="text-base font-semibold">What your client sees</h2>
         <p className="mt-1 text-sm text-muted-foreground">Internal notes, cost and margin stay off the client document.</p>
         <Button type="button" className="mt-3" size="touch" variant="outline" onClick={() => setPreviewOpen(true)}>Preview client document</Button>
       </section>
       </div>
 
       <aside className="contents xl:sticky xl:top-4 xl:block xl:min-w-0 xl:space-y-4" data-variation-internal-column="true">
-      <section className="order-4 scroll-mt-24 rounded-xl border border-border/60 bg-card p-4 shadow-none xl:order-none" data-variation-commercial-summary="true">
-        <h2 className="text-base font-semibold">Internal commercial summary</h2>
+      <section className="order-4 scroll-mt-24 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5 xl:order-none" data-variation-commercial-summary="true">
+        <h2 className="text-base font-semibold">Money</h2>
         <p className="mt-1 text-sm text-muted-foreground">Cost, margin and unresolved prices stay off the client document.</p>
         <dl className="mt-3 space-y-1 text-sm">
           <Row label="Addition total" value={additionTotal == null ? VARIATION_PRICING_REQUIRED_LABEL : formatSignedAdjustment(additionTotal, currency)} />
@@ -748,10 +767,10 @@ export function VariationEditor(props: EditorProps) {
       </section>
 
       {draft ? (
-        <section className="order-4 scroll-mt-24 rounded-xl border border-border/60 bg-card p-4 shadow-none xl:order-none" data-variation-readiness="true">
+        <section className="order-4 scroll-mt-24 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5 xl:order-none" data-variation-readiness="true">
           <h2 className="text-base font-semibold">{readiness.ready ? VARIATION_READY_HEADING : VARIATION_NOT_READY_HEADING}</h2>
           {readiness.ready ? <p className="mt-2 text-sm">{VARIATION_READY_DETAIL}</p> : (
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm" role="alert">
+            <ul className="mt-2 hidden list-disc space-y-1 pl-5 text-sm xl:block" role="alert">
               {readiness.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
             </ul>
           )}
@@ -763,7 +782,7 @@ export function VariationEditor(props: EditorProps) {
       ) : null}
 
       {props.response && (viewing.status === "accepted" || viewing.status === "rejected") ? (
-        <section className="order-4 min-w-0 scroll-mt-24 rounded-xl border border-border/60 bg-card p-4 text-sm shadow-none xl:order-none" data-variation-response-summary="true">
+        <section className="order-4 min-w-0 scroll-mt-24 rounded-2xl bg-card p-4 text-sm shadow-(--shadow-lift) sm:p-5 xl:order-none" data-variation-response-summary="true">
           <h2 className="text-base font-semibold">Response</h2>
           <dl className="mt-3 space-y-1">
             <div className="flex flex-wrap justify-between gap-3"><dt>Outcome</dt><dd>{viewing.status === "accepted" ? "Accepted" : "Declined"}</dd></div>
@@ -1409,7 +1428,7 @@ function ComponentEditor(props: {
       {draft ? null : props.rows.length === 0 ? (
         <div className="grid gap-1">
           <p className="text-sm">No costs added yet.</p>
-          <p className="text-sm text-muted-foreground">Add material, labour, subcontract or another cost.</p>
+          <p className="text-sm text-muted-foreground">Add materials and labour from your rates, or a cost of your own.</p>
         </div>
       ) : null}
       {draft ? null : props.rows.map((row) => {
@@ -1519,7 +1538,7 @@ function ComponentEditor(props: {
       })}
       {rateError && !draft ? <p role="alert" className="text-sm">{rateError}</p> : null}
       {!draft ? (
-        <Button ref={addCostRef} type="button" variant="outline" size="touch" onClick={() => openEditor(blankCostDraft())}>+ Add cost</Button>
+        <Button ref={addCostRef} type="button" variant="outline" size="touch" onClick={() => openEditor(blankCostDraft())}>+ Add a material or labour</Button>
       ) : (
         <div className="grid min-w-0 gap-3">
           <button type="button" className="min-h-11 w-fit px-1 text-left text-sm font-medium" onClick={cancelComponent}>← Back to item</button>
@@ -1731,28 +1750,32 @@ function PricingMethodCards(props: {
   value: VariationPricingMode;
   onChange: (mode: VariationPricingMode) => void;
 }) {
+  // UI v5: a two-way switch. Same two modes as before (simple / build_up).
   const options = [
-    { value: "simple" as const, title: "Enter a total price", detail: "Enter the internal cost or client sell directly." },
-    { value: "build_up" as const, title: "Build from materials and labour", detail: "Combine material, labour and other internal costs." },
+    { value: "simple" as const, title: "Enter my own", detail: "Quantity, unit and your cost. Price works itself out." },
+    { value: "build_up" as const, title: "Use my rates", detail: "Pick materials and labour from your pricing catalogue." },
   ];
+  const active = options.find((option) => option.value === props.value) ?? options[0];
   return (
-    <div role="radiogroup" aria-labelledby={props.labelledBy} className="grid gap-2 sm:grid-cols-2">
-      {options.map((option) => {
-        const selected = props.value === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            className={`min-h-11 rounded-xl border px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-offset-2 ${selected ? "border-[var(--brand-orange)] bg-[var(--brand-orange-muted)]" : "border-border bg-background"}`}
-            onClick={() => props.onChange(option.value)}
-          >
-            <span className="block text-sm font-medium">{option.title}</span>
-            <span className="mt-1 block text-xs text-muted-foreground">{option.detail}</span>
-          </button>
-        );
-      })}
+    <div className="grid gap-1.5">
+      <div role="radiogroup" aria-labelledby={props.labelledBy} className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+        {options.map((option) => {
+          const selected = props.value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className={`min-h-10 rounded-lg px-3 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] ${selected ? "bg-card shadow-sm" : "text-foreground/70"}`}
+              onClick={() => props.onChange(option.value)}
+            >
+              {option.title}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">{active.detail}</p>
     </div>
   );
 }
@@ -2002,15 +2025,15 @@ function ItemDialog(props: {
           <section className="grid gap-3" aria-labelledby="variation-item-scope">
           {activeComponentEditor ? null : (
           <div className="grid gap-3">
-          <h2 id="variation-item-scope" className="text-xs font-semibold tracking-wide text-muted-foreground">Scope change</h2>
           <div className="grid gap-2">
-            <Label id="item-kind-label">Change type</Label>
-            <div id="item-kind" role="radiogroup" aria-labelledby="item-kind-label" className="grid gap-2 sm:grid-cols-3">
+            <Label id="item-kind-label">What kind of change?</Label>
+            <div id="item-kind" role="radiogroup" aria-labelledby="item-kind-label" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:grid-cols-4">
               {([
-                ["addition", "Addition", "Adds scope and contract value"],
-                ["omission", "Omission", "Removes scope and reduces contract value"],
-                ["substitution", "Substitution", "Replaces accepted scope"],
-              ] as const).map(([value, label, help]) => {
+                ["addition", "Add work", "Adds scope and contract value"],
+                ["omission", "Remove work", "Removes scope and reduces contract value"],
+                ["substitution", "Swap", "Replaces accepted scope with something else"],
+                ["no_cost", "No cost", "A documented change that does not change the price"],
+              ] as const).map(([value, label]) => {
                 const selected = kind === value;
                 const disabled = Boolean(initial?.lockedType) || (value === "substitution" && Boolean(initial) && !initial?.lockedType);
                 return (
@@ -2019,25 +2042,22 @@ function ItemDialog(props: {
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    aria-pressed={value === "no_cost" ? selected : undefined}
                     disabled={disabled}
-                    className={`min-h-11 rounded-xl border px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] focus-visible:ring-offset-2 ${selected ? "border-[var(--brand-orange)] bg-[var(--brand-orange-muted)]" : "border-border bg-background"} disabled:opacity-60`}
-                    onClick={() => { setKind(value); setProvenance("pricing_required"); }}
+                    className={`min-h-10 rounded-lg px-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)] disabled:opacity-50 ${selected ? "bg-card shadow-sm" : "text-foreground/70"}`}
+                    onClick={() => {
+                      setKind(value);
+                      setProvenance(value === "no_cost" ? "no_cost" : "pricing_required");
+                    }}
                   >
-                    <span className="block text-sm font-medium">{label}</span>
-                    <span className="mt-1 block text-xs text-muted-foreground">{help}</span>
+                    {label}
                   </button>
                 );
               })}
             </div>
-            <button
-              type="button"
-              aria-pressed={kind === "no_cost"}
-              disabled={Boolean(initial?.lockedType)}
-              className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm ${kind === "no_cost" ? "border-foreground bg-muted" : "bg-background"}`}
-              onClick={() => { setKind("no_cost"); setProvenance("no_cost"); }}
-            >
-              No-cost scope change
-            </button>
+            <p className="text-xs text-muted-foreground">
+              {kind === "addition" ? "Adds scope and contract value." : kind === "omission" ? "Removes scope and reduces the contract value." : kind === "substitution" ? "Replaces accepted scope with something else." : "Documents a change that does not change the price."}
+            </p>
             {initial?.lockedType ? <p className="text-xs text-muted-foreground">Delete this substitution and add it again to change the type.</p> : null}
             {!initial?.lockedType && initial ? <p className="text-xs text-muted-foreground">To make this a substitution, delete it and add a substitution.</p> : null}
           </div>
@@ -2057,7 +2077,10 @@ function ItemDialog(props: {
                 <Field id="add-sell-total" label="Client sell total, ex GST" value={addSellTotal} onChange={setAddSellTotal} numeric />
               )}
             </>
-          ) : <Field id="item-description" label="Client-facing description" value={description} onChange={setDescription} />}
+          ) : <Field id="item-description" label="Description (your client sees this)" value={description} onChange={setDescription} />}
+          <details className="rounded-xl border border-border px-3" data-variation-item-more>
+            <summary className="min-h-11 cursor-pointer text-sm font-medium leading-[2.75rem]">More options: link to quote scope or a work area</summary>
+            <div className="grid gap-3 pb-3">
           <div className="grid gap-1.5">
             <Label htmlFor="item-scope">Link to accepted scope (optional)</Label>
             <select id="item-scope" className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:text-sm" value={scopeId} onChange={(event) => {
@@ -2108,11 +2131,12 @@ function ItemDialog(props: {
               </DialogContent>
             </Dialog>
           ) : null}
-          <details className="rounded-xl border px-3 py-2">
-            <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium">Client quantity and unit</summary>
-            <div className="grid gap-3 pb-2 sm:grid-cols-2">
-              <Field id="item-qty" label="Quantity" value={quantity} onChange={setQuantity} numeric />
+          {kind === "substitution" || kind === "no_cost" || pricingMode === "build_up" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field id="item-qty" label="Client quantity" value={quantity} onChange={setQuantity} numeric />
               <Field id="item-unit" label="Unit" value={unit} onChange={setUnit} />
+            </div>
+          ) : null}
             </div>
           </details>
           </div>
@@ -2126,9 +2150,9 @@ function ItemDialog(props: {
           </section>
           {activeComponentEditor || kind === "no_cost" || kind === "substitution" ? null : (
             <section className="grid gap-3" aria-labelledby="variation-item-pricing">
-            <h2 id="variation-item-pricing" className="text-xs font-semibold tracking-wide text-muted-foreground">Pricing</h2>
+            <h2 id="variation-item-pricing" className="text-sm font-semibold">Price</h2>
             <div className="grid gap-2">
-              <p id="item-pricing-mode" className="text-sm font-medium">Pricing method</p>
+              <p id="item-pricing-mode" className="sr-only">Pricing method</p>
               <PricingMethodCards labelledBy="item-pricing-mode" value={pricingMode} onChange={(mode) => { setPricingMode(mode); setModeConfirmed(false); }} />
               {initial && pricingMode !== (initial.pricingMode ?? "simple") && !modeConfirmed ? (
                 <div className="grid gap-2">
@@ -2141,23 +2165,31 @@ function ItemDialog(props: {
                 </div>
               ) : null}
             </div>
-            {pricingMode === "simple" ? <div className="grid gap-3">
-              <Field id="item-cost" label="Internal cost per unit" value={costMagnitude} onChange={(value) => { setCostMagnitude(value); if (provenance !== "manual") setProvenance("calculated"); }} numeric />
-              <Field id="item-margin" label="Target gross margin" value={margin} onChange={(value) => { setMargin(value); if (provenance !== "manual") setProvenance("calculated"); }} numeric />
-              <p className="text-xs text-muted-foreground">Target margin is the gross margin used to calculate client sell from internal cost.</p>
-              <Field id="item-sell" label={kind === "omission" ? "Amount to remove, ex GST" : "Client sell per unit, ex GST"} value={provenance === "calculated" && calculated != null ? String(calculated) : sellMagnitude} onChange={(value) => { setSellMagnitude(value); setProvenance(value.trim() === "" ? "pricing_required" : "manual"); }} numeric />
+            {pricingMode === "simple" ? <div className="grid gap-3" data-variation-simple-price>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Field id="item-qty" label="Quantity" value={quantity} onChange={setQuantity} numeric />
+                <Field id="item-unit" label="Unit" value={unit} onChange={setUnit} />
+                <Field id="item-cost" label="Your cost each" value={costMagnitude} onChange={(value) => { setCostMagnitude(value); if (provenance !== "manual") setProvenance("calculated"); }} numeric />
+                <Field id="item-margin" label="Margin %" value={margin} onChange={(value) => { setMargin(value); if (provenance !== "manual") setProvenance("calculated"); }} numeric />
+              </div>
+              <div className="grid gap-1.5">
+                <Field id="item-sell" label={kind === "omission" ? "Credit to client each, ex GST" : "Client price each, ex GST"} value={provenance === "calculated" && calculated != null ? String(calculated) : sellMagnitude} onChange={(value) => { setSellMagnitude(value); setProvenance(value.trim() === "" ? "pricing_required" : "manual"); }} numeric />
+                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                  <span>{provenance === "calculated" ? "Worked out from your cost and margin." : provenance === "pricing_required" ? "Enter your cost each, or type the client price." : provenanceLabel(provenance)}</span>
+                  {provenance === "manual" && calculated != null ? (
+                    <button type="button" className="min-h-8 font-semibold text-[var(--brand-ink)] underline-offset-4 hover:underline" onClick={() => { setSellMagnitude(String(calculated)); setProvenance("calculated"); }}>Use the worked-out price</button>
+                  ) : null}
+                </p>
+              </div>
               {kind === "omission" ? <p className="text-xs text-muted-foreground">{VARIATION_OMISSION_HELP}</p> : null}
-              <p className="text-xs text-muted-foreground">{provenanceLabel(provenance)}</p>
-              {calculated != null ? <p className="text-sm">Calculated client sell per unit: {formatSignedAdjustment(calculated, props.currency).replace(/^\+/, "")}</p> : null}
-              {readout?.quantityLabel ? <p className="break-words text-sm">Quantity: {readout.quantityLabel}</p> : null}
-              {readout?.lineCostLabel ? <p className="break-words text-sm">Internal line cost: {readout.lineCostLabel}</p> : null}
-              {readout?.lineSellLabel ? <p className="break-words text-sm">Client line sell: {readout.lineSellLabel}</p> : null}
-              {readout?.grossProfitLabel ? <p className="text-sm">Gross profit: {readout.grossProfitLabel}</p> : null}
-              {readout?.marginLabel ? <p className="text-sm">Effective gross margin: {readout.marginLabel}</p> : null}
-              {shownSell == null ? <p className="text-sm">{VARIATION_PRICING_REQUIRED_LABEL}</p> : null}
-              {provenance === "manual" && calculated != null ? (
-                <Button type="button" variant="outline" size="touch" onClick={() => { setSellMagnitude(String(calculated)); setProvenance("calculated"); }}>Reset to calculated sell</Button>
+              {readout ? (
+                <dl className="grid grid-cols-3 gap-2 rounded-xl bg-muted/50 px-3 py-2.5 text-sm" data-variation-item-totals>
+                  <div><dt className="text-xs text-muted-foreground">Cost</dt><dd className="font-medium tabular-nums">{readout.lineCostLabel ?? "—"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Client price</dt><dd className="font-semibold tabular-nums">{readout.lineSellLabel ?? "—"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Margin</dt><dd className="font-medium tabular-nums">{readout.marginLabel ?? "—"}</dd></div>
+                </dl>
               ) : null}
+              {shownSell == null ? <p className="text-sm text-muted-foreground">{VARIATION_PRICING_REQUIRED_LABEL}</p> : null}
             </div> : null}
             </section>
           )}
@@ -2165,9 +2197,10 @@ function ItemDialog(props: {
             <section className="grid gap-3" aria-labelledby="variation-item-build-up">
             {activeComponentEditor ? null : (
               <div className="grid gap-3">
-            <h2 id="variation-item-build-up" className="text-xs font-semibold tracking-wide text-muted-foreground">Cost build-up</h2>
-              <Field id="item-margin" label="Target gross margin" value={margin} onChange={(value) => { setMargin(value); if (provenance !== "manual") setProvenance("calculated"); }} numeric />
-              <p className="text-xs text-muted-foreground">Target margin is the gross margin used to calculate client sell from internal cost.</p>
+            <h2 id="variation-item-build-up" className="sr-only">Cost build-up</h2>
+              <div className="max-w-[10rem]">
+                <Field id="item-margin" label="Margin %" value={margin} onChange={(value) => { setMargin(value); if (provenance !== "manual") setProvenance("calculated"); }} numeric />
+              </div>
               </div>
             )}
               <ComponentEditor editorId="item" hidden={activeComponentEditor != null && activeComponentEditor !== "item"} rows={components} currency={props.currency} catalogues={rateCatalogues} onCatalogue={rememberRateCatalogue} onChange={(rows) => { setComponents(rows); if (provenance !== "manual") setProvenance("calculated"); }} onPresence={setComponentPresence} onListOpenChange={setRateListOpen} rateContext={props.rateContext ? { ...props.rateContext, itemId: initial?.itemId ?? null } : undefined} />
@@ -2363,6 +2396,23 @@ function Field(props: { id: string; label: string; value: string; onChange: (val
 
 function Row(props: { label: string; value: string }) {
   return <div className="flex flex-wrap justify-between gap-3"><dt>{props.label}</dt><dd className="tabular-nums">{props.value}</dd></div>;
+}
+
+/** UI v5: section step numbers. */
+function StepNumber({ n }: { n: number }) {
+  return (
+    <span className="inline-flex size-6 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background" aria-hidden>
+      {n}
+    </span>
+  );
+}
+
+/** UI v5: colour for each kind of change. */
+function itemTone(itemType: VariationItemType | "substitution"): string {
+  if (itemType === "addition") return "bg-emerald-100 text-emerald-900";
+  if (itemType === "omission") return "bg-red-100 text-red-900";
+  if (itemType === "substitution") return "bg-brand-orange-muted text-brand-ink";
+  return "bg-muted text-foreground/75";
 }
 
 function itemBadge(itemType: VariationItemType): string {

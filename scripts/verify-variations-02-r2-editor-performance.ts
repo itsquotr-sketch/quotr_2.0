@@ -64,7 +64,8 @@ check("A create navigates to the draft editor", list.includes("router.push") && 
 check("A double submission uses one idempotency key and a lock", list.includes("createKey") && list.includes("createLock.current"));
 
 console.log("\nB. Complete editing");
-check("B saved item editor includes quantity, unit, cost, margin and sell", editor.includes('label="Quantity"') && editor.includes('label="Unit"') && editor.includes("Internal cost per unit") && editor.includes("Target gross margin") && editor.includes("Client sell per unit, ex GST"));
+// UI v5 feedback: simpler Add item form (Add work / Remove work / Swap / No cost; Enter my own / Use my rates). Same stored values.
+check("B saved item editor includes quantity, unit, cost, margin and sell", editor.includes('label="Quantity"') && editor.includes('label="Unit"') && editor.includes('label="Your cost each"') && editor.includes('label="Margin %"') && editor.includes("Client price each, ex GST"));
 check("B reset restores calculated sell", editor.includes("Reset to calculated sell") && editor.includes('setProvenance("calculated")'));
 check("B manual sell is recorded", editor.includes(': "manual"'));
 check("B substitution stays a linked pair", editor.includes("substitutionGroupId: groupId") && editor.includes("deleteDraftVariationItem"));
@@ -80,7 +81,7 @@ const readout = variationUnitLineReadout({
   sign: 1,
   currency: "NZD",
 });
-check("C cost and sell are labelled per unit", editor.includes("Internal cost per unit") && editor.includes("Client sell per unit, ex GST"));
+check("C cost and sell are labelled per unit", editor.includes('label="Your cost each"') && editor.includes("Client price each, ex GST"));
 check("C line cost equals quantity times unit cost", readout.lineCost === roundMoney(15 * 650) && readout.lineCost === 9750);
 check("C line sell equals quantity times unit sell", readout.lineSell === roundMoney(15 * 722.22));
 check("C shared rounding is preserved", internalSellFromKnownCost(650, 0.1) === roundMoney(650 / 0.9));

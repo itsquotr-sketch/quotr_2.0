@@ -708,10 +708,11 @@ export function PricingWorkspace({
             targetMarginPercent={targetMarginPercent}
           />
 
-          {/* Phone: summary after the price card and money rows (mock order). */}
+          {/* Phone: the bottom bar shows the total, margin and ledger; only
+              notices that need action sit here (no second summary card). */}
           <PricingSummaryPanel
             className="md:hidden"
-            compact
+            noticesOnly
             document={document}
             projectId={projectId}
             items={items}

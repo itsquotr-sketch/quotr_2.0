@@ -146,7 +146,10 @@ export function PricingMobileActionBar({
           data-pricing-mobile-total="true"
           className="min-w-0 flex-1"
           label={
-            priceCopy.totalLabel === "Your final price" && (view.showGst || showOverrideGst)
+            // UI v5: the figure includes GST, so say so (an entered price is
+            // still a complete price). "Priced work so far" keeps its warning.
+            (priceCopy.totalLabel === "Your final price" || priceCopy.totalLabel === "Entered price") &&
+            (view.showGst || showOverrideGst)
               ? "Total incl. GST"
               : priceCopy.totalLabel
           }

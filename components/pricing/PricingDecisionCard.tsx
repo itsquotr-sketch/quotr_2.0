@@ -145,26 +145,32 @@ export function PricingDecisionCard({
       data-pricing-decision-card="true"
       data-pricing-using-recommended={usingRecommended ? "true" : "false"}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight">Set your price</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">{priceCopy.heading}.</span> {priceCopy.detail}
-          </p>
-        </div>
-        <span className="rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold text-background">
-          Internal · never on the quote
+      {/* UI v5: one short status line instead of a paragraph; the full
+          explanation is one tap away. */}
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="text-lg font-semibold tracking-tight">Set your price</h2>
+        <span className="shrink-0 rounded-full bg-foreground px-2.5 py-0.5 text-xs font-semibold text-background" title="Never shown on the quote">
+          Internal
         </span>
       </div>
-
-      {priceDifference != null && recommendedSell != null ? (
-        <p className="text-sm text-muted-foreground" data-pricing-final-price-difference>
-          {formatPricingMoney(Math.abs(priceDifference))}{" "}
-          {priceDifference > 0 ? "above" : "below"} the{" "}
-          {formatPricingMoney(recommendedSell)} recommendation.
-          {view.costKnown ? ` Expected gross margin ${storedMargin.marginLabel}.` : ""}
+      <div className="space-y-1">
+        <p className="text-sm">
+          <span className="font-semibold">{priceCopy.heading}</span>
+          {priceDifference != null && recommendedSell != null ? (
+            <span className="text-muted-foreground" data-pricing-final-price-difference>
+              {" · "}
+              {Math.abs(priceDifference) < 0.005
+                ? "Same as Quotr’s recommendation"
+                : `${formatPricingMoney(Math.abs(priceDifference))} ${priceDifference > 0 ? "above" : "below"} the ${formatPricingMoney(recommendedSell)} recommendation`}
+              {view.costKnown ? ` · ${storedMargin.marginLabel} margin` : ""}
+            </span>
+          ) : null}
         </p>
-      ) : null}
+        <details className="text-xs text-muted-foreground">
+          <summary className="min-h-8 cursor-pointer leading-8">What this means</summary>
+          <p className="pb-1">{priceCopy.detail} This price is internal and never shown on the quote.</p>
+        </details>
+      </div>
 
       {readOnly ? (
         <div className="space-y-1">
@@ -338,6 +344,8 @@ export function PricingDecisionCard({
               isPending ||
               !previewMargin.ok ||
               !Number.isFinite(typedSell) ||
+              // UI v5: nothing to apply until the price would change.
+              Math.abs(typedSell - document.subtotal_sell) < 0.005 ||
               (linesBelowCost > 0 && !belowCostConfirmed)
             }
             onClick={() => apply(typedSell)}

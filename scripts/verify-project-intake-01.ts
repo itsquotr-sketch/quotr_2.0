@@ -193,7 +193,8 @@ check(
 );
 check(
   "work action clears the mobile nav and desktop bottom",
-  jobPlan.includes("mobileNavBottomClass") &&
+  // UI v5 fix: the bar sits inside the stage card, so it uses the in-card offset.
+  jobPlan.includes("mobileActionFlowClass") &&
     jobPlan.includes("md:bottom-0") &&
     jobPlan.includes("ASSISTANT_ACTION_LABELS.looksRight") &&
     !jobPlan.includes("sticky bottom-0")

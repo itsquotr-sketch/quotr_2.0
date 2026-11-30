@@ -148,7 +148,7 @@ check("manual override clears the rate-source claim", editor.includes("canonical
 check("missing manual cost stays Pricing required", componentLineCost(2, null) == null && editor.includes("VARIATION_PRICING_REQUIRED_LABEL") && editor.includes("value.trim() === \"\" ? \"missing\"") && !editor.includes("unitCost: 0"));
 check("empty and error states are visible", picker.includes("Loading rates…") && picker.includes("Start typing to search Rates.") && picker.includes("No matching rates.") && picker.includes("role=\"alert\"") && editor.includes("No compatible saved rates are available for this category. Enter the cost manually.") && actions.includes("That rate is no longer available. Choose another rate or enter the cost manually."));
 check("component save and cancel do not create partial rows", saveComponent.includes("props.onChange") && !saveComponent.includes("saveDraft") && !saveComponent.includes("snapshot_") && cancelComponent.includes("setDraft(null)") && !cancelComponent.includes("props.onChange") && !cancelComponent.includes("rpc"));
-check("parent client description is not replaced by the internal rate label", applied.includes("description: patch.description") && !applied.includes("setDescription") && editor.includes("htmlFor=\"item-description\"") === false && editor.includes("label=\"Client-facing description\""));
+check("parent client description is not replaced by the internal rate label", applied.includes("description: patch.description") && !applied.includes("setDescription") && editor.includes("htmlFor=\"item-description\"") === false && editor.includes("label=\"Description (your client sees this)\""));
 check("client payload contains no COST or source information", !clientMap.includes("unitCost") && !clientMap.includes("costSource") && !clientMap.includes("components") && !clientMap.includes("canonicalRateKey"));
 const document = buildVariationDocument({
   companyName: "ERC",
@@ -170,7 +170,8 @@ const document = buildVariationDocument({
 });
 const documentJson = JSON.stringify(document);
 check("built client document keeps the client description only", documentJson.includes("Client facing stair") && !documentJson.includes("Braceline") && !documentJson.includes("company_rate") && !documentJson.includes("unitCost"));
-check("dialog sections and sticky actions", editor.includes("Scope change") && editor.includes("Cost build-up") && editor.includes("No costs added yet.") && editor.includes("Add cost") && editor.includes("Add item") && editor.includes("overflow-y-auto") && editor.includes("shrink-0 border-t"));
+// UI v5 feedback: simpler Add item form (Add work / Remove work / Swap / No cost; Enter my own / Use my rates). Same stored values.
+check("dialog sections and sticky actions", editor.includes("What kind of change?") && editor.includes("Cost build-up") && editor.includes("No costs added yet.") && editor.includes("Add a material or labour") && editor.includes("Add item") && editor.includes("overflow-y-auto") && editor.includes("shrink-0 border-t"));
 check("save re-resolves a selected rate instead of trusting the client cost", actions.includes("resolveVariationComponentRate") && actions.includes("snapshot_draft_variation_component_rate_v1") && actions.includes("unit: resolved.unit") && actions.includes("unitCost: resolved.effectiveCost"));
 
 type Db = SupabaseClient;

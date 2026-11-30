@@ -28,6 +28,12 @@ type PricingSummaryPanelProps = {
   pricingChangedAfterQuote?: boolean;
   className?: string;
   compact?: boolean;
+  /**
+   * UI v5: phone. The bottom bar already shows the total, margin and the
+   * ledger, so only the notices that need action (GST basis, pricing
+   * required) are shown here.
+   */
+  noticesOnly?: boolean;
   canEdit?: boolean;
   scopeQuoteBlock?: string | null;
   gstRegistered?: boolean | null;
@@ -50,6 +56,7 @@ export function PricingSummaryPanel({
   pricingChangedAfterQuote = false,
   className,
   compact = false,
+  noticesOnly = false,
   canEdit = true,
   scopeQuoteBlock = null,
   estimateUpdateRequired = null,
@@ -199,6 +206,14 @@ export function PricingSummaryPanel({
         ) : null}
       </div>
     );
+
+  if (noticesOnly) {
+    return (
+      <div className={cn("space-y-2 empty:hidden", className)} data-pricing-summary-notices>
+        {notices}
+      </div>
+    );
+  }
 
   return (
     <JobLedger

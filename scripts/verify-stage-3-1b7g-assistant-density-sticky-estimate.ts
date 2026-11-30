@@ -219,9 +219,10 @@ check(
     !fileHas(CARD, "shadow-md")
 );
 check(
+  // UI v5 feedback: collapsed stages lose the border and use a softer title instead of fading the whole card.
   "completed stages quieter when collapsed",
-  fileHas(CARD, "opacity-[0.88]") &&
-    fileHas(CARD, "text-muted-foreground")
+  fileHas(CARD, "border-transparent") &&
+    fileHas(CARD, "text-foreground/80")
 );
 
 // —— Accessibility ——

@@ -114,7 +114,7 @@ console.log("\nE–H. Item type mapping");
 check("E addition magnitude stays positive", signedUnitFromMagnitude("addition", 2000) === 2000);
 check(
   "E addition label is shown",
-  editor.includes('"addition", "Addition"') && editor.includes("itemBadge(lead.itemType)") && editor.includes('if (itemType === "addition") return "Addition"')
+  editor.includes('["addition", "Add work"') && editor.includes("itemBadge(lead.itemType)") && editor.includes('if (itemType === "addition") return "Addition"')
 );
 check("F omission form magnitude becomes a negative adjustment", signedUnitFromMagnitude("omission", 500) === -500);
 check("F omission display uses a minus sign", formatSignedAdjustment(-500, "NZD") === "−$500.00");
@@ -149,7 +149,8 @@ const calculated = sellFromKnownCost(80, 20);
 check("K sell uses the shared margin formula", calculated === 100 && internalSellFromKnownCost(80, 0.2) === 100);
 check("K unknown COST does not invent a sell", sellFromKnownCost(Number.NaN, 20) == null && internalSellFromKnownCost(null, 0.2) == null);
 check("L manual sell is user-owned until reset", editor.includes(': "manual"') && editor.includes("Reset to calculated sell"));
-check("M margin changes stay on the calculated path", editor.includes('setProvenance("calculated")') && editor.includes("Target margin"));
+// UI v5 feedback: simpler Add item form (Add work / Remove work / Swap / No cost; Enter my own / Use my rates). Same stored values.
+check("M margin changes stay on the calculated path", editor.includes('setProvenance("calculated")') && editor.includes('label="Margin %"'));
 const unresolved = variationIssueReadiness({
   title: "Stairs",
   summary: "Extra stairs",

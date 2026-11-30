@@ -63,7 +63,8 @@ export function ProjectCaptureCollapsedSummary({
 }: {
   model: ProjectCaptureSummaryModel;
 }) {
-  return <CompactLine>{model.outcomeLabel}</CompactLine>;
+  // UI v5: the badge already shows the outcome; the line shows the brief itself.
+  return <CompactLine>{model.briefPreview || model.outcomeLabel}</CompactLine>;
 }
 
 export function WorkAreasCollapsedSummary({

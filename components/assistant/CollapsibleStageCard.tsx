@@ -135,20 +135,19 @@ export function CollapsibleStageCard({
       data-stage-active={isActive ? "true" : "false"}
       data-stage-expanded={isExpanded ? "true" : "false"}
       className={cn(
-        "rounded-xl border bg-card text-card-foreground shadow-none motion-safe:transition-[border-color,background-color,opacity] motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none",
+        "rounded-2xl border bg-card text-card-foreground shadow-(--shadow-lift) motion-safe:transition-[border-color,background-color,box-shadow] motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none",
         cardVariantStyles[statusVariant],
         isActive
-          ? "border-[var(--brand-orange)] bg-card"
-          : "border-border",
-        !isActive && !isExpanded && "opacity-[0.88]",
+          ? "border-[var(--brand-orange)] bg-card ring-2 ring-[var(--brand-orange)]/15"
+          : "border-transparent",
         isActive && isExpanded && "pb-0.5",
         className
       )}
     >
       <div
         className={cn(
-          "flex items-start gap-2 px-3 sm:px-3.5",
-          isActive && isExpanded ? "py-2" : "py-1.5",
+          "flex items-center gap-2 px-4",
+          isActive && isExpanded ? "py-1.5" : "py-1",
           isExpanded && "border-b border-border/50",
           !isActive && !isExpanded && "py-1"
         )}
@@ -159,14 +158,14 @@ export function CollapsibleStageCard({
           aria-expanded={isExpanded}
           disabled={!canCollapse}
           className={cn(
-            "flex min-h-11 min-w-0 flex-1 items-start gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             !canCollapse && "cursor-default"
           )}
         >
           {canCollapse ? (
             <ChevronDown
               className={cn(
-                "mt-1 size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none",
+                "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none",
                 !isExpanded && "-rotate-90"
               )}
               aria-hidden
@@ -177,8 +176,8 @@ export function CollapsibleStageCard({
               <span
                 className={cn(
                   isActive || isExpanded
-                    ? "text-sm font-semibold text-foreground"
-                    : "text-sm font-medium text-muted-foreground"
+                    ? "text-base font-semibold text-foreground"
+                    : "text-sm font-medium text-foreground/80"
                 )}
                 data-job-plan-found-heading={foundHeading ? "true" : undefined}
               >
@@ -244,7 +243,7 @@ export function CollapsibleStageCard({
         <div className="min-h-0 overflow-hidden">
           <div
             className={cn(
-              "px-3.5 py-3 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none sm:px-4",
+              "px-4 py-4 motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-out motion-reduce:transition-none sm:px-5",
               isExpanded ? "opacity-100" : "opacity-0"
             )}
           >

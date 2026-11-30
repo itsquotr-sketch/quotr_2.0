@@ -92,6 +92,8 @@ export function usePricingSheet(input: {
     const result = await createPricingFromEstimate({
       projectId: input.projectId,
       estimateId: input.estimateId ?? undefined,
+      // Editing a line on Estimate keeps you on Estimate.
+      stay: true,
     });
     if (result.error || !result.pricingDocumentId) {
       setError(result.error ?? "Could not start pricing.");

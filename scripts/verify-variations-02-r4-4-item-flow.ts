@@ -50,10 +50,11 @@ const clientMap = between(domain, "items: revision.items.map((item) => ({", "}))
 const saveBuildUp = between(actions, "export async function saveDraftVariationBuildUp", "const { data: rpcData, error }");
 
 console.log("\nItem flow");
-check("change type is always visibly labelled", editor.includes("Change type") && editor.includes("\"Addition\"") && editor.includes("\"Omission\"") && editor.includes("\"Substitution\"") && editor.includes("Adds scope and contract value") && editor.includes("Removes scope and reduces contract value") && editor.includes("Replaces accepted scope") && editor.includes("role=\"radiogroup\""));
+// UI v5 feedback: simpler Add item form (Add work / Remove work / Swap / No cost; Enter my own / Use my rates). Same stored values.
+check("change type is always visibly labelled", editor.includes("What kind of change?") && editor.includes("\"Add work\"") && editor.includes("\"Remove work\"") && editor.includes("\"Swap\"") && editor.includes("Adds scope and contract value") && editor.includes("Removes scope and reduces the contract value") && editor.includes("Replaces accepted scope") && editor.includes("role=\"radiogroup\""));
 check("existing domain values remain unchanged", editor.includes("\"addition\"") && editor.includes("\"omission\"") && editor.includes("\"substitution\"") && editor.includes("\"no_cost\"") && editor.includes("no_cost_scope_change"));
-check("pricing methods map to existing stored values", editor.includes("value: \"simple\"") && editor.includes("value: \"build_up\"") && editor.includes("Enter a total price") && editor.includes("Build from materials and labour") && editor.includes("Simple price") && editor.includes("Build from costs"));
-check("build from costs opens with no component editor", editor.includes("useState<CostDraft | null>(null)") && editor.includes("+ Add cost") && !editor.includes("useState(blankCostDraft())"));
+check("pricing methods map to existing stored values", editor.includes("value: \"simple\"") && editor.includes("value: \"build_up\"") && editor.includes("Enter my own") && editor.includes("Use my rates") && editor.includes("Simple price") && editor.includes("Build from costs"));
+check("build from costs opens with no component editor", editor.includes("useState<CostDraft | null>(null)") && editor.includes("+ Add a material or labour") && !editor.includes("useState(blankCostDraft())"));
 check("add cost enters the focused component view", editor.includes("openEditor(blankCostDraft())") && editor.includes("Add cost") && editor.includes("Edit cost"));
 check("parent fields are not displayed in the focused component view", componentForm.includes("Cost category") && componentForm.includes("Cost source") && !componentForm.includes("Client-facing description") && !componentForm.includes("Change type") && !componentForm.includes("Target gross margin") && !componentForm.includes("Client sell total"));
 check("cancel component preserves the item draft", between(editor, "function cancelComponent()", "actionsRef.current.save").includes("setDraft(null)") && !between(editor, "function cancelComponent()", "actionsRef.current.save").includes("props.onChange"));
@@ -67,7 +68,7 @@ check("parent item cannot submit from the component view", parentSubmit.includes
 
 console.log("\nCommercial protection");
 check("existing COST and sell calculations are unchanged", componentLineCost(10, 22) === 220 && sellFromKnownCost(220, 20) === 275 && editor.includes("sellFromKnownCost") && editor.includes("componentLineCost") && saveBuildUp.includes("unitCost: resolved.effectiveCost"));
-check("legacy simple-price items still edit correctly", editor.includes("Internal cost per unit") && editor.includes("Client sell per unit, ex GST") && editor.includes("pricingMode === \"simple\"") && editor.includes("Reset to calculated sell"));
+check("legacy simple-price items still edit correctly", editor.includes('label="Your cost each"') && editor.includes("Client price each, ex GST") && editor.includes("pricingMode === \"simple\"") && editor.includes("Use the worked-out price"));
 check("omission and substitution behaviour is unchanged", signedUnitFromMagnitude("omission", 100) === -100 && signedUnitFromMagnitude("addition", 100) === 100 && editor.includes("kind === \"omission\"") && editor.includes("substitutionGroupId: groupId") && editor.includes("Delete this substitution and add it again to change the type.") && editor.includes("Complete both sides of the substitution."));
 const document = buildVariationDocument({
   companyName: "ERC",

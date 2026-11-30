@@ -29,19 +29,19 @@ export default async function ProjectRequestsPage({ params }: PageProps) {
   const { projectId } = await params;
   const auth = await requireAuthOrgContext();
   if (!auth.ok) notFound();
-  const [project, tabContext, quoteSummary, access] = await Promise.all([
+  // UI v5 speed: one parallel batch instead of two in a row (the second
+  // batch never needed the first; each loader checks the project itself).
+  const [project, tabContext, quoteSummary, access, rows, rateBook, ratePricing, ledger] = await Promise.all([
     getProjectWithContext(auth, projectId),
     getProjectWorkspaceTabContextWithContext(auth, projectId),
     getLatestQuoteSummaryWithContext(auth, projectId),
     getOnboardingAccess(),
-  ]);
-  if (!project) notFound();
-  const [rows, rateBook, ratePricing, ledger] = await Promise.all([
     loadProjectRfqs(auth.supabase, projectId),
     loadJobRateBook(projectId),
     loadJobPricingForRates(projectId),
     loadJobLedgerForPage(auth, projectId),
   ]);
+  if (!project) notFound();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30">
       <header className="shrink-0 border-b bg-background">

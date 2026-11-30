@@ -381,10 +381,25 @@ export function ProjectConditionsBlock({
 
   const knownSection =
     knownRows.length > 0 ? (
-      <div className="space-y-2" data-project-conditions-known="true">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Known from your project
-        </p>
+      <div className="space-y-2 rounded-xl bg-muted/35 px-3 py-3 ring-1 ring-border/60 sm:px-4" data-project-conditions-known="true">
+        {/* UI v5: Edit sits in the box header as a real button. */}
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Known from your project
+          </p>
+          {onConstraintSave ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 shrink-0 bg-card px-3 text-xs"
+              aria-expanded={editOpen}
+              onClick={() => setEditOpen((v) => !v)}
+            >
+              {editOpen ? "Done" : "Edit conditions"}
+            </Button>
+          ) : null}
+        </div>
         <ul className="space-y-1.5">
           {knownRows.map((row) => (
             <li
@@ -403,16 +418,7 @@ export function ProjectConditionsBlock({
 
   const editSection =
     knownRows.length > 0 && onConstraintSave ? (
-      <div className="space-y-2 border-t border-border/40 pt-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-9 px-2 text-xs text-muted-foreground"
-          onClick={() => setEditOpen((v) => !v)}
-        >
-          {editOpen ? "Hide edit" : "Edit conditions"}
-        </Button>
+      <div className="space-y-2">
         {editOpen ? (
           <div className="space-y-2" data-project-conditions-edit="true">
             {knownRows.map((row) => (

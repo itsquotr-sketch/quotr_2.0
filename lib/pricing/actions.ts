@@ -501,6 +501,8 @@ export async function getPricingWorkspaceData(
 export async function createPricingFromEstimate(input: {
   projectId: string;
   estimateId?: string;
+  /** UI v5: stay on the current page and return the new sheet's id. */
+  stay?: boolean;
 }): Promise<PricingActionState> {
   const parsed = parsePricingInput(createPricingFromEstimateInputSchema, input);
   if (!parsed.ok) {
@@ -1006,6 +1008,7 @@ export async function createPricingFromEstimate(input: {
       false
     );
     revalidatePricingDashboard(projectId, manualHandoff.documentId);
+    if (parsed.data.stay) return { pricingDocumentId: manualHandoff.documentId };
     redirect(
       `/app/projects/${projectId}/pricing/${manualHandoff.documentId}?handoff=fold`
     );
@@ -1115,6 +1118,7 @@ export async function createPricingFromEstimate(input: {
   }
 
   revalidatePricingDashboard(projectId, pricingDocumentId);
+  if (parsed.data.stay) return { pricingDocumentId };
   redirect(
     pricingHandoffQuery
       ? `/app/projects/${projectId}/pricing/${pricingDocumentId}?handoff=${pricingHandoffQuery}`

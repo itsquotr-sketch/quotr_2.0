@@ -428,7 +428,7 @@ check(
 );
 check(
   "productivity choices stay in the dialog until one apply",
-  dialog.includes("Use selections") &&
+  dialog.includes("Use these rates") /* UI v5: plainer button label */ &&
     dialog.includes("How was this rate recorded?") &&
     dialog.includes("Use a different rate for this job") &&
     dialog.includes("data-productivity-apply") &&

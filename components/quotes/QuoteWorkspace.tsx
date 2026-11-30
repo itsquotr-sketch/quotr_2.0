@@ -21,9 +21,14 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { QuotrProgress } from "@/components/brand/QuotrProgress";
+import { PREPARE_QUOTE_DISCLAIMER } from "@/components/quotes/CreateQuoteButton";
+import { markPricingReviewed } from "@/lib/pricing/actions";
 import {
   Sheet,
   SheetContent,
@@ -225,14 +230,31 @@ export function QuoteWorkspace({
     return result;
   };
 
-  const handleRefreshFromPricing = () => {
+  // UI v5: a revision of a sent quote no longer sends the user back to
+  // Pricing to re-confirm it. One confirm here runs the same pricing checks
+  // (markPricingReviewed keeps every block: unpriced lines, GST basis, open
+  // scope), then builds the new draft revision.
+  const [reviseConfirmOpen, setReviseConfirmOpen] = useState(false);
+  const runRefreshFromPricing = () => {
     setSaveError(null);
+    setReviseConfirmOpen(false);
     startRevise(async () => {
+      if (!isDraftRefresh && quote.pricing_document_id) {
+        const reviewed = await markPricingReviewed(quote.pricing_document_id);
+        if (reviewed?.error) {
+          setSaveError(reviewed.error);
+          return;
+        }
+      }
       const result = await reviseQuoteFromFinalPricing({ projectId, quoteId });
       if (result.error) {
         setSaveError(result.error);
       }
     });
+  };
+  const handleRefreshFromPricing = () => {
+    if (isDraftRefresh) runRefreshFromPricing();
+    else setReviseConfirmOpen(true);
   };
 
   const releaseChoice = () => {
@@ -979,6 +1001,31 @@ export function QuoteWorkspace({
             </SheetContent>
           </Sheet>
         )
+      ) : null}
+      <Dialog open={reviseConfirmOpen} onOpenChange={setReviseConfirmOpen}>
+        <DialogContent className="sm:max-w-md" data-quote-revise-confirm>
+          <DialogHeader>
+            <DialogTitle>Create a revision?</DialogTitle>
+            <DialogDescription>
+              This makes a new draft from your current pricing. The quote your client already has does not change.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{PREPARE_QUOTE_DISCLAIMER}</p>
+          <DialogFooter>
+            <Button type="button" variant="outline" className="h-11" onClick={() => setReviseConfirmOpen(false)}>
+              Not yet
+            </Button>
+            <Button type="button" className="h-11" onClick={runRefreshFromPricing}>
+              Create revision
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {isRevising && !isDraftRefresh ? (
+        <QuotrProgress
+          title="Creating your revision"
+          steps={["Checking your pricing", "Building the new draft", "Opening it for you"]}
+        />
       ) : null}
       {canIssueQuoteDelivery(quote.status) ||
       canResendQuoteDelivery(quote.status) ? (
