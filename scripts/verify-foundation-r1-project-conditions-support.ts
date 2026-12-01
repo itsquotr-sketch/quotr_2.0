@@ -632,8 +632,9 @@ function main(): void {
     !read("lib/scopes/catalogue.ts").includes('return "Estimate-ready"')
   );
   check(
-    "Add Work Area uses capability labels",
-    read("components/assistant/AddWorkAreaDialog.tsx").includes("getWorkAreaCapabilityLabel")
+    "Add Work Area tells builders whether Quotr calculates the work",
+    read("components/assistant/AddWorkAreaDialog.tsx").includes("workAreaTypeHasDetailedCalculator") &&
+      read("components/assistant/AddWorkAreaDialog.tsx").includes("Quotr calculates")
   );
   check(
     "no customer Estimate-ready capability label",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -165,6 +165,52 @@ function WorkRow({
   );
 }
 
+function summaryText(item: JobPlanScopeItem): string {
+  if (!item.choiceLabels) return item.label;
+  const choice = committedChoice(item);
+  if (choice == null) return item.label;
+  const labels = rowLabels(item);
+  return `${item.label}: ${choice === "INCLUDED" ? labels.include : labels.exclude}`;
+}
+
+/** Compact view of answered rows: one wrapping line of names per group. */
+function SummaryGroup({
+  title,
+  items,
+  tone,
+}: {
+  title: string;
+  items: readonly JobPlanScopeItem[];
+  tone: "in" | "out";
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div data-job-plan-summary-group={tone}>
+      <p className="text-xs font-medium text-muted-foreground">{title}</p>
+      <ul className="mt-1 flex flex-wrap gap-1.5" aria-label={title}>
+        {items.map((item) => (
+          <li
+            key={item.id}
+            data-job-plan-item={item.id}
+            data-job-plan-state={item.presentation}
+            className={cn(
+              "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-[13px] leading-snug [overflow-wrap:anywhere]",
+              tone === "in"
+                ? "bg-foreground/[0.07] font-medium text-foreground"
+                : "border border-border text-muted-foreground"
+            )}
+          >
+            {tone === "in" ? (
+              <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={2.5} />
+            ) : null}
+            {summaryText(item)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function JobPlanWorkAreaCardView({
   card,
   readOnly,
@@ -248,6 +294,22 @@ export function JobPlanWorkAreaCardView({
     .map(({ item }) => item);
   const optional = interactive ? (card.editAvailable ?? []).filter((item) => item.togglable && item.write) : [];
   const openCount = rows.filter(jobPlanRowNeedsAnswer).length;
+  // Once every row is answered the card folds to a short summary. It opens as
+  // the full Yes / No list while rows still need an answer, or on Change.
+  const [listOpen, setListOpen] = useState(
+    () =>
+      card.notConfirmed.some(jobPlanRowNeedsAnswer) || Boolean(scopeFocusItemId)
+  );
+  const showList = interactive && (listOpen || openCount > 0);
+  const summaryIn = rows.filter(
+    (item) => item.choiceLabels != null || item.presentation === "INCLUDED"
+  );
+  const summaryOut = rows.filter(
+    (item) => item.choiceLabels == null && item.presentation === "NOT_INCLUDED"
+  );
+  const summaryLater = rows.filter(
+    (item) => item.choiceLabels == null && item.presentation === "NOT_CONFIRMED"
+  );
 
   return (
     <article
@@ -405,7 +467,7 @@ export function JobPlanWorkAreaCardView({
         </Dialog>
       ) : null}
 
-      {rows.length > 0 ? (
+      {rows.length > 0 && showList ? (
         <ul className="mt-2" aria-label={`Work in ${card.name}`} data-job-plan-list="">
           {rows.map((item) => (
             <WorkRow
@@ -420,7 +482,38 @@ export function JobPlanWorkAreaCardView({
         </ul>
       ) : null}
 
-      {optional.length > 0 ? (
+      {rows.length > 0 && !showList ? (
+        <div className="mt-3 space-y-2.5" data-job-plan-summary="">
+          <SummaryGroup title="In the job" items={summaryIn} tone="in" />
+          <SummaryGroup title="Not included" items={summaryOut} tone="out" />
+          <SummaryGroup title="Answered in Details" items={summaryLater} tone="out" />
+          {interactive ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-10"
+              data-job-plan-change-list=""
+              onClick={() => setListOpen(true)}
+            >
+              Change what’s included
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {showList && openCount === 0 && rows.length > 0 ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-2 min-h-10"
+          data-job-plan-list-done=""
+          onClick={() => setListOpen(false)}
+        >
+          Done
+        </Button>
+      ) : null}
+
+      {showList && optional.length > 0 ? (
         <section className="mt-2 border-t border-dashed border-border pt-2" data-job-plan-available>
           <p className="text-xs font-medium text-muted-foreground">Add if needed</p>
           <ul aria-label="Optional work">
@@ -451,22 +544,32 @@ export function JobPlanWorkAreaCardView({
         <Button
           type="button"
           size="touch"
-          variant={editOpen ? "default" : "outline"}
-          className="mt-3 min-h-11 w-full sm:w-auto"
+          variant="outline"
+          className="mt-3 min-h-11 w-full justify-between sm:w-auto sm:justify-center sm:gap-2"
           data-job-plan-edit
           aria-expanded={editOpen}
           onClick={() => setEditOpen((open) => !open)}
         >
-          {editOpen ? "Done with sizes and materials" : "Sizes and materials"}
+          Sizes and materials
+          <ChevronDown
+            aria-hidden
+            className={cn("size-4 transition-transform", editOpen && "rotate-180")}
+          />
         </Button>
       )}
 
       {editOpen && specEditor ? (
-        <div className="mt-3 border-t border-border pt-3">
-          <h4 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Sizes and materials
-          </h4>
+        <div className="mt-3 rounded-xl border border-border bg-background p-3" data-job-plan-sizes-panel="">
           {specEditor}
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4 min-h-10 w-full sm:w-auto"
+            data-job-plan-sizes-done=""
+            onClick={() => setEditOpen(false)}
+          >
+            Done
+          </Button>
         </div>
       ) : null}
 
