@@ -4,8 +4,8 @@
 
 export const ASSISTANT_ACTION_LABELS = Object.freeze({
   analyseJob: "Analyse job",
-  confirmWorkAreas: "Looks right — continue",
-  looksRight: "Looks right — continue",
+  confirmWorkAreas: "Confirm work",
+  looksRight: "Confirm work",
   savingWorkAreas: "Saving Work Areas…",
   workAreasSaved: "Work Areas saved",
   removeWorkArea: "Remove",

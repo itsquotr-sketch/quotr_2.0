@@ -35,6 +35,17 @@ export type JobPlanScopeItem = {
   readonly sourceFactKey: string | null;
   /** Why this row is visible (audit / tests). */
   readonly surfaceReason: string;
+  /**
+   * Button words for this row instead of Yes / No, for example
+   * "We supply" / "Customer". excludeFirst shows the exclude word first.
+   */
+  readonly choiceLabels?: {
+    readonly include: string;
+    readonly exclude: string;
+    readonly excludeFirst?: boolean;
+  };
+  /** Kept in the plan data but not shown as its own row (another row covers it). */
+  readonly listHidden?: boolean;
 };
 
 export type JobPlanSpecChip = {

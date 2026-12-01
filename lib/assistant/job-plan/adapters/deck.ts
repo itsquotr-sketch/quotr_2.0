@@ -256,7 +256,7 @@ export const deckJobPlanAdapter: JobPlanWorkAreaAdapter = {
     const id = workArea.id;
     const { summary, chips } = compactSummary(facts, id, context.briefText);
 
-    const customerBoards = booleanItem({
+    const customerBoardsFact = booleanItem({
       id: "customer-boards",
       workAreaId: id,
       label: "Customer-supplied decking boards",
@@ -266,6 +266,12 @@ export const deckJobPlanAdapter: JobPlanWorkAreaAdapter = {
       surfaceReason:
         "Board purchase ownership only. Framing, fixings and fascia stay contractor-supplied.",
     });
+    // One row answers who buys the boards. The saved answer keeps its own label.
+    const customerBoards: JobPlanScopeItem = {
+      ...customerBoardsFact,
+      label: "Decking boards",
+      choiceLabels: { include: "Customer", exclude: "We supply", excludeFirst: true },
+    };
     const decking: JobPlanScopeItem = {
       id: "decking",
       workAreaId: id,
@@ -279,6 +285,8 @@ export const deckJobPlanAdapter: JobPlanWorkAreaAdapter = {
       write: null,
       sourceFactKey: null,
       surfaceReason: "Deterministic: Deck Work Area includes decking",
+      // The Decking boards row (We supply / Customer) covers this in the list.
+      listHidden: true,
     };
 
     const substructure = booleanItem({

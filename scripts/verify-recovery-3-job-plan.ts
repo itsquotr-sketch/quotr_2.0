@@ -386,7 +386,7 @@ check(
 );
 check(
   "36 advanced spec not mandatory",
-  card.includes("Edit specification") &&
+  card.includes("Sizes and materials") &&
     card.includes("data-job-plan-edit") &&
     !realCard?.specChips.some((c) => c.advanced) &&
     !realCard?.summary.toLowerCase().includes("standard")
@@ -439,7 +439,7 @@ check(
   "43 included scope appears once",
   realIncludedIds.filter((id) => id === "decking").length === 1 &&
     realIncludedIds.filter((id) => id === "substructure").length === 1 &&
-    card.includes("data-job-plan-included")
+    card.includes("data-job-plan-list")
 );
 check(
   "44 explicit exclusion distinguishable from not-confirmed",

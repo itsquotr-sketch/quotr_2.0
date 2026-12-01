@@ -324,12 +324,16 @@ const plan = deckJobPlanAdapter.project(
   { facts: qt008, briefText: null, qualityLevel: "standard", constraints: [] }
 );
 const labels = plan.included.map((item) => item.label);
+const boardsRow = plan.included.find((item) => item.id === "customer-boards");
 check(
   "the plan names customer-supplied boards without excluding framing or fascia",
   labels.some((label) => label === "Decking — customer supplied") &&
     labels.some((label) => /framing|substructure/i.test(label)) &&
     labels.some((label) => /fascia/i.test(label)) &&
-    labels.some((label) => label === "Customer-supplied decking boards")
+    boardsRow?.label === "Decking boards" &&
+    boardsRow?.choiceLabels?.include === "Customer" &&
+    boardsRow?.write?.label === "Customer-supplied decking boards" &&
+    plan.included.find((item) => item.id === "decking")?.listHidden === true
 );
 
 function empty(): AIExtractionOutput {

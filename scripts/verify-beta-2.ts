@@ -112,7 +112,7 @@ function main() {
       jobPlan.includes("priced in Pricing") &&
       !jobPlan.includes("estimate separately")
   );
-  assert("Looks right — continue is the confirm CTA", ASSISTANT_ACTION_LABELS.looksRight === "Looks right — continue");
+  assert("Confirm work is the confirm CTA", ASSISTANT_ACTION_LABELS.looksRight === "Confirm work");
   assert("Create estimate is the ready CTA", ASSISTANT_ACTION_LABELS.generateEstimate === "Create estimate");
   assert("Estimate now using assumptions kept", ASSISTANT_ACTION_LABELS.estimateNowUsingAssumptions.includes("assumptions"));
   assert("Not sure — use Quotr assumption kept", ASSISTANT_ACTION_LABELS.useQuotrAssumption.includes("Not sure"));
@@ -168,7 +168,7 @@ function main() {
   assert("instance insert skips equivalent type+name, not type alone", actions.includes("shouldInsertWorkAreaInstance") && actions.includes("existingWorkAreaInstanceKeys"));
 
   section("WORK AREAS");
-  assert("Need to confirm label", waCard.includes("Need to confirm"));
+  assert("Rows still to answer are counted on the card", waCard.includes("to check") && waCard.includes("Choose one"));
   assert("Optional label for available scope", waCard.includes("Optional"));
   assert("remove copy is project-only", waCard.includes("does not change your company work preferences"));
   assert("add another Work Area", jobPlan.includes("Add another Work Area") && addWa.includes("Add another Work Area"));
@@ -258,7 +258,7 @@ function main() {
   assert("Job details replaces Project Capture heading", shell.includes('title="Job details"') && !shell.includes('title="Project Capture"'));
   assert(
     "Work confirmation card heading",
-    shell.includes('title="Here\'s the work I found"') && !shell.includes('title="Work"')
+    shell.includes('title="Check the work"') && !shell.includes('title="Work"')
   );
   assert("Details replaces Clarify heading", shell.includes('title="Details"'));
   const uiStates = read("lib/assistant/presentation/ui-states.ts");
@@ -293,7 +293,7 @@ function main() {
     "confirmation uses stage quality, not Analyse success",
     shell.includes('workAreasConfirmed = isStageAtOrBeyond(stage, "quality")') &&
       estimatePanel.includes("workAreasConfirmed") &&
-      estimatePanel.includes("Review the work Quotr found") &&
+      estimatePanel.includes("Check the work first") &&
       !estimatePanel.includes("Job plan confirmed. Estimate when clarified")
   );
   assert(

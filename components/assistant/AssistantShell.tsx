@@ -4762,7 +4762,7 @@ export function AssistantShell({
           {/* 2. Job Plan — primary Work Area + user-facing scope confirmation */}
           {briefSubmitted ? (
             <CollapsibleStageCard
-              title="Here's the work I found"
+              title="Check the work"
               foundHeading
               subtitle={undefined}
               statusLabel={

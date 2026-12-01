@@ -485,7 +485,7 @@ check(
   jobPlan.includes("onAddManualWork") &&
     jobPlan.includes("addingBesideCalculatedWork ? \"\"") &&
     jobPlan.includes("MANUAL_ADD_WORK_LABEL") &&
-    jobPlan.includes("WORK_AREA_INTRODUCTION") &&
+    jobPlan.includes("<ManualPricingNotice />") &&
     !jobPlan.includes("estimate separately")
 );
 check(

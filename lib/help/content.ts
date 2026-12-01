@@ -244,14 +244,14 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         ],
       },
       {
-        heading: "Review Work",
+        heading: "Check the work",
         blocks: [
           {
             type: "steps",
             items: [
-              "Open **Work** and check the Work Areas. Select **Remove** for any that are not part of this job, or **Add another Work Area**.",
-              "Mark scope as **Include in scope** or **Not required** where those choices are shown. Select **Answer in details** when a point still needs an answer.",
-              "Select **Looks right — continue** when the areas match the job. The screen shows **Saving Work Areas…** while that saves.",
+              "Open **Check the work**. Each work area lists the work Quotr found. Use the menu on a work area to **Remove** it if it is not part of this job, or select **Add another Work Area**.",
+              "Answer **Yes** or **No** on each row. Quotr prices only what is marked Yes. Rows still to answer show **Choose one**.",
+              "Select **Confirm work** when every row is answered. Until then the button shows how many are left.",
             ],
           },
         ],

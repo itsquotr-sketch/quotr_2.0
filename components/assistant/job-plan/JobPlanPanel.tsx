@@ -4,11 +4,11 @@ import { useState } from "react";
 import { AddWorkAreaDialog } from "@/components/assistant/AddWorkAreaDialog";
 import { ManualPricingNotice } from "@/components/assistant/ManualPricingNotice";
 import { workAreaTypeHasDetailedCalculator } from "@/lib/estimate/calculator-availability";
+import { MANUAL_ADD_WORK_LABEL } from "@/lib/work-areas/manual-pricing-route";
 import {
-  MANUAL_ADD_WORK_LABEL,
-  WORK_AREA_INTRODUCTION,
-} from "@/lib/work-areas/manual-pricing-route";
-import { JobPlanWorkAreaCardView } from "@/components/assistant/job-plan/JobPlanWorkAreaCard";
+  JobPlanWorkAreaCardView,
+  jobPlanRowNeedsAnswer,
+} from "@/components/assistant/job-plan/JobPlanWorkAreaCard";
 import { PreliminariesSection } from "@/components/assistant/job-plan/PreliminariesSection";
 import { PRELIMINARIES_FACT_KEY } from "@/lib/estimate/preliminaries";
 import { SaveStatusIndicator } from "@/components/assistant/SaveStatusIndicator";
@@ -34,7 +34,7 @@ type JobPlanPanelProps = {
   workAreas: WorkArea[];
   facts: readonly EstimateFact[];
   submitted?: boolean;
-  /** Post-estimate workspace: editable without the Looks right interview CTA. */
+  /** Post-estimate workspace: editable without the Confirm work button. */
   workspaceEditing?: boolean;
   isSaving?: boolean;
   isAddingWorkArea?: boolean;
@@ -146,11 +146,12 @@ export function JobPlanPanel({
     trades: tradeDescriptions,
   });
   const showCtaBar = workspaceEditing ? Boolean(onAddWorkArea) : !submitted;
+  // Rows the builder can answer here and has not. Rows settled in Details
+  // (not switchable here) never block confirming the work.
   const toConfirmCount = cardsToRender.reduce(
-    (sum, card) => sum + card.notConfirmed.length,
+    (sum, card) => sum + card.notConfirmed.filter(jobPlanRowNeedsAnswer).length,
     0
   );
-  const showIntro = !submitted && !workspaceEditing && !focusWorkAreaId;
 
   if (cardsToRender.length === 0) {
     return (
@@ -224,26 +225,11 @@ export function JobPlanPanel({
       data-job-plan-panel
       data-job-plan-primary="true"
     >
-      {showIntro ? (
-        <header className="space-y-1" data-job-plan-intro>
-          <p className="text-base font-semibold text-foreground" data-job-plan-counts>
-            {cardsToRender.length === 1
-              ? "1 work area"
-              : `${cardsToRender.length} work areas`}
-            <span className="font-normal text-muted-foreground">
-              {" · "}
-              {toConfirmCount === 0
-                ? "nothing to confirm"
-                : toConfirmCount === 1
-                  ? "1 item to confirm"
-                  : `${toConfirmCount} items to confirm`}
-            </span>
-          </p>
-        </header>
+      {interactive ? (
+        <p className="text-sm leading-5 text-muted-foreground" data-job-plan-intro>
+          Quotr prices only what is marked Yes.
+        </p>
       ) : null}
-      <p className="text-sm leading-5 text-muted-foreground" data-work-area-term>
-        {WORK_AREA_INTRODUCTION}
-      </p>
       <div className="flex flex-col gap-3">
         {cardsToRender.map((card) => (
           <JobPlanWorkAreaCardView
@@ -307,13 +293,6 @@ export function JobPlanPanel({
               <ManualPricingNotice />
             </div>
           ) : null}
-          {showIntro && toConfirmCount > 0 ? (
-            <p className="mb-2 text-xs text-muted-foreground" data-job-plan-cta-note>
-              {toConfirmCount === 1
-                ? "1 item is marked Need to confirm."
-                : `${toConfirmCount} items are marked Need to confirm.`}
-            </p>
-          ) : null}
           <div className="flex flex-wrap items-center gap-2">
             {workspaceEditing ? null : manualOnly && onContinueManual ? (
               <Button
@@ -331,13 +310,16 @@ export function JobPlanPanel({
                 className="min-h-11 flex-1 sm:flex-none"
                 data-job-plan-primary-cta
                 data-saving={isSaving ? "true" : "false"}
+                data-job-plan-open-count={toConfirmCount}
                 aria-busy={isSaving || undefined}
                 onClick={onContinue}
-                disabled={plan.cards.length === 0 || isSaving}
+                disabled={plan.cards.length === 0 || isSaving || toConfirmCount > 0}
               >
                 {isSaving
                   ? ASSISTANT_ACTION_LABELS.savingWorkAreas
-                  : ASSISTANT_ACTION_LABELS.looksRight}
+                  : toConfirmCount > 0
+                    ? `Answer ${toConfirmCount} more to continue`
+                    : ASSISTANT_ACTION_LABELS.looksRight}
               </Button>
             )}
             {onAddWorkArea ? (
