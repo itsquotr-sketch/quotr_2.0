@@ -15,7 +15,15 @@ import { DeckPostHolesSection } from "@/components/assistant/job-plan/DeckPostHo
 import { deckDetailGaps } from "@/lib/estimate/deck-detail-completeness";
 import type { EstimateFact } from "@/lib/estimate/types";
 import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-labels";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
+import { mergeDetailsLayout } from "@/lib/assistant/clarify/details-layout";
+import type { DetailsWorkAreaGroup } from "@/lib/assistant/clarify/details-groups";
+import {
+  DECK_FASCIA_LENGTH_BASIS_KEY,
+  DECK_FASCIA_LENGTH_KEY,
+} from "@/lib/estimate/deck-fascia";
+import { formatSelectAnswerValue } from "@/lib/scopes/fact-labels";
+import { resolveClarifyUnit } from "@/lib/assistant/clarify/numeric";
 import { PREMIUM } from "@/lib/ui/premium";
 import {
   mobileActionFlowClass,
@@ -113,8 +121,83 @@ type ClarifyPanelProps = {
   ) => void | Promise<unknown>;
 };
 
+/** One line for a saved answer: "Yes", "1.5 m", "Hardwood". */
+export function clarifyAnswerText(
+  candidate: ClarifyCandidate,
+  value: string | number | boolean | string[] | null | undefined
+): string {
+  if (value == null || value === "") return "Answered";
+  if (Array.isArray(value)) {
+    return value.length === 0
+      ? "None"
+      : value.map((item) => formatSelectAnswerValue(String(item).split(" — ")[0])).join(", ");
+  }
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "number") {
+    const unit = resolveClarifyUnit({
+      unit: candidate.unit,
+      questionKey: candidate.questionKey,
+      factKey: candidate.factKey,
+    });
+    return unit ? `${value} ${unit}` : String(value);
+  }
+  if (value === "Not sure") return "Quotr's typical assumption";
+  if (candidate.factKey === DECK_FASCIA_LENGTH_BASIS_KEY) return "Fascia on every edge";
+  return formatSelectAnswerValue(String(value).split(" — ")[0]);
+}
+
+/** An answered question folds to one line and stays where it was. */
+function AnsweredQuestion({
+  candidate,
+  number,
+  answer,
+  disabled,
+  onChange,
+}: {
+  candidate: ClarifyCandidate;
+  number: number;
+  answer: string;
+  disabled?: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <div
+      className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background px-3 py-2.5 animate-in fade-in-0 duration-300 motion-reduce:animate-none"
+      data-clarify-answered-row={candidate.id}
+    >
+      <span
+        aria-hidden
+        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+      >
+        <Check className="size-3.5" strokeWidth={3} />
+      </span>
+      <span className="sr-only">Question {number}, answered.</span>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-1 text-xs text-muted-foreground">{candidate.question}</p>
+        <p className="break-words text-sm font-medium leading-snug text-foreground">
+          {answer}
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="min-h-11 shrink-0 px-3 text-sm"
+        disabled={disabled}
+        data-clarify-change={candidate.id}
+        aria-label={`Change ${candidate.label}`}
+        onClick={onChange}
+      >
+        Change
+      </Button>
+    </div>
+  );
+}
+
 function ClarifyQuestion({
   candidate,
+  number,
+  alternative,
   value,
   persistError,
   pending,
@@ -127,6 +210,13 @@ function ClarifyQuestion({
   onContinueMulti,
 }: {
   candidate: ClarifyCandidate;
+  /** Position in the Details list, shown in the card's badge. */
+  number?: number;
+  /**
+   * Fascia: "use every edge" is a second saved answer for the same question.
+   * It shows as one extra choice here instead of a separate question.
+   */
+  alternative?: ClarifyCandidate | null;
   value: string | number | boolean | string[] | null | undefined;
   persistError?: string | null;
   pending?: boolean;
@@ -149,13 +239,16 @@ function ClarifyQuestion({
   const showWhy = Boolean(whyText) && shouldShowWhyThisMatters(whyKey);
   const control = clarifyControlType(candidate);
 
+  const alternativeOption = alternative?.options?.[0] ?? null;
+
   return (
     <div
       className={cn(
-        "relative space-y-2.5 py-4 first:pt-1",
-        current &&
-          "before:absolute before:-left-3 before:top-3 before:bottom-3 before:w-[3px] before:rounded-full before:bg-brand-orange first:before:top-0 sm:before:-left-4",
-        focused && "rounded-lg ring-2 ring-primary/40 ring-offset-2 ring-offset-background"
+        "relative min-w-0 space-y-3 rounded-xl border bg-card p-4 scroll-mt-24 scroll-mb-40 md:scroll-mb-24",
+        current
+          ? "border-brand-orange/70 shadow-sm ring-1 ring-brand-orange/40"
+          : "border-border/80",
+        focused && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background"
       )}
       data-clarify-question
       data-clarify-current={current ? "true" : undefined}
@@ -167,16 +260,47 @@ function ClarifyQuestion({
       data-clarify-input-type={candidate.inputType}
       data-clarify-control-type={control}
     >
-      <p
-        className="break-words text-[0.95rem] font-semibold leading-snug text-foreground md:text-base"
-        aria-label={candidate.label}
-      >
-        {candidate.question}
-      </p>
-      {showWhy && whyText ? (
-        <p className="text-xs text-muted-foreground" data-why-this-matters>
-          {whyText}
-        </p>
+      <div className="flex min-w-0 items-start gap-3">
+        {number != null ? (
+          <span
+            aria-hidden
+            className={cn(
+              "mt-px flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+              current ? "bg-brand-orange text-white" : "bg-muted text-foreground"
+            )}
+            data-clarify-number={number}
+          >
+            {number}
+          </span>
+        ) : null}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p
+            className="break-words text-[0.95rem] font-semibold leading-snug text-foreground md:text-base"
+            aria-label={candidate.label}
+          >
+            {candidate.question}
+          </p>
+          {showWhy && whyText ? (
+            <p className="text-sm text-muted-foreground" data-why-this-matters>
+              {whyText}
+            </p>
+          ) : null}
+        </div>
+      </div>
+      {alternative && alternativeOption ? (
+        <div className="space-y-2" data-clarify-alternative={alternative.id}>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full justify-start border-foreground/20 bg-background text-left font-medium sm:w-auto"
+            disabled={disabled || pending}
+            data-clarify-alternative-choice
+            onClick={() => onAnswerValue?.(alternative, alternativeOption)}
+          >
+            Fascia on every edge (full perimeter)
+          </Button>
+          <p className="text-xs text-muted-foreground">Or type the length that gets fascia:</p>
+        </div>
       ) : null}
       <ClarifyAnswerControl
         candidate={candidate}
@@ -286,6 +410,30 @@ export function ClarifyPanel({
       }))
       .filter((group) => group.sections.length > 0);
   }, [heldMultiId, heldPendingId, locallyResolvedIds, view.groups]);
+
+  // Answered questions fold in place. The layout remembers where each question
+  // sat so the server dropping an answered one does not move the rest.
+  const [changingId, setChangingId] = useState<string | null>(null);
+  const [layoutSource, setLayoutSource] = useState(view.groups);
+  const [layout, setLayout] = useState<DetailsWorkAreaGroup[]>(() => [...view.groups]);
+  if (layoutSource !== view.groups) {
+    setLayoutSource(view.groups);
+    const keep = new Set(locallyResolvedIds);
+    // Fascia length and "every edge" are one question. Keep them together.
+    for (const group of layout) {
+      for (const section of group.sections) {
+        const length = section.candidates.find((row) => row.factKey === DECK_FASCIA_LENGTH_KEY);
+        const basis = section.candidates.find(
+          (row) => row.factKey === DECK_FASCIA_LENGTH_BASIS_KEY
+        );
+        if (length && basis && (keep.has(length.id) || keep.has(basis.id))) {
+          keep.add(length.id);
+          keep.add(basis.id);
+        }
+      }
+    }
+    setLayout((previous) => mergeDetailsLayout(previous, view.groups, keep));
+  }
 
   const advance = (candidate: ClarifyCandidate) => {
     setLocallyResolved((ids) =>
@@ -653,9 +801,191 @@ export function ClarifyPanel({
     );
   }
 
+  const workAreaGroups = visibleGroups.filter((group) => group.workAreaId);
+  const currentCandidateId =
+    [...workAreaGroups, ...visibleGroups.filter((group) => group.workAreaId == null)]
+      .flatMap((group) => group.sections)
+      .flatMap((section) => section.candidates)[0]?.id ?? null;
+  const held = (id: string) => id === heldMultiId || id === heldPendingId;
+  const answeredHere = (id: string) => locallyResolvedIds.has(id) && !held(id);
+  const layoutWorkAreaGroups = layout.filter((group) => group.workAreaId);
+  const layoutProjectGroup = layout.find((group) => group.workAreaId == null) ?? null;
+  const orderedLayout = layoutProjectGroup
+    ? [...layoutWorkAreaGroups, layoutProjectGroup]
+    : layoutWorkAreaGroups;
+
+  type QuestionRow = {
+    candidate: ClarifyCandidate;
+    alternative: ClarifyCandidate | null;
+    answered: boolean;
+  };
+  const sectionRows = (candidates: readonly ClarifyCandidate[]): QuestionRow[] => {
+    const length = candidates.find((row) => row.factKey === DECK_FASCIA_LENGTH_KEY);
+    const basis = candidates.find((row) => row.factKey === DECK_FASCIA_LENGTH_BASIS_KEY);
+    const paired = Boolean(length && basis);
+    return candidates
+      .filter((row) => !(paired && row === basis))
+      .map((row) => {
+        const alternative = paired && row === length ? (basis ?? null) : null;
+        const answered =
+          (answeredHere(row.id) || (alternative != null && answeredHere(alternative.id))) &&
+          changingId !== row.id;
+        return { candidate: row, alternative, answered };
+      });
+  };
+  const questionNumbers = new Map<string, number>();
+  let answeredCount = 0;
+  for (const group of orderedLayout) {
+    for (const section of group.sections) {
+      for (const row of sectionRows(section.candidates)) {
+        questionNumbers.set(row.candidate.id, questionNumbers.size + 1);
+        if (row.answered) answeredCount += 1;
+      }
+    }
+  }
+  const questionTotal = questionNumbers.size;
+
+  const answerFor = (row: QuestionRow): string => {
+    const own = localValues[row.candidate.id];
+    if (own != null && own !== "") return clarifyAnswerText(row.candidate, own);
+    if (row.alternative && answeredHere(row.alternative.id)) return "Fascia on every edge";
+    return clarifyAnswerText(row.candidate, own ?? row.candidate.currentValue ?? null);
+  };
+
+  const renderQuestion = (row: QuestionRow, multi: boolean) => {
+    const { candidate } = row;
+    const number = questionNumbers.get(candidate.id) ?? 0;
+    if (row.answered) {
+      return (
+        <AnsweredQuestion
+          key={candidate.id}
+          candidate={candidate}
+          number={number}
+          answer={answerFor(row)}
+          disabled={isGenerating || finishingAnswers}
+          onChange={() => {
+            setChangingId(candidate.id);
+            window.requestAnimationFrame(() => {
+              document
+                .querySelector(`[data-clarify-id="${CSS.escape(candidate.id)}"]`)
+                ?.scrollIntoView({ block: "nearest" });
+            });
+          }}
+        />
+      );
+    }
+    const settleChange = () => {
+      setChangingId((current) => (current === candidate.id ? null : current));
+    };
+    return (
+      <ClarifyQuestion
+        key={candidate.id}
+        candidate={candidate}
+        number={number}
+        alternative={row.alternative}
+        value={localValues[candidate.id] ?? candidate.currentValue ?? null}
+        persistError={
+          persistError &&
+          (pendingIds.includes(candidate.id) || heldPendingId === candidate.id)
+            ? persistError
+            : null
+        }
+        pending={pendingIds.includes(candidate.id)}
+        continuePending={multi && continuePending && candidate.id === heldMultiId}
+        disabled={isGenerating}
+        focused={returnFocusId === candidate.id}
+        current={currentCandidateId === candidate.id || changingId === candidate.id}
+        onAnswerBoolean={(answered, presentation) => {
+          settleChange();
+          wrapBoolean(answered, presentation);
+        }}
+        onAnswerValue={(answered, value) => {
+          if (clarifyControlType(answered) !== "MULTI_SELECT") settleChange();
+          wrapValue(answered, value);
+        }}
+        onContinueMulti={
+          multi && candidate.id === heldMultiId
+            ? () => {
+                settleChange();
+                continueMulti(candidate);
+              }
+            : undefined
+        }
+      />
+    );
+  };
+
+  const continueMulti = (candidate: ClarifyCandidate) => {
+    if (
+      isGenerating ||
+      continueLockRef.current ||
+      clarifyControlType(candidate) !== "MULTI_SELECT"
+    ) {
+      return;
+    }
+    const value = localValues[candidate.id] ?? candidate.currentValue;
+    const set = Array.isArray(value)
+      ? value
+      : value == null || value === ""
+        ? []
+        : [String(value)];
+    if (candidate.blocksEstimate && set.length === 0) {
+      return;
+    }
+    continueLockRef.current = true;
+    setContinuePending(true);
+    advance(candidate);
+    let failed = false;
+    void Promise.resolve(onAnswerValue?.(candidate, set))
+      .then((result) => {
+        failed = clarifyPersistResultFailed(result);
+        if (failed) {
+          rollbackFailedClarifyPersist(candidate);
+        }
+      })
+      .catch(() => {
+        failed = true;
+        rollbackFailedClarifyPersist(candidate);
+      })
+      .finally(() => {
+        continueLockRef.current = false;
+        setContinuePending(false);
+        settleQueuedGenerate(failed);
+      });
+  };
+
+  const sectionHeading = (section: DetailsWorkAreaGroup["sections"][number]) =>
+    section.nestedItemLabel
+      ? `${section.nestedItemLabel} · ${section.label}`
+      : section.wallTypeLabel
+        ? `${section.label} · ${section.wallTypeLabel}`
+        : section.label;
+
+  /** Answered questions from this visit, shown above the ready card. */
+  const answeredList =
+    answeredCount > 0 ? (
+      <div className="space-y-4" data-clarify-answered-list>
+        {orderedLayout.map((group) => {
+          const rows = group.sections.flatMap((section) =>
+            sectionRows(section.candidates).filter(
+              (row) => row.answered || row.candidate.id === changingId
+            )
+          );
+          if (rows.length === 0) return null;
+          return (
+            <section key={group.workAreaId ?? "project"} className="min-w-0 space-y-2">
+              <h2 className={PREMIUM.sectionTitle}>{group.workAreaName}</h2>
+              <div className="space-y-2">{rows.map((row) => renderQuestion(row, false))}</div>
+            </section>
+          );
+        })}
+      </div>
+    ) : null;
+
   if (showReady && !finishingAnswers && !savesPending && !postHolesComplete) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-4">
+        {answeredList}
         <PersistError error={persistError} errorRef={persistErrorRef} />
         {generateNotice ? (
           <p
@@ -688,17 +1018,11 @@ export function ClarifyPanel({
         ? "1 important detail remaining"
         : `${countedRemaining} important details remaining`;
 
-  const workAreaGroups = visibleGroups.filter((group) => group.workAreaId);
-  const currentCandidateId =
-    [...workAreaGroups, ...visibleGroups.filter((group) => group.workAreaId == null)]
-      .flatMap((group) => group.sections)
-      .flatMap((section) => section.candidates)[0]?.id ?? null;
   const nestedPanels = view.nestedItemPanels ?? [];
-  const projectGroup = visibleGroups.find((group) => group.workAreaId == null);
   const openPostHoles = deckAreas.filter(
     (area) =>
       area.postHolesSettled !== false &&
-      !workAreaGroups.some((group) => group.workAreaId === area.workAreaId)
+      !layoutWorkAreaGroups.some((group) => group.workAreaId === area.workAreaId)
   );
   const createEstimateLabel = createEstimateActionLabel({
     pressed: finishingAnswers,
@@ -707,6 +1031,11 @@ export function ClarifyPanel({
   });
   const createEstimateBusy = Boolean(isGenerating) || (finishingAnswers && !retryFailedDetails);
   const postHoleForceOpen = Boolean(persistError) || Boolean(returnFocusId);
+  // Create estimate turns orange only once nothing is left to answer.
+  const detailsLeft =
+    localAnswersComplete || visibleFormComplete
+      ? 0
+      : Math.max(countedRemaining, visibleCandidateCount);
 
   return (
     <div
@@ -745,16 +1074,34 @@ export function ClarifyPanel({
           </p>
         ) : null}
 
-      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-2 lg:gap-6">
-        {workAreaGroups.map((group) => (
+      {questionTotal > 0 ? (
+        <div className="space-y-1.5" data-clarify-progress-bar>
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="font-medium text-foreground">
+              {answeredCount} of {questionTotal} answered
+            </span>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-label="Details answered"
+            aria-valuemin={0}
+            aria-valuemax={questionTotal}
+            aria-valuenow={answeredCount}
+          >
+            <div
+              className="h-full rounded-full bg-brand-orange transition-[width] duration-500 motion-reduce:transition-none"
+              style={{ width: `${Math.round((answeredCount / questionTotal) * 100)}%` }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      <div className="space-y-6">
+        {layoutWorkAreaGroups.map((group) => (
           <section
             key={group.workAreaId}
-            className={cn(
-              PREMIUM.card,
-              PREMIUM.cardPad,
-              "min-w-0 border-0 bg-muted/35 shadow-none ring-1 ring-border/60",
-              workAreaGroups.length === 1 && "lg:col-span-2"
-            )}
+            className="min-w-0 space-y-3"
             data-details-group={group.workAreaId ?? undefined}
             data-details-work-area-type={group.workAreaType ?? undefined}
           >
@@ -766,7 +1113,10 @@ export function ClarifyPanel({
                   area.postHolesSettled !== false
               )
               .map((area) => (
-                <div key={`holes:${area.workAreaId}`} className="mt-3">
+                <div
+                  key={`holes:${area.workAreaId}`}
+                  className="rounded-xl border border-border/80 bg-card p-4"
+                >
                   <DeckPostHolesSection
                     workAreaId={area.workAreaId}
                     facts={area.facts}
@@ -784,7 +1134,7 @@ export function ClarifyPanel({
             {nestedPanels
               .filter((panel) => panel.workAreaId === group.workAreaId)
               .map((panel) => (
-                <div key={`nested:${panel.workAreaId}`} className="mt-3">
+                <div key={`nested:${panel.workAreaId}`}>
                   <NestedItemsPanel
                     panel={panel}
                     isSaving={isSaving}
@@ -800,7 +1150,7 @@ export function ClarifyPanel({
                   />
                 </div>
               ))}
-            <div className="mt-3 space-y-4">
+            <div className="space-y-5">
               {group.sections.map((section) => (
                 <div
                   key={`${section.id}:${section.nestedItemId ?? section.wallTypeId ?? ""}`}
@@ -808,79 +1158,9 @@ export function ClarifyPanel({
                   data-details-wall-type={section.wallTypeId ?? undefined}
                   data-details-nested-item={section.nestedItemId ?? undefined}
                 >
-                  <SectionEyebrow>
-                    {section.nestedItemLabel
-                      ? `${section.nestedItemLabel} · ${section.label}`
-                      : section.wallTypeLabel
-                        ? `${section.label} · ${section.wallTypeLabel}`
-                        : section.label}
-                  </SectionEyebrow>
-                  <div className="mt-1 divide-y divide-border/70">
-                    {section.candidates.map((candidate) => (
-                      <ClarifyQuestion
-                        key={candidate.id}
-                        candidate={candidate}
-                        value={localValues[candidate.id] ?? candidate.currentValue ?? null}
-                        persistError={
-                          persistError &&
-                          (pendingIds.includes(candidate.id) ||
-                            heldPendingId === candidate.id)
-                            ? persistError
-                            : null
-                        }
-                        pending={pendingIds.includes(candidate.id)}
-                        continuePending={
-                          continuePending && candidate.id === heldMultiId
-                        }
-                        disabled={isGenerating}
-                        focused={returnFocusId === candidate.id}
-                        current={currentCandidateId === candidate.id}
-                        onAnswerBoolean={wrapBoolean}
-                        onAnswerValue={wrapValue}
-                        onContinueMulti={
-                          candidate.id === heldMultiId
-                            ? () => {
-                                if (
-                                  isGenerating ||
-                                  continueLockRef.current ||
-                                  clarifyControlType(candidate) !== "MULTI_SELECT"
-                                ) {
-                                  return;
-                                }
-                                const value =
-                                  localValues[candidate.id] ?? candidate.currentValue;
-                                const set = Array.isArray(value)
-                                  ? value
-                                  : value == null || value === ""
-                                    ? []
-                                    : [String(value)];
-                                if (candidate.blocksEstimate && set.length === 0) {
-                                  return;
-                                }
-                                continueLockRef.current = true;
-                                setContinuePending(true);
-                                advance(candidate);
-                                let failed = false;
-                                void Promise.resolve(
-                                  onAnswerValue?.(candidate, set)
-                                ).then((result) => {
-                                  failed = clarifyPersistResultFailed(result);
-                                  if (failed) {
-                                    rollbackFailedClarifyPersist(candidate);
-                                  }
-                                }).catch(() => {
-                                  failed = true;
-                                  rollbackFailedClarifyPersist(candidate);
-                                }).finally(() => {
-                                  continueLockRef.current = false;
-                                  setContinuePending(false);
-                                  settleQueuedGenerate(failed);
-                                });
-                              }
-                            : undefined
-                        }
-                      />
-                    ))}
+                  <SectionEyebrow>{sectionHeading(section)}</SectionEyebrow>
+                  <div className="mt-2 space-y-2">
+                    {sectionRows(section.candidates).map((row) => renderQuestion(row, true))}
                   </div>
                 </div>
               ))}
@@ -889,35 +1169,16 @@ export function ClarifyPanel({
         ))}
       </div>
 
-      {projectGroup ? (
+      {layoutProjectGroup ? (
         <section
-          className={cn(PREMIUM.card, PREMIUM.cardPad, "min-w-0 border-0 bg-muted/35 shadow-none ring-1 ring-border/60")}
+          className="min-w-0 space-y-3"
           data-details-group="project"
           data-details-section="project_conditions"
         >
-          <h2 className={PREMIUM.sectionTitle}>{projectGroup.workAreaName}</h2>
-          <div className="mt-2 divide-y divide-border/70">
-            {projectGroup.sections.flatMap((section) =>
-              section.candidates.map((candidate) => (
-                <ClarifyQuestion
-                  key={candidate.id}
-                  candidate={candidate}
-                  value={localValues[candidate.id] ?? candidate.currentValue ?? null}
-                  persistError={
-                    persistError &&
-                    (pendingIds.includes(candidate.id) ||
-                      heldPendingId === candidate.id)
-                      ? persistError
-                      : null
-                  }
-                  pending={pendingIds.includes(candidate.id)}
-                  disabled={isGenerating}
-                  focused={returnFocusId === candidate.id}
-                  current={currentCandidateId === candidate.id}
-                  onAnswerBoolean={wrapBoolean}
-                  onAnswerValue={wrapValue}
-                />
-              ))
+          <h2 className={PREMIUM.sectionTitle}>{layoutProjectGroup.workAreaName}</h2>
+          <div className="space-y-2">
+            {layoutProjectGroup.sections.flatMap((section) =>
+              sectionRows(section.candidates).map((row) => renderQuestion(row, false))
             )}
           </div>
         </section>
@@ -968,10 +1229,28 @@ export function ClarifyPanel({
         )}
         data-clarify-cta-bar=""
       >
+        {showCreateEstimate && !createEstimateBusy ? (
+          <p
+            className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground"
+            data-clarify-cta-status={detailsLeft > 0 ? "open" : "done"}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "size-2 shrink-0 rounded-full",
+                detailsLeft > 0 ? "bg-brand-orange" : "bg-emerald-600"
+              )}
+            />
+            {detailsLeft > 0
+              ? `${detailsLeft} ${detailsLeft === 1 ? "detail" : "details"} left to answer. You can still create the estimate now.`
+              : "All details answered. Create the estimate when you are ready."}
+          </p>
+        ) : null}
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
           {showCreateEstimate ? (
             <Button
               type="button"
+              variant={detailsLeft > 0 && !createEstimateBusy ? "outline" : "default"}
               className="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               data-clarify-primary-cta
               data-clarify-generate-queued={finishingAnswers ? "true" : undefined}

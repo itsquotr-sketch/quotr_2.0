@@ -84,8 +84,9 @@ const conditions = read("components/assistant/ProjectConditionsBlock.tsx");
 const clarify = read("components/assistant/clarify/ClarifyPanel.tsx");
 check("C6 impact bar in every conditions view", (conditions.match(/<SiteConditionsImpact constraints=\{knownConstraints\} \/>/g) ?? []).length === 3);
 check("C7 impact reads the real G5 rules", read("lib/project-conditions/labour-impact.ts").includes("getLabourAdjustmentParts"));
-check("C8 one current question marker", clarify.includes("data-clarify-current") && (clarify.match(/current=\{currentCandidateId === candidate\.id\}/g) ?? []).length === 2);
-check("C9 save handlers unchanged", clarify.includes("onAnswerBoolean={wrapBoolean}") && clarify.includes("onAnswerValue={wrapValue}"));
+// Details cards (2026-12-02): every question goes through one render path.
+check("C8 one current question marker", clarify.includes("data-clarify-current") && (clarify.match(/current=\{currentCandidateId === candidate\.id \|\| changingId === candidate\.id\}/g) ?? []).length === 1);
+check("C9 save handlers unchanged", clarify.includes("wrapBoolean(answered, presentation);") && clarify.includes("wrapValue(answered, value);"));
 
 // --- Open site conditions warning (owner decision 2026-11-26)
 const k = (key: string, value: unknown) => ({ key, value });

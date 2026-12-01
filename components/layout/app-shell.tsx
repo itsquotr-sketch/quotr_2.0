@@ -11,6 +11,7 @@ import { IncompleteSetupNotice } from "@/components/setup/IncompleteSetupNotice"
 import { AccountMenu } from "@/components/layout/account-menu";
 import { AppUserProvider } from "@/components/layout/app-user-context";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { KeyboardInsetWatcher } from "@/components/layout/keyboard-inset-watcher";
 import { mobileNavPaddingClass } from "@/components/layout/mobile-nav-metrics";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { NotificationProvider } from "@/components/layout/notification-context";
@@ -93,7 +94,11 @@ export function AppShell({
         <Link href="/app/profile" prefetch tabIndex={-1} />
         <Link href="/app/settings/billing" prefetch tabIndex={-1} />
       </div>
-      <div className="flex h-dvh min-h-0 w-full overflow-hidden print:h-auto print:overflow-visible">
+      <KeyboardInsetWatcher />
+      <div
+        className="flex h-[var(--app-vvh,100dvh)] min-h-0 w-full overflow-hidden print:h-auto print:overflow-visible"
+        data-app-frame
+      >
         <AppSidebarNav
           setupIncomplete={setupIncomplete}
           showTeamNav={showTeamNav}
@@ -129,6 +134,7 @@ export function AppShell({
             />
           ) : null}
           <div
+            data-mobile-nav-pad={showMobileNav ? "" : undefined}
             className={
               showMobileNav
                 ? `flex min-h-0 flex-1 flex-col overflow-hidden ${mobileNavPaddingClass}`

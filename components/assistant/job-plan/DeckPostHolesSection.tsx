@@ -333,6 +333,23 @@ export function DeckPostHolesSection({
     (diameter != null && (diameter < 250 || diameter > 450)) ||
     (depth != null && (depth < 400 || depth > 900));
   const showHours = Boolean(ground && method && outsideOrdinary);
+  const digReason =
+    ground === "rock"
+      ? "Hard ground"
+      : ground === "groundwater" || ground === "other"
+        ? "Wet or unusual ground"
+        : method === "machine"
+          ? "Digging with a machine"
+          : rectangular ||
+              (diameter != null && (diameter < 250 || diameter > 450)) ||
+              (depth != null && (depth < 400 || depth > 900))
+            ? "A non-standard hole size"
+            : "This setup";
+  const digTotal =
+    jobHours != null && jobHours > 0 && holeCountForPlan > 0
+      ? `${holeCountForPlan} ${holeCountForPlan === 1 ? "hole" : "holes"} × ${jobHours} h = ${Math.round(jobHours * holeCountForPlan * 100) / 100} h of digging in total.`
+      : "Quotr multiplies your time by the number of holes.";
+  const digTimeHelp = `${digReason} changes how long digging takes, so Quotr needs your time for one hole. Count everyone: 2 people for 30 minutes is 1 hour. ${digTotal}`;
   const bank = holePlan?.geometry?.bankVolumeM3 ?? null;
   const smallLoad =
     bank != null &&
@@ -544,8 +561,8 @@ export function DeckPostHolesSection({
             value={shape}
             placeholder="Choose a shape"
             options={[
-              ["circular", "Circular"],
-              ["rectangular", "Rectangular"],
+              ["circular", "Round"],
+              ["rectangular", "Square or rectangular"],
             ]}
             onChange={(value) => write({ key: "deck.hole_shape", label: "Hole shape", value, valueType: "select" })}
             saving={savingKeys.includes("deck.hole_shape")}
@@ -554,7 +571,7 @@ export function DeckPostHolesSection({
             <>
               <NumberField
                 id={`deck-hole-length-${workAreaId}`}
-                label="Hole length"
+                label="Long side across the top"
                 unit="mm"
                 value={length ?? ""}
                 min={50}
@@ -564,7 +581,7 @@ export function DeckPostHolesSection({
               />
               <NumberField
                 id={`deck-hole-width-${workAreaId}`}
-                label="Hole width"
+                label="Short side across the top"
                 unit="mm"
                 value={width ?? ""}
                 min={50}
@@ -576,7 +593,7 @@ export function DeckPostHolesSection({
           ) : (
             <NumberField
               id={`deck-hole-diameter-${workAreaId}`}
-              label="Hole diameter"
+              label="Width across the top"
               unit="mm"
               value={diameter ?? ""}
               min={50}
@@ -587,7 +604,7 @@ export function DeckPostHolesSection({
           )}
           <NumberField
             id={`deck-hole-depth-${workAreaId}`}
-            label="Hole depth"
+            label="Depth (how far down)"
             unit="mm"
             value={depth ?? ""}
             min={50}
@@ -602,7 +619,7 @@ export function DeckPostHolesSection({
           ) : null}
           <Choice
             id={`deck-concrete-post-${workAreaId}`}
-            label="Post size (mm)"
+            label="Post size"
             value={postSection}
             placeholder="Choose post size"
             options={[
@@ -619,13 +636,13 @@ export function DeckPostHolesSection({
 
       <Choice
         id={`deck-hole-ground-${workAreaId}`}
-        label="Ground"
+        label="What is the ground like?"
         value={ground}
         placeholder="Choose ground"
         options={[
           ["ordinary", "Ordinary soil"],
           ["rock", "Rock or hard ground"],
-          ["groundwater", "Groundwater or other"],
+          ["groundwater", "Wet ground or other"],
         ]}
         onChange={(value) => {
           write({
@@ -639,12 +656,12 @@ export function DeckPostHolesSection({
       />
       <Choice
         id={`deck-hole-method-${workAreaId}`}
-        label="Excavation method"
+        label="How will the holes be dug?"
         value={method}
         placeholder="Choose excavation method"
         options={[
-          ["hand", "Hand digging"],
-          ["machine", "Machine"],
+          ["hand", "By hand"],
+          ["machine", "With a machine"],
         ]}
         onChange={(value) =>
           write({ key: "deck.hole_method", label: "Excavation method", value, valueType: "select" })
@@ -655,8 +672,9 @@ export function DeckPostHolesSection({
         <div className="space-y-2">
           <NumberField
             id={`deck-hole-hours-${workAreaId}`}
-            label="Expected person-hours per hole for this ground"
-            unit="person-hours/hole"
+            label="How long to dig each hole?"
+            unit="hours a hole"
+            helper={digTimeHelp}
             value={jobHours ?? ""}
             step="0.1"
             min={0.1}
@@ -705,12 +723,12 @@ export function DeckPostHolesSection({
 
       <Choice
         id={`deck-spoil-${workAreaId}`}
-        label="Spoil destination"
+        label="What happens to the dug soil?"
         value={spoil}
         placeholder="Choose spoil destination"
         options={[
-          ["on_site", "Remain on site"],
-          ["off_site", "Leave site"],
+          ["on_site", "Stays on site"],
+          ["off_site", "Taken away"],
           ["not_sure", "Not sure"],
         ]}
         onChange={(value) => {
@@ -804,12 +822,12 @@ export function DeckPostHolesSection({
           <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Concrete</p>
           <Choice
             id={`deck-concrete-fill-${workAreaId}`}
-            label="Concrete fill"
+            label="How much concrete in each hole?"
             value={fill}
             placeholder="Choose full or partial fill"
             options={[
-              ["full", "Full concrete fill"],
-              ["partial", "Partial concrete fill"],
+              ["full", "Fill the hole"],
+              ["partial", "Part fill"],
             ]}
             onChange={(value) =>
               write({ key: "deck.concrete_fill", label: "Concrete fill", value, valueType: "select" })
@@ -832,7 +850,7 @@ export function DeckPostHolesSection({
           ) : null}
           <NumberField
             id={`deck-post-embedment-${workAreaId}`}
-            label="Post embedded depth"
+            label="How deep the post sits in the hole"
             unit="mm"
             value={embedment ?? ""}
             min={1}
@@ -1204,6 +1222,10 @@ function NumberField({
   );
 }
 
+/**
+ * UI v5 Details: short choices are tap buttons, not a dropdown. The group keeps
+ * the old control id on its first (or chosen) button so focus jumps still land.
+ */
 function Choice({
   id,
   label,
@@ -1222,28 +1244,52 @@ function Choice({
   onChange: (value: string) => void;
 }) {
   const selected = options.find(([optionValue]) => optionValue === value)?.[1] ?? "";
+  const idIndex = Math.max(
+    0,
+    options.findIndex(([optionValue]) => optionValue === value)
+  );
   return (
-    <div className="min-w-0 space-y-1.5">
-      <Label className="text-sm text-foreground" htmlFor={id}>
+    <div className="min-w-0 space-y-2">
+      <p className="text-sm font-medium text-foreground" id={`${id}-label`}>
         {label}
-      </Label>
-      <select
-        id={id}
-        className={fieldClass}
-        value={value}
+      </p>
+      <div
+        role="radiogroup"
+        aria-labelledby={`${id}-label`}
         aria-busy={saving || undefined}
         data-choice-selected={selected || undefined}
-        onChange={(event) => onChange(event.target.value)}
+        data-choice-group={id}
+        title={selected ? undefined : placeholder}
+        className="flex flex-wrap gap-2"
       >
-        <option value="">{placeholder}</option>
-        {options.map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>
-            {optionLabel}
-          </option>
-        ))}
-      </select>
+        {options.map(([optionValue, optionLabel], index) => {
+          const on = optionValue === value;
+          return (
+            <button
+              key={optionValue}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              id={index === idIndex ? id : undefined}
+              data-spec-choice={optionValue}
+              onClick={() => {
+                if (on || saving) return;
+                onChange(optionValue);
+              }}
+              className={cn(
+                "min-h-11 scroll-mb-40 rounded-xl border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:scroll-mb-24",
+                on
+                  ? "border-brand-orange bg-brand-orange/10 text-foreground ring-1 ring-brand-orange"
+                  : "border-border bg-background text-foreground hover:bg-muted/60"
+              )}
+            >
+              {optionLabel}
+            </button>
+          );
+        })}
+      </div>
       {saving ? (
-        <p className="text-sm text-foreground" role="status" data-choice-saving={id}>
+        <p className="text-sm text-muted-foreground" role="status" data-choice-saving={id}>
           Saving…
         </p>
       ) : null}

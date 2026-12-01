@@ -476,3 +476,14 @@ html[data-rfq-nav="new"] .rfq-nav-hide-new {
     padding-right: 3.25rem;
   }
 }
+/* iPhone keyboard: while typing on a phone, give the box the room above the
+   keyboard. The bottom menu and the Details action bar come back on blur. */
+@media (max-width: 767.98px) {
+  html[data-keyboard="open"] [data-mobile-nav],
+  html[data-keyboard="open"] [data-clarify-cta-bar] {
+    display: none !important;
+  }
+  html[data-keyboard="open"] [data-mobile-nav-pad] {
+    padding-bottom: 0 !important;
+  }
+}
