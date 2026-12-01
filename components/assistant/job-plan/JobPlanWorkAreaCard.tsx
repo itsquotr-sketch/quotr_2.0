@@ -487,7 +487,7 @@ export function JobPlanWorkAreaCardView({
           <SummaryGroup title="In the job" items={summaryIn} tone="in" />
           <SummaryGroup title="Not included" items={summaryOut} tone="out" />
           <SummaryGroup title="Answered in Details" items={summaryLater} tone="out" />
-          {interactive ? (
+          {interactive && rows.some((item) => item.togglable && item.write) ? (
             <Button
               type="button"
               variant="outline"

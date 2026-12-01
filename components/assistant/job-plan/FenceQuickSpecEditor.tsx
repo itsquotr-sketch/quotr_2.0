@@ -1,6 +1,5 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { QuickSpecFactWrite } from "@/components/assistant/job-plan/DeckQuickSpecEditor";
 import {
@@ -19,6 +18,7 @@ import { FENCE_GATE_POSITION_OPTIONS } from "@/lib/estimate/fence-geometry";
 import { FENCE_RAIL_SECTION_OPTIONS } from "@/lib/estimate/fence-identities";
 import type { EstimateFact } from "@/lib/estimate/types";
 import type { ReactNode } from "react";
+import { SpecSelect, SpecInput } from "@/components/assistant/job-plan/QuickSpecFields";
 
 function Group({
   title,
@@ -28,12 +28,10 @@ function Group({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border/60 p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
+    <section className="space-y-3 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <h5 className="text-sm font-semibold text-foreground">{title}</h5>
       <div className="grid gap-3">{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -121,8 +119,8 @@ export function FenceQuickSpecEditor({
     <div className="grid gap-3" data-fence-quick-spec>
       <Group title="Fence">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-system-${workAreaId}`}>Fence type</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`fence-system-${workAreaId}`}>Fence type</Label>
+          <SpecSelect
             id={`fence-system-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={systemSelectValue}
@@ -142,11 +140,11 @@ export function FenceQuickSpecEditor({
                 {option}
               </option>
             ))}
-          </select>
+          </SpecSelect>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-length-${workAreaId}`}>Length (m)</Label>
-          <Input className="h-11 md:h-9"
+          <Label className="text-sm font-medium" htmlFor={`fence-length-${workAreaId}`}>Length (m)</Label>
+          <SpecInput className="h-11 md:h-9"
             id={`fence-length-${workAreaId}`}
             type="number"
             inputMode="decimal"
@@ -166,8 +164,8 @@ export function FenceQuickSpecEditor({
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-height-${workAreaId}`}>Height (m)</Label>
-          <Input className="h-11 md:h-9"
+          <Label className="text-sm font-medium" htmlFor={`fence-height-${workAreaId}`}>Height (m)</Label>
+          <SpecInput className="h-11 md:h-9"
             id={`fence-height-${workAreaId}`}
             type="number"
             inputMode="decimal"
@@ -191,8 +189,8 @@ export function FenceQuickSpecEditor({
       {isTimberFenceSystem(system) ? (
         <Group title="Timber">
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-species-${workAreaId}`}>Visible timber</Label>
-            <select
+            <Label className="text-sm font-medium" htmlFor={`fence-species-${workAreaId}`}>Visible timber</Label>
+            <SpecSelect
               id={`fence-species-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={species}
@@ -211,11 +209,11 @@ export function FenceQuickSpecEditor({
               <option value="Macrocarpa">Macrocarpa</option>
               <option value="Cedar">Cedar</option>
               <option value="Hardwood">Hardwood</option>
-            </select>
+            </SpecSelect>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-thickness-${workAreaId}`}>Board section</Label>
-            <select
+            <Label className="text-sm font-medium" htmlFor={`fence-thickness-${workAreaId}`}>Board section</Label>
+            <SpecSelect
               id={`fence-thickness-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={thickness}
@@ -232,12 +230,12 @@ export function FenceQuickSpecEditor({
               <option value="">150 × 19mm (assumed)</option>
               <option value="150 × 19mm">150 × 19mm</option>
               <option value="150 × 25mm">150 × 25mm</option>
-            </select>
+            </SpecSelect>
           </div>
           {system === "TIMBER_HORIZONTAL_SLAT" ? (
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-gap-${workAreaId}`}>Slat gap (mm)</Label>
-              <Input className="h-11 md:h-9"
+              <Label className="text-sm font-medium" htmlFor={`fence-gap-${workAreaId}`}>Slat gap (mm)</Label>
+              <SpecInput className="h-11 md:h-9"
                 id={`fence-gap-${workAreaId}`}
                 type="number"
                 inputMode="numeric"
@@ -260,10 +258,10 @@ export function FenceQuickSpecEditor({
           ) : null}
           {system === "TIMBER_HORIZONTAL_SLAT" ? (
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-courses-${workAreaId}`}>
+              <Label className="text-sm font-medium" htmlFor={`fence-courses-${workAreaId}`}>
                 Horizontal slat course count
               </Label>
-              <Input className="h-11 md:h-9"
+              <SpecInput className="h-11 md:h-9"
                 id={`fence-courses-${workAreaId}`}
                 type="number"
                 inputMode="numeric"
@@ -286,10 +284,10 @@ export function FenceQuickSpecEditor({
           ) : null}
           {system === "TIMBER_VERTICAL_PALING" ? (
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-paling-gap-${workAreaId}`}>
+              <Label className="text-sm font-medium" htmlFor={`fence-paling-gap-${workAreaId}`}>
                 Gap between vertical palings (mm)
               </Label>
-              <Input className="h-11 md:h-9"
+              <SpecInput className="h-11 md:h-9"
                 id={`fence-paling-gap-${workAreaId}`}
                 type="number"
                 inputMode="numeric"
@@ -311,8 +309,8 @@ export function FenceQuickSpecEditor({
             </div>
           ) : null}
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-capping-${workAreaId}`}>Top capping</Label>
-            <select
+            <Label className="text-sm font-medium" htmlFor={`fence-capping-${workAreaId}`}>Top capping</Label>
+            <SpecSelect
               id={`fence-capping-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={capping}
@@ -329,11 +327,11 @@ export function FenceQuickSpecEditor({
               <option value="">Not sure if needed</option>
               <option value="Yes">Yes</option>
               <option value="No">No</option>
-            </select>
+            </SpecSelect>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-spacing-${workAreaId}`}>Max post centres (m)</Label>
-            <Input className="h-11 md:h-9"
+            <Label className="text-sm font-medium" htmlFor={`fence-spacing-${workAreaId}`}>Max post centres (m)</Label>
+            <SpecInput className="h-11 md:h-9"
               id={`fence-spacing-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -356,8 +354,8 @@ export function FenceQuickSpecEditor({
           {system === "TIMBER_VERTICAL_PALING" ? (
             <>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-rails-${workAreaId}`}>Rail count override</Label>
-              <Input className="h-11 md:h-9"
+              <Label className="text-sm font-medium" htmlFor={`fence-rails-${workAreaId}`}>Rail count override</Label>
+              <SpecInput className="h-11 md:h-9"
                 id={`fence-rails-${workAreaId}`}
                 type="number"
                 inputMode="numeric"
@@ -378,8 +376,8 @@ export function FenceQuickSpecEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-rail-section-${workAreaId}`}>Fence rail section</Label>
-              <select
+              <Label className="text-sm font-medium" htmlFor={`fence-rail-section-${workAreaId}`}>Fence rail section</Label>
+              <SpecSelect
                 id={`fence-rail-section-${workAreaId}`}
                 className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
                 value={railSection}
@@ -399,7 +397,7 @@ export function FenceQuickSpecEditor({
                     {option}
                   </option>
                 ))}
-              </select>
+              </SpecSelect>
             </div>
             </>
           ) : null}
@@ -410,8 +408,8 @@ export function FenceQuickSpecEditor({
         <Group title="Modular sections">
           {system === "METAL_SLAT_MODULAR" ? (
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-metal-${workAreaId}`}>Metal</Label>
-              <select
+              <Label className="text-sm font-medium" htmlFor={`fence-metal-${workAreaId}`}>Metal</Label>
+              <SpecSelect
                 id={`fence-metal-${workAreaId}`}
                 className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
                 value={metal}
@@ -428,12 +426,12 @@ export function FenceQuickSpecEditor({
                 <option value="">Aluminium (assumed)</option>
                 <option value="Aluminium">Aluminium</option>
                 <option value="Steel">Steel</option>
-              </select>
+              </SpecSelect>
             </div>
           ) : null}
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-section-w-${workAreaId}`}>Section width (m)</Label>
-            <Input className="h-11 md:h-9"
+            <Label className="text-sm font-medium" htmlFor={`fence-section-w-${workAreaId}`}>Section width (m)</Label>
+            <SpecInput className="h-11 md:h-9"
               id={`fence-section-w-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -454,8 +452,8 @@ export function FenceQuickSpecEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-section-n-${workAreaId}`}>Section count override</Label>
-            <Input className="h-11 md:h-9"
+            <Label className="text-sm font-medium" htmlFor={`fence-section-n-${workAreaId}`}>Section count override</Label>
+            <SpecInput className="h-11 md:h-9"
               id={`fence-section-n-${workAreaId}`}
               type="number"
               inputMode="numeric"
@@ -480,8 +478,8 @@ export function FenceQuickSpecEditor({
 
       <Group title="Posts & holes">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-embed-${workAreaId}`}>Post embedment (m)</Label>
-          <Input className="h-11 md:h-9"
+          <Label className="text-sm font-medium" htmlFor={`fence-embed-${workAreaId}`}>Post embedment (m)</Label>
+          <SpecInput className="h-11 md:h-9"
             id={`fence-embed-${workAreaId}`}
             type="number"
             inputMode="decimal"
@@ -502,8 +500,8 @@ export function FenceQuickSpecEditor({
           />
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-hole-${workAreaId}`}>Hole diameter (mm)</Label>
-          <Input className="h-11 md:h-9"
+          <Label className="text-sm font-medium" htmlFor={`fence-hole-${workAreaId}`}>Hole diameter (mm)</Label>
+          <SpecInput className="h-11 md:h-9"
             id={`fence-hole-${workAreaId}`}
             type="number"
             inputMode="numeric"
@@ -528,8 +526,8 @@ export function FenceQuickSpecEditor({
       {isTimberFenceSystem(system) ? (
       <Group title="Gate">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-gate-${workAreaId}`}>Gate included</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`fence-gate-${workAreaId}`}>Gate included</Label>
+          <SpecSelect
             id={`fence-gate-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={yesNo(gate)}
@@ -546,13 +544,13 @@ export function FenceQuickSpecEditor({
             <option value="">Not confirmed</option>
             <option value="Yes">Yes</option>
             <option value="No">No</option>
-          </select>
+          </SpecSelect>
         </div>
         {gate === true ? (
           <>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`fence-gate-w-${workAreaId}`}>Gate width (m)</Label>
-            <Input className="h-11 md:h-9"
+            <Label className="text-sm font-medium" htmlFor={`fence-gate-w-${workAreaId}`}>Gate width (m)</Label>
+            <SpecInput className="h-11 md:h-9"
               id={`fence-gate-w-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -573,8 +571,8 @@ export function FenceQuickSpecEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`fence-gate-pos-${workAreaId}`}>Gate position</Label>
-              <select
+              <Label className="text-sm font-medium" htmlFor={`fence-gate-pos-${workAreaId}`}>Gate position</Label>
+              <SpecSelect
                 id={`fence-gate-pos-${workAreaId}`}
                 className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
                 value={gatePosition}
@@ -596,14 +594,14 @@ export function FenceQuickSpecEditor({
                     </option>
                   )
                 )}
-              </select>
+              </SpecSelect>
             </div>
             {capping === "Yes" ? (
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`fence-gate-cap-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`fence-gate-cap-${workAreaId}`}>
                   Gate matches fence capping
                 </Label>
-                <select
+                <SpecSelect
                   id={`fence-gate-cap-${workAreaId}`}
                   className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
                   value={gateCapping}
@@ -620,7 +618,7 @@ export function FenceQuickSpecEditor({
                   <option value="">Yes (assumed)</option>
                   <option value="Yes">Yes</option>
                   <option value="No">No</option>
-                </select>
+                </SpecSelect>
               </div>
             ) : null}
           </>
@@ -631,8 +629,8 @@ export function FenceQuickSpecEditor({
       {isModularFenceSystem(system) ? (
       <Group title="Gate">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-modular-gate-${workAreaId}`}>Gate requested</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`fence-modular-gate-${workAreaId}`}>Gate requested</Label>
+          <SpecSelect
             id={`fence-modular-gate-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={yesNo(modularGate)}
@@ -649,7 +647,7 @@ export function FenceQuickSpecEditor({
             <option value="">Not confirmed</option>
             <option value="Yes">Yes</option>
             <option value="No">No</option>
-          </select>
+          </SpecSelect>
           <p className="text-xs text-muted-foreground">
             Manufactured modular gates are not modelled. Yes keeps the gate as
             Pricing Required — the quote is not ready until a compatible gate is
@@ -661,8 +659,8 @@ export function FenceQuickSpecEditor({
 
       <Group title="Access / carry">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-access-${workAreaId}`}>Site access</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`fence-access-${workAreaId}`}>Site access</Label>
+          <SpecSelect
             id={`fence-access-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={siteAccess}
@@ -680,11 +678,11 @@ export function FenceQuickSpecEditor({
             <option value="Moderate">Moderate</option>
             <option value="Difficult">Difficult</option>
             <option value="Very poor">Very poor</option>
-          </select>
+          </SpecSelect>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`fence-carry-${workAreaId}`}>Material carry</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`fence-carry-${workAreaId}`}>Material carry</Label>
+          <SpecSelect
             id={`fence-carry-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={carryDistance}
@@ -701,7 +699,7 @@ export function FenceQuickSpecEditor({
             <option value="Under 10m">Under 10m</option>
             <option value="10–30m">10–30m</option>
             <option value="Over 30m">Over 30m</option>
-          </select>
+          </SpecSelect>
         </div>
       </Group>
     </div>

@@ -1,8 +1,8 @@
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { QuickSpecFactWrite } from "@/components/assistant/job-plan/DeckQuickSpecEditor";
 import { resolveDoorsPortions } from "@/lib/estimate/doors-portions";
 import type { EstimateFact } from "@/lib/estimate/types";
+import { SpecInput } from "@/components/assistant/job-plan/QuickSpecFields";
 
 /**
  * The existing Work confirmation Edit control. One quantity per door.
@@ -18,6 +18,13 @@ export function DoorsQuickSpecEditor({
   onSpecFact?: QuickSpecFactWrite;
 }) {
   const portions = resolveDoorsPortions({ facts, workAreaId }).portions;
+  if (portions.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground" data-quick-spec-empty>
+        No door sets yet. Add door sets and their sizes in Details.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-3" data-doors-quick-spec>
@@ -26,10 +33,10 @@ export function DoorsQuickSpecEditor({
         const title = portion.label?.trim() || `Door ${index + 1}`;
         return (
           <div key={portion.id} className="space-y-1.5" data-door-spec={portion.id}>
-            <Label className="text-xs" htmlFor={inputId}>
+            <Label className="text-sm font-medium" htmlFor={inputId}>
               {title} quantity
             </Label>
-            <Input
+            <SpecInput
               className="h-11 md:h-9"
               id={inputId}
               type="number"

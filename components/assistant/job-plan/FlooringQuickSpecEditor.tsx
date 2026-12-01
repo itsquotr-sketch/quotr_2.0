@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { flooringQuestionLabel } from "@/lib/estimate/flooring-question-copy";
 import {
@@ -11,15 +10,14 @@ import {
 import type { EstimateFact } from "@/lib/estimate/types";
 import type { ReactNode } from "react";
 import type { QuickSpecFactWrite } from "@/components/assistant/job-plan/DeckQuickSpecEditor";
+import { SpecInput } from "@/components/assistant/job-plan/QuickSpecFields";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border/60 p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
+    <section className="space-y-3 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <h5 className="text-sm font-semibold text-foreground">{title}</h5>
       <div className="grid gap-3">{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -47,6 +45,13 @@ export function FlooringQuickSpecEditor({
   postHoleFocusId?: string | null;
 }) {
   const portions = resolveFlooringPortions({ facts, workAreaId }).portions;
+  if (portions.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground" data-quick-spec-empty>
+        No flooring areas yet. Add flooring areas and their sizes in Details.
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-3" data-flooring-quick-spec>
@@ -72,10 +77,10 @@ export function FlooringQuickSpecEditor({
             title={portion.label?.trim() || `Flooring area ${index + 1}`}
           >
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={fieldId("length")}>
+              <Label className="text-sm font-medium" htmlFor={fieldId("length")}>
                 Floor length (m)
               </Label>
-              <Input
+              <SpecInput
                 className="h-11 md:h-9"
                 id={fieldId("length")}
                 type="number"
@@ -98,10 +103,10 @@ export function FlooringQuickSpecEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={fieldId("width")}>
+              <Label className="text-sm font-medium" htmlFor={fieldId("width")}>
                 Floor width (m)
               </Label>
-              <Input
+              <SpecInput
                 className="h-11 md:h-9"
                 id={fieldId("width")}
                 type="number"
@@ -124,10 +129,10 @@ export function FlooringQuickSpecEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={fieldId("area")}>
+              <Label className="text-sm font-medium" htmlFor={fieldId("area")}>
                 Floor area (m²)
               </Label>
-              <Input
+              <SpecInput
                 className="h-11 md:h-9"
                 id={fieldId("area")}
                 type="number"

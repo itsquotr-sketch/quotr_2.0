@@ -6,7 +6,15 @@
  * or on Enter, only when it is a valid, changed value. An empty box never
  * saves zero.
  */
-import { useState, type ReactNode } from "react";
+import {
+  Children,
+  isValidElement,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -186,6 +194,133 @@ export function NumberField({
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+type OptionProps = { value?: string | number; children?: ReactNode };
+
+function textOf(node: ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
+}
+
+function collectOptions(children: ReactNode): [string, string][] {
+  const out: [string, string][] = [];
+  Children.toArray(children).forEach((child) => {
+    if (!isValidElement(child)) return;
+    if (child.type === "option") {
+      const props = (child as ReactElement<OptionProps>).props;
+      out.push([String(props.value ?? ""), textOf(props.children)]);
+      return;
+    }
+    const nested = (child as ReactElement<{ children?: ReactNode }>).props.children;
+    if (nested != null) out.push(...collectOptions(nested));
+  });
+  return out;
+}
+
+/**
+ * Drop-in for a native <select> in the trade panels: same id, value and
+ * onChange(event.target.value), shown as tap-to-choose buttons. The panels'
+ * save rules stay exactly as written.
+ */
+export function SpecSelect({
+  id,
+  value,
+  onChange,
+  children,
+  disabled,
+}: {
+  id?: string;
+  value?: string | number | readonly string[];
+  onChange?: (event: { target: { value: string }; currentTarget: { value: string } }) => void;
+  children?: ReactNode;
+  className?: string;
+  disabled?: boolean;
+}) {
+  const [saved, flash] = useSavedFlash();
+  const current = value == null ? "" : String(value);
+  // An empty placeholder ("Not set", "Select type") is shown as no choice made,
+  // not as a button. Empty options that name a real default stay.
+  const options = collectOptions(children).filter(
+    ([optionValue, optionLabel]) =>
+      optionValue !== "" || !/^(not set|select|choose|not confirmed)/i.test(optionLabel.trim())
+  );
+  return (
+    <div className="space-y-1">
+      <div id={id} role="group" tabIndex={-1} className="flex flex-wrap gap-1.5">
+        {options.map(([optionValue, optionLabel]) => {
+          const on = current === optionValue;
+          return (
+            <button
+              key={optionValue || "default"}
+              type="button"
+              aria-pressed={on}
+              disabled={disabled}
+              data-spec-choice={optionValue}
+              onClick={() => {
+                if (on) return;
+                const target = { value: optionValue };
+                onChange?.({ target, currentTarget: target });
+                flash(undefined);
+              }}
+              className={cn(
+                "min-h-10 rounded-lg border px-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                on
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-border bg-background text-foreground hover:bg-muted/60"
+              )}
+            >
+              {optionLabel}
+            </button>
+          );
+        })}
+      </div>
+      <SavedMark show={saved} />
+    </div>
+  );
+}
+
+/**
+ * Drop-in for the panels' number <Input onBlur>. Calls the panel's own onBlur
+ * only when the box holds a changed, non-empty value, so leaving a box empty
+ * never saves zero. Enter commits.
+ */
+export function SpecInput({
+  onBlur,
+  onKeyDown,
+  defaultValue,
+  className,
+  ...props
+}: ComponentProps<typeof Input>) {
+  const [saved, flash] = useSavedFlash();
+  const last = useRef(defaultValue == null ? "" : String(defaultValue));
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        {...props}
+        defaultValue={defaultValue}
+        className={cn("h-11 min-h-11 max-w-[12rem] text-base md:text-sm", className)}
+        onBlur={(event) => {
+          const raw = event.target.value.trim();
+          if (raw === "" || raw === last.current) return;
+          last.current = raw;
+          onBlur?.(event);
+          flash(undefined);
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
+      />
+      <SavedMark show={saved} />
     </div>
   );
 }
