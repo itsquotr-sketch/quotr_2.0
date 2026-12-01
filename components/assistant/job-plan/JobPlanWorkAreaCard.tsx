@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Info,
+  ListChecks,
+  Minus,
+  MoreHorizontal,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -173,8 +181,8 @@ function summaryText(item: JobPlanScopeItem): string {
   return `${item.label}: ${choice === "INCLUDED" ? labels.include : labels.exclude}`;
 }
 
-/** Compact view of answered rows: one wrapping line of names per group. */
-function SummaryGroup({
+/** One column of the confirmed summary: a short checklist. */
+function SummaryList({
   title,
   items,
   tone,
@@ -185,25 +193,28 @@ function SummaryGroup({
 }) {
   if (items.length === 0) return null;
   return (
-    <div data-job-plan-summary-group={tone}>
-      <p className="text-xs font-medium text-muted-foreground">{title}</p>
-      <ul className="mt-1 flex flex-wrap gap-1.5" aria-label={title}>
+    <div data-job-plan-summary-group={tone} className="min-w-0">
+      <p className="text-xs font-medium text-muted-foreground">
+        {title}
+        <span className="ml-1 tabular-nums">{items.length}</span>
+      </p>
+      <ul className="mt-1.5 space-y-1.5" aria-label={title}>
         {items.map((item) => (
           <li
             key={item.id}
             data-job-plan-item={item.id}
             data-job-plan-state={item.presentation}
             className={cn(
-              "inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-[13px] leading-snug [overflow-wrap:anywhere]",
-              tone === "in"
-                ? "bg-foreground/[0.07] font-medium text-foreground"
-                : "border border-border text-muted-foreground"
+              "flex items-start gap-2 text-sm leading-snug [overflow-wrap:anywhere]",
+              tone === "in" ? "text-foreground" : "text-muted-foreground"
             )}
           >
             {tone === "in" ? (
-              <Check aria-hidden className="size-3.5 shrink-0" strokeWidth={2.5} />
-            ) : null}
-            {summaryText(item)}
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" strokeWidth={2.5} />
+            ) : (
+              <Minus aria-hidden className="mt-0.5 size-4 shrink-0" />
+            )}
+            <span className="min-w-0">{summaryText(item)}</span>
           </li>
         ))}
       </ul>
@@ -301,6 +312,22 @@ export function JobPlanWorkAreaCardView({
       card.notConfirmed.some(jobPlanRowNeedsAnswer) || Boolean(scopeFocusItemId)
   );
   const showList = interactive && (listOpen || openCount > 0);
+  // Opened because rows needed answers: fold away by itself a moment after the
+  // last answer, so the builder sees the tap land first. Opened with "Change":
+  // stays open until Done.
+  const autoFoldRef = useRef(card.notConfirmed.some(jobPlanRowNeedsAnswer));
+  const lastOpenCountRef = useRef(openCount);
+  useEffect(() => {
+    const before = lastOpenCountRef.current;
+    lastOpenCountRef.current = openCount;
+    if (!(before > 0 && openCount === 0 && autoFoldRef.current)) return;
+    const timer = window.setTimeout(() => {
+      autoFoldRef.current = false;
+      setListOpen(false);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [openCount]);
+  const canChangeRows = interactive && rows.some((item) => item.togglable && item.write);
   const summaryIn = rows.filter(
     (item) => item.choiceLabels != null || item.presentation === "INCLUDED"
   );
@@ -483,34 +510,26 @@ export function JobPlanWorkAreaCardView({
       ) : null}
 
       {rows.length > 0 && !showList ? (
-        <div className="mt-3 space-y-2.5" data-job-plan-summary="">
-          <SummaryGroup title="In the job" items={summaryIn} tone="in" />
-          <SummaryGroup title="Not included" items={summaryOut} tone="out" />
-          <SummaryGroup title="Answered in Details" items={summaryLater} tone="out" />
-          {interactive && rows.some((item) => item.togglable && item.write) ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-10"
-              data-job-plan-change-list=""
-              onClick={() => setListOpen(true)}
+        <div
+          className="mt-3 animate-in fade-in-0 duration-300 motion-reduce:animate-none"
+          data-job-plan-summary=""
+        >
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            <SummaryList title="Included" items={summaryIn} tone="in" />
+            <SummaryList title="Not included" items={summaryOut} tone="out" />
+          </div>
+          {summaryLater.length > 0 ? (
+            <p
+              className="mt-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs leading-snug text-muted-foreground"
+              data-job-plan-summary-group="later"
             >
-              Change what’s included
-            </Button>
+              <Info aria-hidden className="mt-px size-3.5 shrink-0" />
+              <span>
+                {summaryLater.map((item) => item.label).join(" · ")}. You answer this in Details.
+              </span>
+            </p>
           ) : null}
         </div>
-      ) : null}
-
-      {showList && openCount === 0 && rows.length > 0 ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-2 min-h-10"
-          data-job-plan-list-done=""
-          onClick={() => setListOpen(false)}
-        >
-          Done
-        </Button>
       ) : null}
 
       {showList && optional.length > 0 ? (
@@ -540,23 +559,58 @@ export function JobPlanWorkAreaCardView({
         </section>
       ) : null}
 
-      {readOnly || !specEditor ? null : (
-        <Button
-          type="button"
-          size="touch"
-          variant="outline"
-          className="mt-3 min-h-11 w-full justify-between sm:w-auto sm:justify-center sm:gap-2"
-          data-job-plan-edit
-          aria-expanded={editOpen}
-          onClick={() => setEditOpen((open) => !open)}
+      {interactive && (canChangeRows || specEditor) ? (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2"
+          data-job-plan-card-actions=""
         >
-          Sizes and materials
-          <ChevronDown
-            aria-hidden
-            className={cn("size-4 transition-transform", editOpen && "rotate-180")}
-          />
-        </Button>
-      )}
+          {showList ? (
+            openCount === 0 && rows.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-10 gap-1.5 px-2.5"
+                data-job-plan-list-done=""
+                onClick={() => {
+                  autoFoldRef.current = false;
+                  setListOpen(false);
+                }}
+              >
+                <Check aria-hidden className="size-4" />
+                Done
+              </Button>
+            ) : null
+          ) : canChangeRows ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-10 gap-1.5 px-2.5"
+              data-job-plan-change-list=""
+              onClick={() => setListOpen(true)}
+            >
+              <ListChecks aria-hidden className="size-4" />
+              Change what’s included
+            </Button>
+          ) : null}
+          {specEditor ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-10 gap-1.5 px-2.5"
+              data-job-plan-edit
+              aria-expanded={editOpen}
+              onClick={() => setEditOpen((open) => !open)}
+            >
+              <SlidersHorizontal aria-hidden className="size-4" />
+              Sizes and materials
+              <ChevronDown
+                aria-hidden
+                className={cn("size-4 transition-transform", editOpen && "rotate-180")}
+              />
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {editOpen && specEditor ? (
         <div className="mt-3 rounded-xl border border-border bg-background p-3" data-job-plan-sizes-panel="">

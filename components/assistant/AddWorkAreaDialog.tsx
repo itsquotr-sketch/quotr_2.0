@@ -83,6 +83,16 @@ export function AddWorkAreaDialog({
     });
   }, [query]);
 
+  const groups = useMemo(() => {
+    const byCategory = new Map<string, typeof options>();
+    for (const item of options) {
+      const list = byCategory.get(item.category) ?? [];
+      list.push(item);
+      byCategory.set(item.category, list);
+    }
+    return [...byCategory.entries()];
+  }, [options]);
+
   const selected =
     SCOPE_CATALOGUE.find((item) => item.type === selectedType) ?? null;
 
@@ -117,17 +127,14 @@ export function AddWorkAreaDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg"
+        className="flex max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
         data-add-work-area-dialog={view}
       >
         {view === "pick" ? (
           <>
             <DialogHeader className="shrink-0 px-5 pt-5 pb-3">
               <DialogTitle>Add another Work Area</DialogTitle>
-              <DialogDescription>
-                Choose the type of work. Quotr works out materials and labour for
-                it. Your company preferences do not limit this list.
-              </DialogDescription>
+              <DialogDescription>Pick the type of work to add to this job.</DialogDescription>
             </DialogHeader>
 
             <div className="shrink-0 px-5 pb-3">
@@ -137,8 +144,8 @@ export function AddWorkAreaDialog({
                   className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                 />
                 <Input
-                  className="h-11 min-h-11 pl-9 text-base md:text-sm"
-                  placeholder="Search, e.g. fence, painting"
+                  className="h-10 min-h-10 pl-9 text-base md:text-sm"
+                  placeholder="Search work types"
                   aria-label="Search work types"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -152,69 +159,57 @@ export function AddWorkAreaDialog({
               data-add-work-area-list
             >
               {options.length === 0 ? (
-                <p className="py-4 text-center text-sm text-muted-foreground">
+                <p className="py-3 text-center text-sm text-muted-foreground">
                   No work type matches “{query.trim()}”.
                 </p>
               ) : (
-                <ul className="space-y-1.5" aria-label="Work types">
-                  {options.map((item) => {
-                    const isSelected = selectedType === item.type;
-                    const calculated = workAreaTypeHasDetailedCalculator(item.type);
-                    const extra = note(item.type, item.label);
-                    return (
-                      <li key={item.type}>
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          aria-pressed={isSelected}
-                          data-add-work-area-option={item.type}
-                          onClick={() => setSelectedType(item.type)}
-                          className={cn(
-                            "flex w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                            isSelected
-                              ? "border-brand-orange bg-brand-orange/5 ring-1 ring-brand-orange"
-                              : "border-border bg-card hover:bg-muted/40"
-                          )}
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-baseline gap-x-2">
-                              <span className="text-sm font-semibold">{item.label}</span>
-                              <span
+                <div className="space-y-3">
+                  {groups.map(([category, items]) => (
+                    <section key={category} aria-label={category}>
+                      <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{category}</h3>
+                      <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                        {items.map((item) => {
+                          const isSelected = selectedType === item.type;
+                          const calculated = workAreaTypeHasDetailedCalculator(item.type);
+                          return (
+                            <li key={item.type} className="min-w-0">
+                              <button
+                                type="button"
+                                disabled={isSaving}
+                                aria-pressed={isSelected}
+                                data-add-work-area-option={item.type}
+                                onClick={() => setSelectedType(item.type)}
                                 className={cn(
-                                  "text-xs",
-                                  calculated
-                                    ? "text-muted-foreground"
-                                    : "font-medium text-amber-800 dark:text-amber-200"
+                                  "relative flex h-full min-h-12 w-full flex-col justify-center rounded-lg border px-3 py-2 pr-7 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                  isSelected
+                                    ? "border-brand-orange bg-brand-orange/5 ring-1 ring-brand-orange"
+                                    : "border-border bg-card hover:bg-muted/50"
                                 )}
                               >
-                                {calculated ? "Quotr calculates" : "You price it"}
-                              </span>
-                            </span>
-                            <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-muted-foreground">
-                              {item.description}
-                            </span>
-                            {extra ? (
-                              <span className="mt-1 block text-xs font-medium text-foreground/80">
-                                {extra}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
-                              isSelected
-                                ? "border-brand-orange bg-brand-orange text-white"
-                                : "border-border"
-                            )}
-                          >
-                            {isSelected ? <Check className="size-3.5" strokeWidth={3} /> : null}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                                <span className="text-sm font-medium leading-tight [overflow-wrap:anywhere]">
+                                  {item.label}
+                                </span>
+                                {calculated ? null : (
+                                  <span className="mt-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
+                                    You price it
+                                  </span>
+                                )}
+                                {isSelected ? (
+                                  <span
+                                    aria-hidden
+                                    className="absolute top-2 right-2 flex size-4 items-center justify-center rounded-full bg-brand-orange text-white"
+                                  >
+                                    <Check className="size-3" strokeWidth={3} />
+                                  </span>
+                                ) : null}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               )}
 
               {canPriceOwn ? (
@@ -226,14 +221,12 @@ export function AddWorkAreaDialog({
                     setSelectedType(null);
                     setView("own");
                   }}
-                  className="mt-3 flex w-full items-center gap-3 rounded-xl border border-dashed border-border bg-background px-3 py-3 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="mt-3 flex w-full items-center gap-3 rounded-lg border border-dashed border-border bg-background px-3 py-2.5 text-left hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">
-                      Something else? Price it yourself
-                    </span>
-                    <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
-                      Name the work and describe it. You enter the price in Pricing.
+                    <span className="block text-sm font-medium">Something else? Price it yourself</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Name and describe the work. You set the price in Pricing.
                     </span>
                   </span>
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -242,16 +235,22 @@ export function AddWorkAreaDialog({
             </div>
 
             <div className="shrink-0 space-y-2 border-t border-border bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {selected ? (
+                <p className="line-clamp-2 text-xs leading-snug text-muted-foreground" data-add-work-area-selected-note>
+                  <span className="font-medium text-foreground">{selected.label}: </span>
+                  {note(selected.type, selected.label) ?? selected.description}
+                </p>
+              ) : null}
               {error ? (
                 <p className="text-sm text-destructive" role="alert">
                   {error}
                 </p>
               ) : null}
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <div className="flex gap-2 sm:justify-end">
                 <Button
                   type="button"
                   variant="ghost"
-                  className="min-h-11"
+                  className="min-h-11 flex-1 sm:flex-none"
                   disabled={isSaving}
                   onClick={() => handleOpenChange(false)}
                 >
@@ -259,7 +258,7 @@ export function AddWorkAreaDialog({
                 </Button>
                 <Button
                   type="button"
-                  className="min-h-11"
+                  className="min-h-11 flex-[2] sm:flex-none"
                   data-add-work-area-submit
                   disabled={!selectedType || isSaving}
                   onClick={() => void handleAdd()}

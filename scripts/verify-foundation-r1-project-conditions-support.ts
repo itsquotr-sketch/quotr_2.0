@@ -632,9 +632,9 @@ function main(): void {
     !read("lib/scopes/catalogue.ts").includes('return "Estimate-ready"')
   );
   check(
-    "Add Work Area tells builders whether Quotr calculates the work",
+    "Add Work Area marks work the builder prices themselves",
     read("components/assistant/AddWorkAreaDialog.tsx").includes("workAreaTypeHasDetailedCalculator") &&
-      read("components/assistant/AddWorkAreaDialog.tsx").includes("Quotr calculates")
+      read("components/assistant/AddWorkAreaDialog.tsx").includes("You price it")
   );
   check(
     "no customer Estimate-ready capability label",
