@@ -29,7 +29,7 @@ import { formatSelectAnswerValue } from "@/lib/scopes/fact-labels";
 import { resolveClarifyUnit } from "@/lib/assistant/clarify/numeric";
 import { PREMIUM } from "@/lib/ui/premium";
 import {
-  mobileActionFlowClass,
+  mobileActionDockClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
 import { shouldShowWhyThisMatters, whyThisMattersForKey } from "@/lib/assistant/presentation/why-this-matters";
@@ -457,7 +457,8 @@ export function ClarifyPanel({
   const [layout, setLayout] = useState<DetailsWorkAreaGroup[]>(() => [...view.groups]);
   if (layoutSource !== view.groups) {
     setLayoutSource(view.groups);
-    const keep = new Set(locallyResolvedIds);
+    // Answers still saving keep their place too.
+    const keep = new Set([...locallyResolvedIds, ...pendingIds]);
     // Fascia length and "every edge" are one question. Keep them together.
     for (const group of layout) {
       for (const section of group.sections) {
@@ -843,23 +844,33 @@ export function ClarifyPanel({
   // An answer folds the moment it is tapped. The last answers still wait for
   // the save behind the scenes (held), but they no longer look unanswered: a
   // failed save rolls the answer back and reopens the question.
+  //
+  // Any answer still saving stays folded, not only the one marked held: when
+  // a second answer is tapped before the first save returns, the first used
+  // to reopen until its save came back.
   const foldsWhileSaving = (candidate: ClarifyCandidate) =>
-    candidate.id === heldPendingId &&
     pendingIds.includes(candidate.id) &&
+    localValues[candidate.id] != null &&
+    localValues[candidate.id] !== "" &&
     !persistError &&
     !explicitUnknownLeavesQuestionOpen({
       value: localValues[candidate.id],
       constraintKey: candidate.constraintKey,
       factKey: candidate.factKey,
     });
-  const candidateById = new Map(view.candidates.map((row) => [row.id, row]));
+  // The layout keeps questions the server has already dropped after saving.
+  const candidateById = new Map<string, ClarifyCandidate>();
+  for (const group of layout) {
+    for (const section of group.sections) {
+      for (const row of section.candidates) candidateById.set(row.id, row);
+    }
+  }
+  for (const row of view.candidates) candidateById.set(row.id, row);
   const answeredHere = (id: string) => {
     if (id === heldMultiId) return false;
-    if (id === heldPendingId) {
-      const candidate = candidateById.get(id);
-      return candidate ? foldsWhileSaving(candidate) : false;
-    }
-    return locallyResolvedIds.has(id);
+    if (locallyResolvedIds.has(id) && id !== heldPendingId) return true;
+    const candidate = candidateById.get(id);
+    return candidate ? foldsWhileSaving(candidate) : false;
   };
   const layoutWorkAreaGroups = layout.filter((group) => group.workAreaId);
   const layoutProjectGroup = layout.find((group) => group.workAreaId == null) ?? null;
@@ -1172,7 +1183,11 @@ export function ClarifyPanel({
 
   return (
     <div
-      className="max-w-[880px] space-y-4 overflow-x-hidden pb-1 md:space-y-5"
+      className={cn(
+        "max-w-[880px] space-y-4 overflow-x-hidden pb-1 md:space-y-5",
+        // Room for the docked Create estimate bar on phones.
+        "max-md:pb-36"
+      )}
       data-clarify-panel
       data-details-complete-capture="true"
       data-clarify-count={view.visibleCount}
@@ -1325,30 +1340,65 @@ export function ClarifyPanel({
       (savesPending && !showCreateEstimate && !finishingAnswers && !isGenerating && !continuePending) ? (
       <div
         className={cn(
-          "sticky z-30 -mx-4 rounded-b-2xl border-t border-border/70 bg-card/95 px-4 backdrop-blur sm:-mx-5 sm:px-5",
-          // UI v5 fix: this bar sits inside the stage card, so it uses the
-          // in-card offset. The full-screen dock offset lifted it ~72px over
-          // the last answers and left an empty band under it on phones.
-          mobileActionFlowClass,
-          "py-3 md:bottom-0"
+          "z-30 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur print:hidden",
+          // UI v5 (2026-12-02): on phones the bar docks on top of the menu so
+          // Create estimate and how much is left are always in view. Inside
+          // the card it only showed once you scrolled to the end: the cards
+          // around it clip, so "sticky" never stuck.
+          // pb clears the raised New button (18px above the menu).
+          "max-md:fixed max-md:inset-x-0 max-md:pb-6 max-md:shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.18)]",
+          mobileActionDockClass,
+          "md:sticky md:bottom-0 md:-mx-5 md:rounded-b-2xl md:px-5"
         )}
         data-clarify-cta-bar=""
+        data-clarify-cta-docked=""
       >
-        {showCreateEstimate && !createEstimateBusy ? (
-          <p
-            className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground"
-            data-clarify-cta-status={detailsLeft > 0 ? "open" : "done"}
+        {showCreateEstimate && questionTotal > 0 ? (
+          // The bar's top edge doubles as the answered progress.
+          <span
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-transparent"
           >
             <span
-              aria-hidden
               className={cn(
-                "size-2 shrink-0 rounded-full",
+                "block h-full transition-[width] duration-500 motion-reduce:transition-none",
                 detailsLeft > 0 ? "bg-brand-orange" : "bg-emerald-600"
               )}
+              style={{ width: `${Math.round((answeredCount / questionTotal) * 100)}%` }}
             />
-            {detailsLeft > 0
-              ? `${detailsLeft} ${detailsLeft === 1 ? "detail" : "details"} left to answer. You can still create the estimate now.`
-              : "All details answered. Create the estimate when you are ready."}
+          </span>
+        ) : null}
+        {showCreateEstimate && !createEstimateBusy ? (
+          <p
+            key={detailsLeft > 0 ? "open" : "done"}
+            className={cn(
+              "mb-2 flex items-center gap-2 text-sm font-medium animate-in fade-in-0 duration-300 motion-reduce:animate-none",
+              detailsLeft > 0 ? "text-foreground" : "text-emerald-800 dark:text-emerald-300"
+            )}
+            data-clarify-cta-status={detailsLeft > 0 ? "open" : "done"}
+            role="status"
+          >
+            {detailsLeft > 0 ? (
+              <>
+                <span aria-hidden className="size-2 shrink-0 rounded-full bg-brand-orange" />
+                <span className="min-w-0">
+                  {questionTotal > 0 ? `${answeredCount} of ${questionTotal} answered` : `${detailsLeft} left`}
+                  <span className="font-normal text-muted-foreground">
+                    {" "}· you can create it now
+                  </span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span
+                  aria-hidden
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+                >
+                  <Check className="size-3" strokeWidth={3} />
+                </span>
+                All details answered. Ready to create.
+              </>
+            )}
           </p>
         ) : null}
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">

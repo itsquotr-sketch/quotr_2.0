@@ -5329,6 +5329,10 @@ export function AssistantShell({
           className="order-3 min-w-0 lg:order-none lg:self-start"
           data-quick-estimate-anchor
           data-estimate-guidance="after-active-task"
+          // UI v5 (2026-12-02): on phones and tablets the Estimate card sat
+          // under the Details card and repeated "Ready / View estimate". It
+          // stays in the desktop sidebar; below lg it is hidden while planning.
+          data-hide-below-lg={assistantMode === "planning" ? "" : undefined}
         >
           <EstimatePanel
             projectId={initialState.project.id}

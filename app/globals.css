@@ -487,3 +487,10 @@ html[data-rfq-nav="new"] .rfq-nav-hide-new {
     padding-bottom: 0 !important;
   }
 }
+
+/* UI v5: the stacked Estimate card is hidden on phones and tablets while planning. */
+@media (max-width: 1023.98px) {
+  [data-quick-estimate-anchor][data-hide-below-lg] {
+    display: none;
+  }
+}

@@ -87,6 +87,14 @@ check("step bar: four segments, no repeated step name", progressBar.includes("da
 const capture = readFileSync("components/assistant/ProjectCaptureBlock.tsx", "utf8");
 check("job details: no empty grid gap while analysing", /\{!isAnalysing \? \(\r?\n\s*<div\r?\n\s*className=\{\r?\n\s*showHeard/.test(capture));
 
+// 7e. Second round (2026-12-02): no reopen, docked Create estimate, no Estimate card.
+check("every answer still saving stays folded", panel.includes("pendingIds.includes(candidate.id) &&") && !/candidate\.id === heldPendingId &&\s*pendingIds\.includes/.test(panel));
+check("answers still saving keep their place", panel.includes("const keep = new Set([...locallyResolvedIds, ...pendingIds]);"));
+check("Create estimate docks above the phone menu", panel.includes("max-md:fixed max-md:inset-x-0") && panel.includes("mobileActionDockClass") && panel.includes("All details answered. Ready to create."));
+const cssSrc = readFileSync("app/globals.css", "utf8");
+const shellSrc = readFileSync("components/assistant/AssistantShell.tsx", "utf8");
+check("Estimate card hidden below lg while planning", shellSrc.includes('data-hide-below-lg={assistantMode === "planning" ? "" : undefined}') && cssSrc.includes("[data-quick-estimate-anchor][data-hide-below-lg]"));
+
 // 8. iPhone keyboard.
 const shell = readFileSync("components/layout/app-shell.tsx", "utf8");
 const css = readFileSync("app/globals.css", "utf8");
