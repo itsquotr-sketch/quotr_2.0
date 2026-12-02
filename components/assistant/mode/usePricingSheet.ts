@@ -58,6 +58,25 @@ export function usePricingSheet(input: {
   const [nonce, setNonce] = useState(0);
   const activeId = pricingId ?? input.pricingId;
 
+  // UI v5 (2026-12-02): the page can come back from the browser's cache with
+  // an older sheet (back button, switching tabs). Refresh quietly once it is
+  // on screen and whenever the tab is shown again, so a deleted or replaced
+  // line never reappears and is never saved against.
+  useEffect(() => {
+    if (!input.enabled || !activeId) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") setNonce((n) => n + 1);
+    };
+    const first = window.setTimeout(refresh, 400);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.clearTimeout(first);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [activeId, input.enabled]);
+
   useEffect(() => {
     if (!input.enabled || !activeId) return;
     // Already loaded with the page and nothing asked for a reload.
@@ -83,6 +102,12 @@ export function usePricingSheet(input: {
   }, [activeId, initialDocId, input.enabled, input.projectId, nonce]);
 
   const applyResult = useCallback((result: PricingActionState) => {
+    // The line was deleted or replaced elsewhere: reload the sheet.
+    if (result.error && /pricing item not found/i.test(result.error)) {
+      setNonce((n) => n + 1);
+      result.error = "This line changed or was removed elsewhere. The latest lines are now showing.";
+      return;
+    }
     if (result.error || !result.document) return;
     setData((current) => (current ? { ...current, document: result.document! } : current));
   }, []);

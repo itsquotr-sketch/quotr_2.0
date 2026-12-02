@@ -157,6 +157,11 @@ import {
   deckSupportsArePriced,
   pileReplacementApplicable,
   pileRetentionPending,
+  pileLeftUntilInspection,
+  pileReplacementLeftOut,
+  PILE_LEFT_UNTIL_INSPECTION_EXCLUDED,
+  PILE_REPLACEMENT_LEFT_OUT,
+  PILE_SUPPORTS_LEFT_UNTIL_INSPECTION,
 } from "@/lib/estimate/deck-scope-2c";
 import {
   DECK_FIXINGS_RESIDUAL_ITEM_KEY,
@@ -234,6 +239,8 @@ export const DECK_CALCULATOR_CONSUMED_FACTS = [
   "deck.handrail_required",
   "deck.engineering_or_consent_status",
   "deck.pile_or_post_replacement_required",
+  // Owner decision 2026-12-02: requested pile replacement left out of the job.
+  "deck.pile_replacement_included",
   "deck.pile_or_post_count",
   "deck.substructure_condition",
   "deck.vertical_face_boards_required",
@@ -1341,13 +1348,21 @@ export function calculateDeck(
     workAreaId: workArea.id,
   });
   const pilePending = pileRetentionPending({ facts, workAreaId: workArea.id });
+  // Owner decision 2026-12-02: "Leave until inspection" chosen in Details is a
+  // stated exclusion, not an open gap. An unanswered question stays a gap.
+  const leftUntilInspection = pileLeftUntilInspection({ facts, workAreaId: workArea.id });
   if (pilePending && pileReplacementFact == null) {
-    missingInfo.push(
-      "Existing piles may be retained if sound after inspection. This price does not assume they are replaced or kept."
-    );
+    if (leftUntilInspection) {
+      exclusions.push(PILE_LEFT_UNTIL_INSPECTION_EXCLUDED);
+    } else {
+      missingInfo.push(
+        "Existing piles may be retained if sound after inspection. This price does not assume they are replaced or kept."
+      );
+    }
   }
   if (supportTreatment === "withheld_pending") {
-    missingInfo.push(PILE_SUPPORTS_UNRESOLVED_PENDING);
+    if (leftUntilInspection) exclusions.push(PILE_SUPPORTS_LEFT_UNTIL_INSPECTION);
+    else missingInfo.push(PILE_SUPPORTS_UNRESOLVED_PENDING);
   }
   if (derivedSupportsUnresolved && concreteFootingsExcluded) {
     missingInfo.push(DECK_SUPPORT_DESIGN_UNRESOLVED);
@@ -1373,6 +1388,7 @@ export function calculateDeck(
   if (
     pilePending &&
     pileReplacementFact === true &&
+    !pileReplacementLeftOut({ facts, workAreaId: workArea.id }) &&
     getNumberFact(facts, workArea.id, "deck.pile_or_post_count") == null
   ) {
     missingInfo.push(
@@ -1390,7 +1406,13 @@ export function calculateDeck(
     "deck.substructure_condition"
   )?.toLowerCase();
 
-  const replacementRequested = pileReplacementFact === true;
+  // Owner decision 2026-12-02: requested replacement the builder left out of
+  // the job is an exclusion. No unpriced allowance line, no coverage gap.
+  const replacementLeftOut = pileReplacementLeftOut({ facts, workAreaId: workArea.id });
+  const replacementRequested = pileReplacementFact === true && !replacementLeftOut;
+  if (pileReplacementFact === true && replacementLeftOut) {
+    exclusions.push(PILE_REPLACEMENT_LEFT_OUT);
+  }
   const measuredSupportsPresent = lineItems.some(
     (item) =>
       item.includedInTotal !== false &&
@@ -1441,6 +1463,7 @@ export function calculateDeck(
 
   if (
     replacementApplicable &&
+    !replacementLeftOut &&
     (substructureCondition?.includes("partial") ||
       substructureCondition?.includes("full"))
   ) {

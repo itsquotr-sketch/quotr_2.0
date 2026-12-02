@@ -322,6 +322,9 @@ import type {
   JobPlanEditFocus,
 } from "@/lib/assistant/mode/estimate-edit-target";
 import { jobPlanEditFocusFromTarget } from "@/lib/assistant/mode/estimate-edit-target";
+import { LeavePileReplacementOut } from "@/components/assistant/LeavePileReplacementOut";
+import { openBoardLine } from "@/components/assistant/mode/EstimateBoard";
+import { PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
 
 type AssistantShellProps = {
   initialState: AssistantState;
@@ -3835,6 +3838,18 @@ export function AssistantShell({
     sheetEstimateId: pricingSheet.data?.document.estimate_id ?? null,
     estimateId: generationProjection?.estimateId ?? null,
   });
+  // Requested pile replacement with no priced line (owner decision
+  // 2026-12-02): offer "Add a price" and "Leave it out of this job".
+  const pileGapLine = estimate?.missingInfo?.includes(PILE_ALLOWANCE_COVERAGE_GAP)
+    ? (estimate.lineItems ?? []).find((item) => item.itemKey === PILE_REPLACEMENT_ITEM_KEY && item.workAreaId)
+    : undefined;
+  const pileCoverageGap = pileGapLine?.workAreaId
+    ? {
+        workAreaId: pileGapLine.workAreaId,
+        lineId: pileGapLine.id,
+        lineOnSheet: !sheetDeletedLineIds.has(pileGapLine.id),
+      }
+    : null;
   const estimateOverview = projectEstimateOverview({
         hasEstimate: Boolean(estimate),
         deletedLineIds: sheetDeletedLineIds,
@@ -4311,6 +4326,33 @@ export function AssistantShell({
                     productivityProgress={productivityProgress}
                     targetMarginPercent={estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null}
                     siteNote={openSiteNote}
+                    scopeGapAction={
+                      canRunEstimates && pileCoverageGap ? (
+                        <div className="mt-2 space-y-2" data-pile-gap-actions>
+                          <p className="text-sm leading-6 text-foreground/75">
+                            Pile/post replacement was asked for but has no price. Price it, or leave it out of this job.
+                          </p>
+                          <div className="flex flex-wrap items-start gap-2">
+                            {pileCoverageGap.lineOnSheet ? (
+                              <Button
+                                type="button"
+                                className="min-h-11"
+                                onClick={() => {
+                                  openWorkArea(pileCoverageGap.workAreaId);
+                                  openBoardLine({ lineId: pileCoverageGap.lineId, needsPrice: true });
+                                }}
+                              >
+                                Add a price
+                              </Button>
+                            ) : null}
+                            <LeavePileReplacementOut
+                              projectId={project.id}
+                              workAreaId={pileCoverageGap.workAreaId}
+                            />
+                          </div>
+                        </div>
+                      ) : null
+                    }
                     onCompleteDetails={
                       canRunEstimates && estimateOverview.primary === "complete_details"
                         ? openDeckDetails

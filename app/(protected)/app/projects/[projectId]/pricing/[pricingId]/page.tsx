@@ -169,6 +169,7 @@ export default async function PricingPage({ params, searchParams }: PricingPageP
         defaultGstRate={access.defaultGstRate}
         targetMarginPercent={targetMargin?.percent ?? null}
         scopeStillOpen={scopeStillOpen}
+        pileGapWorkAreaId={tabContext.pileCoverageGapWorkAreaId ?? null}
         scopeReviewBlock={
           tabContext.missingRateReviewBlock ??
           tabContext.namedScopeReviewBlock ??

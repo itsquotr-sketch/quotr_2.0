@@ -89,6 +89,8 @@ type PricingWorkspaceProps = {
   /** Job target margin % for the ledger bar (job target, else company default). */
   targetMarginPercent?: number | null;
   scopeStillOpen?: boolean;
+  /** Deck whose requested pile replacement can be left out of the job. */
+  pileGapWorkAreaId?: string | null;
   scopeReviewBlock?: string | null;
 };
 
@@ -104,6 +106,7 @@ export function PricingWorkspace({
   defaultGstRate = null,
   targetMarginPercent = null,
   scopeStillOpen = false,
+  pileGapWorkAreaId = null,
   scopeReviewBlock = null,
 }: PricingWorkspaceProps) {
   const [isSaving, startSave] = useTransition();
@@ -637,6 +640,7 @@ export function PricingWorkspace({
             quoteSummary={quoteSummary}
             projectId={projectId}
             scopeStillOpen={scopeStillOpen}
+            pileGapWorkAreaId={pileGapWorkAreaId}
           />
         }
       />

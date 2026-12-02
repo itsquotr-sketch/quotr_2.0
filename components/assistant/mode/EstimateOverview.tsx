@@ -52,6 +52,8 @@ type EstimateOverviewProps = {
   targetMarginPercent?: number | null;
   /** UI v5: open site conditions that could still raise labour. */
   siteNote?: string | null;
+  /** Ways to resolve the requested-task gap (e.g. price it, or leave it out). */
+  scopeGapAction?: ReactNode;
   /** UI v5 board (work areas + lines) shown under the summary. */
   board?: ReactNode;
   /** UI v5: cards after the board (site conditions). */
@@ -302,6 +304,7 @@ export function EstimateOverview({
   productivityProgress = null,
   targetMarginPercent = null,
   siteNote = null,
+  scopeGapAction = null,
   board = null,
   afterBoard = null,
   siteConditionPercent = null,
@@ -412,7 +415,9 @@ export function EstimateOverview({
     model.required.length +
     model.pricingAttention.length +
     (model.primary === "review_productivity" ? 1 : 0) +
-    (model.required.length + model.pricingAttention.length === 0 ? model.issues.missingPriceLineCount : 0);
+    (model.required.length + model.pricingAttention.length === 0 ? model.issues.missingPriceLineCount : 0) +
+    // A requested task with no line needs a decision too (price it or leave it out).
+    model.issues.scopeCoverageGapCount;
   const showActionCentre =
     readyForPricing ||
     showRequiredList ||
@@ -471,11 +476,14 @@ export function EstimateOverview({
           direct={summaryDirect ?? null}
           hours={summaryRows.find((row) => row.id === "labour-hours")?.value ?? null}
           workAreaLine={model.workAreas.summaryLine}
-          reviewCount={model.required.length + model.pricingAttention.length}
+          reviewCount={model.required.length + model.pricingAttention.length + model.issues.scopeCoverageGapCount}
           ready={model.status !== "incomplete" && model.status !== "stale" && model.status !== "pricing_required"}
           sitePercent={siteConditionPercent}
           onOpenFirstPrice={
-            board && model.required.length === 0 && model.pricingAttention.length > 0
+            board &&
+            model.required.length === 0 &&
+            model.issues.scopeCoverageGapCount === 0 &&
+            model.pricingAttention.length > 0
               ? () => {
                   const first = model.pricingAttention[0];
                   openBoardLine({ areaId: first?.workAreaId ?? null, name: first?.title ?? null, needsPrice: true });
@@ -572,9 +580,10 @@ export function EstimateOverview({
           </button>
         ) : null}
         {model.scopeGapSummary ? (
-          <p className="mt-1 text-sm font-medium text-foreground" data-estimate-issue="scope-gap">
-            {model.scopeGapSummary}
-          </p>
+          <div data-estimate-issue="scope-gap">
+            <p className="mt-1 text-sm font-medium text-foreground">{model.scopeGapSummary}</p>
+            {scopeGapAction}
+          </div>
         ) : null}
         {model.specificationSummary ? (
           <p className="mt-1 text-sm text-foreground/80" data-estimate-issue="specification">

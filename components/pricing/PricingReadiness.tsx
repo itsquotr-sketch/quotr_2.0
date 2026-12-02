@@ -4,6 +4,7 @@ import Link from "next/link";
 import { pricingItemViewModel } from "@/lib/pricing/financial-view-model";
 import type { PricingDocument, PricingItem } from "@/lib/pricing/types";
 import type { QuoteSummary } from "@/lib/quotes/types";
+import { LeavePileReplacementOut } from "@/components/assistant/LeavePileReplacementOut";
 
 export function pricingWorkAreaDomId(workAreaId: string | null): string {
   return `pricing-work-area-${workAreaId ?? "none"}`;
@@ -70,6 +71,8 @@ type PricingStatusNoteProps = {
   projectId: string;
   /** Generated lines have prices, and scope is still unresolved. */
   scopeStillOpen?: boolean;
+  /** Requested pile replacement with no priced line: offer to leave it out. */
+  pileGapWorkAreaId?: string | null;
 };
 
 export function PricingStatusNote({
@@ -79,6 +82,7 @@ export function PricingStatusNote({
   quoteSummary = null,
   projectId,
   scopeStillOpen = false,
+  pileGapWorkAreaId = null,
 }: PricingStatusNoteProps) {
   const requiredCount = pricingRequiredItems(items).length;
   const quoteHref = quoteSummary
@@ -131,11 +135,25 @@ export function PricingStatusNote({
 
   if (scopeStillOpen) {
     return (
-      <p className="text-sm leading-5 text-foreground/75" data-pricing-status-note="generated-lines">
-        Generated lines are priced. Scope is still unresolved, so this is not a complete job.
-        Review stays blocked until those tasks are priced or explicitly left out of the job.
-        Hiding a row does not price it or mark it excluded.
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm leading-5 text-foreground/75" data-pricing-status-note="generated-lines">
+          Generated lines are priced. Scope is still unresolved, so this is not a complete job.
+          Review stays blocked until those tasks are priced or explicitly left out of the job.
+          Hiding a row does not price it or mark it excluded.
+        </p>
+        {pileGapWorkAreaId ? (
+          // Owner decision 2026-12-02: the way out, right where the block is.
+          <div className="space-y-2 rounded-xl border border-border/70 bg-card p-3" data-pricing-pile-gap>
+            <p className="text-sm font-medium text-foreground">
+              Pile/post replacement was asked for but has no price.
+            </p>
+            <p className="text-sm text-foreground/75">
+              Add a line with its price in Deck, or leave it out of this job.
+            </p>
+            <LeavePileReplacementOut projectId={projectId} workAreaId={pileGapWorkAreaId} />
+          </div>
+        ) : null}
+      </div>
     );
   }
 

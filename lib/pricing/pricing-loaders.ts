@@ -35,6 +35,9 @@ import { deckProductivityScopePricingBlock } from "@/lib/estimate/deck-productiv
 import { assertOrgOwnsActiveProjectForRead } from "@/lib/security/org-ownership-read";
 import { assertOrgOwnsPricingDocument } from "@/lib/security/org-ownership";
 import { deletedEstimateLineIds } from "@/lib/estimate/board-model";
+import { parseStringArray } from "@/lib/pricing/calculations";
+import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
+import { PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
 
 export async function getLatestPricingSummaryWithContext(
   auth: AuthOrgContext,
@@ -105,6 +108,8 @@ async function getProjectWorkspaceTabContextUncached(
   namedScopeReviewBlock: string | null;
   scopeCoverageGapCount: number | null;
   unresolvedSpecificationCount: number | null;
+  /** Deck whose requested pile replacement has no priced line (can be left out). */
+  pileCoverageGapWorkAreaId: string | null;
 }> {
   const ownedProject = await assertOrgOwnsActiveProjectForRead(auth, projectId);
   if ("error" in ownedProject) {
@@ -118,6 +123,7 @@ async function getProjectWorkspaceTabContextUncached(
       namedScopeReviewBlock: null,
       scopeCoverageGapCount: null,
       unresolvedSpecificationCount: null,
+      pileCoverageGapWorkAreaId: null,
     };
   }
 
@@ -196,7 +202,26 @@ async function getProjectWorkspaceTabContextUncached(
         (pricedFenceNotes.data ?? []).map((row) => row.notes_internal)
       );
 
+  // Requested pile replacement with no priced line: the Price page offers
+  // "Leave it out of this job" for that deck (owner decision 2026-12-02).
+  let pileCoverageGapWorkAreaId: string | null = null;
+  if (parseStringArray(estimateResult.data?.missing_info).includes(PILE_ALLOWANCE_COVERAGE_GAP)) {
+    const { data: allowanceRows } = await auth.supabase
+      .from("estimate_line_items")
+      .select("work_area_id, notes")
+      .eq("project_id", projectId)
+      .eq("org_id", auth.orgId)
+      .ilike("label", "%replacement allowance%");
+    const allowance = (allowanceRows ?? []).find(
+      (row) =>
+        row.work_area_id &&
+        parseLineItemNotes(row.notes as string | null).metadata.itemKey === PILE_REPLACEMENT_ITEM_KEY
+    );
+    pileCoverageGapWorkAreaId = (allowance?.work_area_id as string | undefined) ?? null;
+  }
+
   return {
+    pileCoverageGapWorkAreaId,
     hasEstimate: Boolean(estimateResult.data),
     estimateIsStale: estimateResult.data?.is_stale ?? false,
     quantityConflictDetail,
