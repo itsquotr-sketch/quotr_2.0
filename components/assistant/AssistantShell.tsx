@@ -34,6 +34,7 @@ import { EstimateSiteConditions } from "@/components/assistant/mode/EstimateSite
 import {
   applyPricingToBoard,
   sheetDeletedLineIds as sheetDeletedLineIdsFor,
+  sheetPricedLineIds as sheetPricedLineIdsFor,
   boardPricing,
   buildEstimateBoard,
   type BoardLineMoney,
@@ -3859,7 +3860,9 @@ export function AssistantShell({
   const pileGapLine = estimate?.missingInfo?.includes(PILE_ALLOWANCE_COVERAGE_GAP)
     ? (estimate.lineItems ?? []).find((item) => item.itemKey === PILE_REPLACEMENT_ITEM_KEY && item.workAreaId)
     : undefined;
-  const pileCoverageGap = pileGapLine?.workAreaId
+  const pricedOnSheet = sheetPricedLineIdsFor(pricingSheet.data?.items ?? []);
+  const pileCoveredOnSheet = Boolean(pileGapLine && pricedOnSheet.has(pileGapLine.id));
+  const pileCoverageGap = pileGapLine?.workAreaId && !pileCoveredOnSheet
     ? {
         workAreaId: pileGapLine.workAreaId,
         lineId: pileGapLine.id,
@@ -3869,6 +3872,8 @@ export function AssistantShell({
   const estimateOverview = projectEstimateOverview({
         hasEstimate: Boolean(estimate),
         deletedLineIds: sheetDeletedLineIds,
+        sheetPricedLineIds: pricedOnSheet,
+        pileCoveredOnSheet,
         isStale: displayEstimateStale,
         detailsOutstanding:
           !estimate &&

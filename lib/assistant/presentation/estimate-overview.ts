@@ -205,6 +205,14 @@ export type ProjectEstimateOverviewInput = {
    * need a price, so they leave the review list and counts.
    */
   readonly deletedLineIds?: ReadonlySet<string>;
+  /**
+   * Estimate lines priced on the pricing sheet (owner decision 2026-12-02).
+   * They no longer need a price; a priced pile/post replacement allowance
+   * also covers its coverage note.
+   */
+  readonly sheetPricedLineIds?: ReadonlySet<string>;
+  /** The pile/post replacement allowance is priced on the sheet. */
+  readonly pileCoveredOnSheet?: boolean;
   readonly isStale: boolean;
   /** Existing Details / hard-minimum readiness still outstanding. */
   readonly detailsOutstanding: boolean;
@@ -655,7 +663,10 @@ function sellPresentation(input: {
 export function projectEstimateOverview(
   input: ProjectEstimateOverviewInput
 ): EstimateOverviewModel {
-  const deletedLineIds = input.deletedLineIds ?? new Set<string>();
+  const deletedLineIds = new Set<string>([
+    ...(input.deletedLineIds ?? []),
+    ...(input.sheetPricedLineIds ?? []),
+  ]);
   const pricingRequired = collectPricingRequired(input.review, deletedLineIds);
   const missingRateLabels = collectMissingRateLabels(input.review, deletedLineIds);
   if (
@@ -803,7 +814,8 @@ export function projectEstimateOverview(
   // needing a price, its coverage note is the same decision. Count it once.
   const pileAllowanceListed = pricingRequired.some((item) => isPileAllowanceTitle(item.title));
   const samePileDecision = (label: string) =>
-    pileAllowanceListed && label.trim() === PILE_ALLOWANCE_COVERAGE_GAP;
+    (pileAllowanceListed || input.pileCoveredOnSheet === true) &&
+    label.trim() === PILE_ALLOWANCE_COVERAGE_GAP;
   for (const check of input.review?.checks ?? []) {
     if (flooringScopeDecisionOpen(check.label)) continue;
     if (samePileDecision(check.label)) continue;

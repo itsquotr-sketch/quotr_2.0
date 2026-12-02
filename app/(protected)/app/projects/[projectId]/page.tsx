@@ -41,7 +41,11 @@ import type { SafeResultsRead } from "@/lib/scope-discovery/application/types";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { sheetDeletedLineIds as sheetDeletedLineIdsFor } from "@/lib/estimate/board-model";
+import {
+  sheetDeletedLineIds as sheetDeletedLineIdsFor,
+  sheetPricedLineIds as sheetPricedLineIdsFor,
+} from "@/lib/estimate/board-model";
+import { isPileAllowanceTitle, PILE_ALLOWANCE_COVERAGE_GAP } from "@/lib/estimate/deck-scope-2c";
 
 /** Hosts Analyse Job / Notes server actions. Must exceed provider (75s) + DB. */
 export const maxDuration = 120;
@@ -155,11 +159,18 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
       pricingSheet && !pricingSheet.document.needs_recalibration && !pricingSheet.document.recalibrated_at
     ),
   });
+  // A line priced on the sheet counts as priced (owner decision 2026-12-02).
+  const pricedOnSheet = sheetPricedLineIdsFor(pricingSheet?.items ?? []);
+  const pileCoveredOnSheet = (assistantState.estimate?.lineItems ?? []).some(
+    (item) => isPileAllowanceTitle(item.label) && pricedOnSheet.has(item.id)
+  );
   const estimateIssues = issuesFromEstimateRecord({
     lineItems: assistantState.estimate?.lineItems?.filter(
-      (item) => !sheetDeletedLineIds.has(item.id)
+      (item) => !sheetDeletedLineIds.has(item.id) && !pricedOnSheet.has(item.id)
     ),
-    notices: assistantState.estimate?.missingInfo,
+    notices: (assistantState.estimate?.missingInfo ?? []).filter(
+      (note) => !(pileCoveredOnSheet && note.trim() === PILE_ALLOWANCE_COVERAGE_GAP)
+    ),
   });
   const estimateIssueSubtitle = [
     estimateIssues.missingPriceLineCount > 0

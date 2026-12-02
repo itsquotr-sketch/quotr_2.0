@@ -34,7 +34,7 @@ import { deckStatedCountPricingBlock } from "@/lib/estimate/deck-stated-count-gu
 import { deckProductivityScopePricingBlock } from "@/lib/estimate/deck-productivity-scope";
 import { assertOrgOwnsActiveProjectForRead } from "@/lib/security/org-ownership-read";
 import { assertOrgOwnsPricingDocument } from "@/lib/security/org-ownership";
-import { deletedEstimateLineIds } from "@/lib/estimate/board-model";
+import { deletedEstimateLineIds, sheetPricedLineIds } from "@/lib/estimate/board-model";
 import { parseRemovedLines, removedEstimateLineIds } from "@/lib/pricing/removed-lines";
 import { parseStringArray } from "@/lib/pricing/calculations";
 import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
@@ -175,7 +175,7 @@ async function getProjectWorkspaceTabContextUncached(
   const pricedFenceNotes = pricingSummary
     ? await auth.supabase
         .from("pricing_items")
-        .select("notes_internal, source_estimate_line_item_id")
+        .select("*")
         .eq("pricing_document_id", pricingSummary.id)
         .eq("org_id", auth.orgId)
     : {
@@ -228,8 +228,20 @@ async function getProjectWorkspaceTabContextUncached(
             ),
           ].filter((id) => !sheetItems.some((item) => item.source_estimate_line_item_id === id)),
         ]);
+  // A line priced on the sheet counts as priced (owner decision 2026-12-02).
+  const pricedOnSheet = pricedFenceNotes.error
+    ? new Set<string>()
+    : sheetPricedLineIds((pricedFenceNotes.data ?? []).map((row) => mapPricingItem(row as Record<string, unknown>)));
+  const pileCoveredOnSheet = (missingPriceLinesResult.data ?? []).some(
+    (row) => isPileAllowanceTitle((row as { label?: string | null }).label) && pricedOnSheet.has(row.id as string)
+  );
+  const missingInfo = pileCoveredOnSheet
+    ? parseStringArray(estimateResult.data?.missing_info).filter(
+        (note) => note.trim() !== PILE_ALLOWANCE_COVERAGE_GAP
+      )
+    : estimateResult.data?.missing_info;
   const missingStillOnSheet = (missingPriceLinesResult.data ?? []).filter(
-    (row) => !sheetDeletedLineIds.has(row.id as string)
+    (row) => !sheetDeletedLineIds.has(row.id as string) && !pricedOnSheet.has(row.id as string)
   );
   const openMissingLines = pricedFenceNotes.error
     ? missingStillOnSheet
@@ -270,7 +282,7 @@ async function getProjectWorkspaceTabContextUncached(
       : missingRateReviewBlockFromLines(openMissingLines),
     namedScopeReviewBlock: estimateResult.error
       ? null
-      : namedUnresolvedScopeReviewBlock(estimateResult.data?.missing_info),
+      : namedUnresolvedScopeReviewBlock(missingInfo),
     scopeCoverageGapCount: estimateResult.error
       ? null
       : scopeGapCountFromNotices(
@@ -279,11 +291,11 @@ async function getProjectWorkspaceTabContextUncached(
             ? parseStringArray(estimateResult.data?.missing_info).filter(
                 (note) => note.trim() !== PILE_ALLOWANCE_COVERAGE_GAP
               )
-            : estimateResult.data?.missing_info
+            : missingInfo
         ),
     unresolvedSpecificationCount: estimateResult.error
       ? null
-      : specificationCountFromNotices(estimateResult.data?.missing_info),
+      : specificationCountFromNotices(missingInfo),
   };
 }
 

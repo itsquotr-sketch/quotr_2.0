@@ -10,6 +10,7 @@ import type {
 } from "@/lib/assistant/presentation/work-area-breakdown";
 import type { PricingItem } from "@/lib/pricing/types";
 import { removedEstimateLineIds, type LineIdentity, type RemovedLine } from "@/lib/pricing/removed-lines";
+import { pricingItemViewModel } from "@/lib/pricing/financial-view-model";
 
 export type BoardFilter = "all" | "materials" | "labour" | "subbies";
 export type BoardKind = "materials" | "labour" | "subbies" | "other";
@@ -379,4 +380,22 @@ export function sheetDeletedLineIds(input: {
     input.items.map((item) => item.source_estimate_line_item_id).filter((id): id is string => Boolean(id))
   );
   return new Set([...byIds, ...remembered].filter((id) => !onSheet.has(id)));
+}
+
+/**
+ * Owner decision 2026-12-02: a price entered on the pricing sheet counts.
+ * Estimate lines whose sheet row now has a client price no longer "need a
+ * price" anywhere (estimate review, header, tabs, Pricing). The sheet is what
+ * goes on the quote.
+ */
+export function sheetPricedLineIds(items: readonly PricingItem[]): Set<string> {
+  const ids = new Set<string>();
+  for (const item of items) {
+    const source = item.source_estimate_line_item_id;
+    if (!source) continue;
+    if (pricingItemViewModel(item).pricingRequired) continue;
+    if (!(Number(item.total_sell) > 0)) continue;
+    ids.add(source);
+  }
+  return ids;
 }
