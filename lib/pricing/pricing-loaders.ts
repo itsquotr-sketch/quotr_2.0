@@ -38,7 +38,7 @@ import { deletedEstimateLineIds } from "@/lib/estimate/board-model";
 import { parseRemovedLines, removedEstimateLineIds } from "@/lib/pricing/removed-lines";
 import { parseStringArray } from "@/lib/pricing/calculations";
 import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
-import { PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
+import { isPileAllowanceTitle, PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
 
 export async function getLatestPricingSummaryWithContext(
   auth: AuthOrgContext,
@@ -273,7 +273,14 @@ async function getProjectWorkspaceTabContextUncached(
       : namedUnresolvedScopeReviewBlock(estimateResult.data?.missing_info),
     scopeCoverageGapCount: estimateResult.error
       ? null
-      : scopeGapCountFromNotices(estimateResult.data?.missing_info),
+      : scopeGapCountFromNotices(
+          // 2026-12-02: the pile note and its unpriced allowance are one decision.
+          openMissingLines.some((row) => isPileAllowanceTitle((row as { label?: string | null }).label))
+            ? parseStringArray(estimateResult.data?.missing_info).filter(
+                (note) => note.trim() !== PILE_ALLOWANCE_COVERAGE_GAP
+              )
+            : estimateResult.data?.missing_info
+        ),
     unresolvedSpecificationCount: estimateResult.error
       ? null
       : specificationCountFromNotices(estimateResult.data?.missing_info),

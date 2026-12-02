@@ -54,6 +54,8 @@ type EstimateOverviewProps = {
   siteNote?: string | null;
   /** Ways to resolve the requested-task gap (e.g. price it, or leave it out). */
   scopeGapAction?: ReactNode;
+  /** Extra way out shown under one "needs a price" item. */
+  pricingItemExtra?: (item: EstimateOverviewAction) => ReactNode;
   /** UI v5 board (work areas + lines) shown under the summary. */
   board?: ReactNode;
   /** UI v5: cards after the board (site conditions). */
@@ -77,11 +79,14 @@ function ActionItems({
   items,
   onViewWorkArea,
   openLines = false,
+  itemExtra,
 }: {
   items: readonly EstimateOverviewAction[];
   onViewWorkArea?: (workAreaId: string) => void;
   /** Pricing items: open the line itself (price and edit) instead of the area. */
   openLines?: boolean;
+  /** Extra way out for one item (e.g. "Leave it out of this job"). */
+  itemExtra?: (item: EstimateOverviewAction) => ReactNode;
 }) {
   return (
     <ul className="mt-1">
@@ -124,6 +129,7 @@ function ActionItems({
               View work area
             </button>
           ) : null}
+          {itemExtra?.(item)}
         </li>
       ))}
     </ul>
@@ -305,6 +311,7 @@ export function EstimateOverview({
   targetMarginPercent = null,
   siteNote = null,
   scopeGapAction = null,
+  pricingItemExtra,
   board = null,
   afterBoard = null,
   siteConditionPercent = null,
@@ -622,7 +629,12 @@ export function EstimateOverview({
         {model.pricingAttention.length > 0 ? (
           <div className="mt-3 border-t border-border/70 pt-3" data-estimate-overview-pricing-attention="true">
             <h3 className="text-sm font-semibold text-foreground/80">Pricing Required</h3>
-            <ActionItems items={model.pricingAttention} onViewWorkArea={onViewWorkArea} openLines />
+            <ActionItems
+              items={model.pricingAttention}
+              onViewWorkArea={onViewWorkArea}
+              openLines
+              itemExtra={pricingItemExtra}
+            />
           </div>
         ) : null}
         {model.accuracy.length > 0 ? (

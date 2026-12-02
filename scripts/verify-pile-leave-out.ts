@@ -15,7 +15,7 @@ import {
   PILE_LEFT_UNTIL_INSPECTION_EXCLUDED,
   PILE_REPLACEMENT_LEFT_OUT,
 } from "../lib/estimate/deck-scope-2c";
-import { classifyReviewNotice } from "../lib/assistant/presentation/estimate-issues";
+import { classifyReviewNotice, issuesFromEstimateRecord } from "../lib/assistant/presentation/estimate-issues";
 import { explicitJobExclusionLines } from "../lib/quotes/job-exclusions";
 import type { EstimateContext, EstimateFact, EstimateWorkArea } from "../lib/estimate/types";
 import { loadCalibrationFixture } from "./deck-calibration/run-deck-calibration";
@@ -67,6 +67,15 @@ check("leave until inspection: no gap from the pile note", gaps(inspection.missi
 check("leave until inspection: stated as an exclusion", inspection.exclusions.includes(PILE_LEFT_UNTIL_INSPECTION_EXCLUDED));
 check("leave until inspection: priced total unchanged", Math.abs(total(inspection.lineItems) - total(unanswered.lineItems)) < 0.01, `${total(inspection.lineItems)} vs ${total(unanswered.lineItems)}`);
 check("leave until inspection: quote exclusion line", explicitJobExclusionLines([{ key: "deck.pile_or_post_replacement_required", value: "Not sure" }]).some((line) => /left until inspection/.test(line)));
+
+// 4. One decision, one review item (2026-12-02).
+const merged = issuesFromEstimateRecord({
+  lineItems: [{ rateSource: "Pricing Required", label: "Pile/post replacement allowance", workAreaName: "Deck" }],
+  notices: [PILE_ALLOWANCE_COVERAGE_GAP],
+});
+check("unpriced pile allowance + its note count once", merged.missingPriceLineCount === 1 && merged.scopeCoverageGapCount === 0);
+const deletedLine = issuesFromEstimateRecord({ lineItems: [], notices: [PILE_ALLOWANCE_COVERAGE_GAP] });
+check("allowance deleted: the note still needs a decision", deletedLine.scopeCoverageGapCount === 1);
 
 console.log(`\n${failed === 0 ? "All passed" : `${failed} failed`}`);
 process.exit(failed === 0 ? 0 : 1);

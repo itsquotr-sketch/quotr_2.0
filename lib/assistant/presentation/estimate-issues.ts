@@ -5,6 +5,7 @@ import {
 } from "@/lib/estimate/stated-outdoor-scope";
 import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
 import { classifyRateSource } from "@/lib/estimate/rate-source-labels";
+import { PILE_ALLOWANCE_COVERAGE_GAP, isPileAllowanceTitle } from "@/lib/estimate/deck-scope-2c";
 
 /**
  * One issue model for the estimate, work-area cards, Pricing, and the
@@ -241,6 +242,7 @@ export function issuesFromEstimateRecord(input: {
   readonly lineItems?: readonly {
     readonly rateSource?: string | null;
     readonly workAreaName?: string | null;
+    readonly label?: string | null;
   }[];
   readonly notices?: readonly string[];
 }): EstimateIssueModel {
@@ -254,7 +256,12 @@ export function issuesFromEstimateRecord(input: {
   }
   let scopeCoverageGapCount = 0;
   let unresolvedSpecificationCount = 0;
+  // 2026-12-02: the pile note and its unpriced allowance are one decision.
+  const pileAllowanceListed = (input.lineItems ?? []).some(
+    (item) => lineNeedsPriceFromRateSource(item.rateSource) && isPileAllowanceTitle(item.label)
+  );
   for (const notice of input.notices ?? []) {
+    if (pileAllowanceListed && notice.trim() === PILE_ALLOWANCE_COVERAGE_GAP) continue;
     const kind = classifyReviewNotice(notice);
     if (kind === "scope_gap") scopeCoverageGapCount += 1;
     else if (kind === "specification") unresolvedSpecificationCount += 1;

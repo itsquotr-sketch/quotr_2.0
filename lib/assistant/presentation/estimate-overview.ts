@@ -28,6 +28,7 @@ import {
   priceCompletenessNextAction,
   type EstimateIssueModel,
 } from "@/lib/assistant/presentation/estimate-issues";
+import { PILE_ALLOWANCE_COVERAGE_GAP, isPileAllowanceTitle } from "@/lib/estimate/deck-scope-2c";
 
 /** Visible estimate boundary. This is not a client document. */
 export const ESTIMATE_OVERVIEW_BOUNDARY_COPY =
@@ -798,13 +799,20 @@ export function projectEstimateOverview(
 
   let scopeCoverageGapCount = 0;
   let unresolvedSpecificationCount = 0;
+  // 2026-12-02: while the pile/post replacement allowance is listed as
+  // needing a price, its coverage note is the same decision. Count it once.
+  const pileAllowanceListed = pricingRequired.some((item) => isPileAllowanceTitle(item.title));
+  const samePileDecision = (label: string) =>
+    pileAllowanceListed && label.trim() === PILE_ALLOWANCE_COVERAGE_GAP;
   for (const check of input.review?.checks ?? []) {
     if (flooringScopeDecisionOpen(check.label)) continue;
+    if (samePileDecision(check.label)) continue;
     const kind = classifyReviewNotice(check.label);
     if (kind === "scope_gap") scopeCoverageGapCount += 1;
     else if (kind === "specification") unresolvedSpecificationCount += 1;
   }
   for (const assumption of input.review?.assumptions ?? []) {
+    if (samePileDecision(assumption.label)) continue;
     if (classifyReviewNotice(assumption.label) === "scope_gap") {
       scopeCoverageGapCount += 1;
     }

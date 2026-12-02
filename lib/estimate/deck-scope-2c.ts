@@ -163,6 +163,11 @@ export const PILE_REPLACEMENT_QUANTITY_UNKNOWN = "Quantity unknown";
 export const PILE_REPLACEMENT_MANUAL_AMOUNT_BLOCK =
   "Name the uncovered work in the client description. Record a company rate, project rate, or subcontractor price in the internal pricing basis. That basis is not printed on the quote, and the amount does not confirm coverage.";
 
+/** The unpriced allowance line that stands for requested pile replacement. */
+export function isPileAllowanceTitle(title: string | null | undefined): boolean {
+  return /^(pile\/post|substructure) replacement allowance$/i.test((title ?? "").trim());
+}
+
 export const PILE_ALLOWANCE_COVERAGE_GAP =
   "Pile replacement was requested. Coverage is unresolved, so neither the each benchmark nor the count-free allowance is in the known total. Removal of existing piles, temporary support, and any other replacement operation stay unresolved. New-pile material, installation, excavation, and concrete do not cover those operations, so this is not a complete price.";
 

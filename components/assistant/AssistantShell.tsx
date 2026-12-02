@@ -324,7 +324,11 @@ import type {
 import { jobPlanEditFocusFromTarget } from "@/lib/assistant/mode/estimate-edit-target";
 import { LeavePileReplacementOut } from "@/components/assistant/LeavePileReplacementOut";
 import { openBoardLine } from "@/components/assistant/mode/EstimateBoard";
-import { PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
+import {
+  isPileAllowanceTitle,
+  PILE_ALLOWANCE_COVERAGE_GAP,
+  PILE_REPLACEMENT_ITEM_KEY,
+} from "@/lib/estimate/deck-scope-2c";
 
 type AssistantShellProps = {
   initialState: AssistantState;
@@ -4338,6 +4342,22 @@ export function AssistantShell({
                     productivityProgress={productivityProgress}
                     targetMarginPercent={estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null}
                     siteNote={openSiteNote}
+                    pricingItemExtra={
+                      canRunEstimates && pileCoverageGap
+                        ? (item) =>
+                            isPileAllowanceTitle(item.title) ? (
+                              <div className="mt-2 space-y-2" data-pile-allowance-extra>
+                                <p className="text-sm leading-6 text-foreground/75">
+                                  Pile/post replacement was asked for. Price it, or leave it out of this job.
+                                </p>
+                                <LeavePileReplacementOut
+                                  projectId={project.id}
+                                  workAreaId={pileCoverageGap.workAreaId}
+                                />
+                              </div>
+                            ) : null
+                        : undefined
+                    }
                     scopeGapAction={
                       canRunEstimates && pileCoverageGap ? (
                         <div className="mt-2 space-y-2" data-pile-gap-actions>
