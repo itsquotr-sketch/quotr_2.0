@@ -331,7 +331,15 @@ export function deletedEstimateLineIds(input: {
   /** When both are known they must match. */
   sheetEstimateId?: string | null;
   estimateId?: string | null;
+  /**
+   * The sheet still holds every line of the estimate it was made from: not
+   * flagged for an update and never updated since (2026-12-02). Once the
+   * estimate changes, new lines can be missing without being deleted, so
+   * only the remembered list (removed_lines) counts.
+   */
+  sheetFresh?: boolean;
 }): Set<string> {
+  if (input.sheetFresh === false) return new Set();
   if (input.sheetEstimateId && input.estimateId && input.sheetEstimateId !== input.estimateId) {
     return new Set();
   }
@@ -357,12 +365,14 @@ export function sheetDeletedLineIds(input: {
   removedLines?: readonly RemovedLine[] | null;
   sheetEstimateId?: string | null;
   estimateId?: string | null;
+  sheetFresh?: boolean;
 }): Set<string> {
   const byIds = deletedEstimateLineIds({
     estimateLineIds: input.estimateLines.map((line) => line.id),
     items: input.items,
     sheetEstimateId: input.sheetEstimateId,
     estimateId: input.estimateId,
+    sheetFresh: input.sheetFresh,
   });
   const remembered = removedEstimateLineIds(input.estimateLines, input.removedLines ?? []);
   const onSheet = new Set(

@@ -151,6 +151,9 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
     })),
     items: pricingSheet?.items ?? [],
     removedLines: pricingSheet?.document.removed_lines ?? null,
+    sheetFresh: Boolean(
+      pricingSheet && !pricingSheet.document.needs_recalibration && !pricingSheet.document.recalibrated_at
+    ),
   });
   const estimateIssues = issuesFromEstimateRecord({
     lineItems: assistantState.estimate?.lineItems?.filter(

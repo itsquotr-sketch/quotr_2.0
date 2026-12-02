@@ -3844,6 +3844,11 @@ export function AssistantShell({
     removedLines: pricingSheet.data?.document.removed_lines ?? null,
     sheetEstimateId: pricingSheet.data?.document.estimate_id ?? null,
     estimateId: generationProjection?.estimateId ?? null,
+    sheetFresh: Boolean(
+      pricingSheet.data &&
+        !pricingSheet.data.document.needs_recalibration &&
+        !pricingSheet.data.document.recalibrated_at
+    ),
   });
   // Requested pile replacement with no priced line (owner decision
   // 2026-12-02): offer "Add a price" and "Leave it out of this job".

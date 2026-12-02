@@ -18,6 +18,7 @@ import {
   isManualCommercialRow,
   pricingRowsNeedingReviewNote,
   pricingRowsToRetire,
+  estimateLineIdentities,
   MANUAL_PRESERVED_NOTE,
   matchPricingToEstimateLines,
   pricingDraftReconciliationBlocked,
@@ -489,11 +490,13 @@ export async function applyRecalibration(
   }
 
   const estimateScopes = estimateRequirementScopes(estimateLineItems);
+  const estimateIdentities = estimateLineIdentities(estimateLineItems);
   const retireIds = pricingRowsToRetire(
     pricingItems,
     matchedPricingIds,
     estimateIds,
-    estimateScopes
+    estimateScopes,
+    estimateIdentities
   ).filter(
     (id) =>
       !hold.scheduleAllowanceIds.has(id) && !hold.keptAllowanceIds.has(id)
@@ -502,7 +505,8 @@ export async function applyRecalibration(
     pricingItems,
     matchedPricingIds,
     estimateIds,
-    estimateScopes
+    estimateScopes,
+    estimateIdentities
   ).filter(
     (id) =>
       !hold.scheduleAllowanceIds.has(id) && !hold.keptAllowanceIds.has(id)

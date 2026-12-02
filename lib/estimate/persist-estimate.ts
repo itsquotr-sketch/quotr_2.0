@@ -16,7 +16,11 @@ import { createSupabaseRequirementSnapshotStore } from "@/lib/estimate/requireme
 import type { EstimateResult } from "@/lib/estimate/types";
 import { noteEstimateGenerated } from "@/lib/communications/reminder-schedule";
 import { toUserError, USER_ERRORS } from "@/lib/errors/user-message";
-import { rememberSheetDeletionsBeforeRebuild } from "@/lib/pricing/remember-sheet-deletions";
+import {
+  captureSheetLinks,
+  rememberSheetDeletionsBeforeRebuild,
+  restoreSheetLinks,
+} from "@/lib/pricing/remember-sheet-deletions";
 
 type PersistEstimateSnapshot =
   | {
@@ -246,6 +250,8 @@ async function persistEstimateResultLegacyMultiCall(
   // Lines already deleted from a pricing sheet stay deleted after this
   // rebuild replaces the line ids (owner decision 2026-12-02). Best effort.
   await rememberSheetDeletionsBeforeRebuild(supabase, orgId, projectId, estimateId);
+  // Keep each pricing row linked to its line through the rebuild.
+  const sheetLinks = await captureSheetLinks(supabase, orgId, estimateId);
 
   const { error: deleteError } = await supabase
     .from("estimate_line_items")
@@ -283,6 +289,7 @@ async function persistEstimateResultLegacyMultiCall(
         ),
       };
     }
+    await restoreSheetLinks(supabase, orgId, estimateId, sheetLinks);
   }
 
   let snapshot: PersistEstimateSnapshot = {
@@ -371,8 +378,25 @@ export async function persistEstimateResult(
     return { error: `${illegal} Your answers are still here. Try again.` };
   }
 
+  // The atomic save replaces every estimate line id (2026-12-02). First
+  // record lines already deleted from a fresh pricing sheet, and which
+  // pricing rows point at which lines; then reconnect those rows to the new
+  // lines, so the sheet and the estimate never drift apart or double up.
+  const { data: currentEstimate } = await supabase
+    .from("estimates")
+    .select("id")
+    .eq("project_id", projectId)
+    .eq("org_id", orgId)
+    .maybeSingle();
+  let sheetLinks: Awaited<ReturnType<typeof captureSheetLinks>> = null;
+  if (currentEstimate?.id) {
+    await rememberSheetDeletionsBeforeRebuild(supabase, orgId, projectId, currentEstimate.id as string);
+    sheetLinks = await captureSheetLinks(supabase, orgId, currentEstimate.id as string);
+  }
+
   const rpc = await persistEstimateGenerationViaRpc(supabase, payload);
   if (rpc.ok) {
+    await restoreSheetLinks(supabase, orgId, rpc.result.estimate_id, sheetLinks);
     await markPricingRecalibration(supabase, orgId, projectId);
     noteEstimateGenerated(orgId, projectId);
     return {

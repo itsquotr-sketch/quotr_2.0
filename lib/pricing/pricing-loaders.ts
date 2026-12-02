@@ -189,7 +189,7 @@ async function getProjectWorkspaceTabContextUncached(
   const removedLinesResult = pricingSummary
     ? await auth.supabase
         .from("pricing_documents")
-        .select("removed_lines")
+        .select("removed_lines, needs_recalibration, recalibrated_at")
         .eq("id", pricingSummary.id)
         .eq("org_id", auth.orgId)
         .maybeSingle()
@@ -208,6 +208,12 @@ async function getProjectWorkspaceTabContextUncached(
           ...deletedEstimateLineIds({
             estimateLineIds: (estimateLineIdsResult.data ?? []).map((row) => row.id as string),
             items: sheetItems,
+            sheetFresh: Boolean(
+              removedLinesResult &&
+                !removedLinesResult.error &&
+                !(removedLinesResult.data as { needs_recalibration?: boolean } | null)?.needs_recalibration &&
+                !(removedLinesResult.data as { recalibrated_at?: string | null } | null)?.recalibrated_at
+            ),
           }),
           ...[
             ...removedEstimateLineIds(
