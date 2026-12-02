@@ -13,6 +13,7 @@ import {
   deletePricingItem,
   duplicatePricingItem,
   getPricingWorkspaceData,
+  restoreRemovedPricingLine,
 } from "@/lib/pricing/actions";
 import { isPendingPricingItemId } from "@/lib/pricing/manual-requirement-promotion";
 import { savePricingItemEdit } from "@/lib/pricing/save-item-client";
@@ -33,6 +34,8 @@ export type PricingSheet = {
   duplicate: (itemId: string) => Promise<PricingActionState>;
   remove: (itemId: string) => Promise<PricingActionState>;
   add: (workAreaId: string | null) => Promise<PricingActionState>;
+  /** Puts a deleted estimate line back on the sheet. */
+  restore: (estimateLineItemId: string) => Promise<PricingActionState>;
   reload: () => void;
 };
 
@@ -194,6 +197,23 @@ export function usePricingSheet(input: {
     [applyResult, create, data, input.projectId]
   );
 
+  const restore = useCallback(
+    async (estimateLineItemId: string) => {
+      if (!activeId) return { error: "Pricing is still loading." };
+      const result = await restoreRemovedPricingLine({
+        pricingDocumentId: activeId,
+        projectId: input.projectId,
+        estimateLineItemId,
+      });
+      if (!result.error && result.item) {
+        setData((current) => (current ? { ...current, items: [...current.items, result.item!] } : current));
+      }
+      applyResult(result);
+      return result;
+    },
+    [activeId, applyResult, input.projectId]
+  );
+
   return {
     data,
     pricingId: activeId,
@@ -204,6 +224,7 @@ export function usePricingSheet(input: {
     duplicate,
     remove,
     add,
+    restore,
     reload: () => setNonce((n) => n + 1),
   };
 }

@@ -70,6 +70,8 @@ export type PricingDocument = {
   provisional_ceiling_confirmation?: CeilingProvisionalConfirmation | null;
   /** Explicit document tax override. Null until a rate is kept against registration. */
   gst_tax_basis?: PricingTaxBasisMarker | null;
+  /** Lines the builder deleted; they stay deleted through "Update pricing" (migration 127). */
+  removed_lines?: import("@/lib/pricing/removed-lines").RemovedLine[];
 };
 
 export type PricingItem = {

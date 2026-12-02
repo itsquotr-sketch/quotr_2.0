@@ -16,6 +16,7 @@ import { createSupabaseRequirementSnapshotStore } from "@/lib/estimate/requireme
 import type { EstimateResult } from "@/lib/estimate/types";
 import { noteEstimateGenerated } from "@/lib/communications/reminder-schedule";
 import { toUserError, USER_ERRORS } from "@/lib/errors/user-message";
+import { rememberSheetDeletionsBeforeRebuild } from "@/lib/pricing/remember-sheet-deletions";
 
 type PersistEstimateSnapshot =
   | {
@@ -241,6 +242,10 @@ async function persistEstimateResultLegacyMultiCall(
     }
     estimateId = inserted.id;
   }
+
+  // Lines already deleted from a pricing sheet stay deleted after this
+  // rebuild replaces the line ids (owner decision 2026-12-02). Best effort.
+  await rememberSheetDeletionsBeforeRebuild(supabase, orgId, projectId, estimateId);
 
   const { error: deleteError } = await supabase
     .from("estimate_line_items")

@@ -8,6 +8,7 @@ import type {
   PricingItem,
   PricingWorkArea,
 } from "@/lib/pricing/types";
+import { parseRemovedLines } from "@/lib/pricing/removed-lines";
 
 export function mapPricingDocument(row: Record<string, unknown>): PricingDocument {
   return {
@@ -54,6 +55,7 @@ export function mapPricingDocument(row: Record<string, unknown>): PricingDocumen
       row.provisional_ceiling_confirmation
     ),
     gst_tax_basis: parsePricingTaxBasis(row.gst_tax_basis),
+    removed_lines: parseRemovedLines(row.removed_lines),
   };
 }
 

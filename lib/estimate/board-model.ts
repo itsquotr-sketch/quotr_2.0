@@ -9,6 +9,7 @@ import type {
   WorkAreaBreakdownModel,
 } from "@/lib/assistant/presentation/work-area-breakdown";
 import type { PricingItem } from "@/lib/pricing/types";
+import { removedEstimateLineIds, type LineIdentity, type RemovedLine } from "@/lib/pricing/removed-lines";
 
 export type BoardFilter = "all" | "materials" | "labour" | "subbies";
 export type BoardKind = "materials" | "labour" | "subbies" | "other";
@@ -342,4 +343,30 @@ export function deletedEstimateLineIds(input: {
   const fromThisEstimate = input.estimateLineIds.some((id) => onSheet.has(id));
   if (!fromThisEstimate) return new Set();
   return new Set(input.estimateLineIds.filter((id) => !onSheet.has(id)));
+}
+
+/**
+ * Every estimate line deleted from the pricing sheet: the remembered list
+ * (migration 127, survives the estimate being rebuilt) plus the line-id rule
+ * above for deletions made before that list existed. A line that still has a
+ * sheet row is never counted as deleted.
+ */
+export function sheetDeletedLineIds(input: {
+  estimateLines: readonly (LineIdentity & { readonly id: string })[];
+  items: readonly Pick<PricingItem, "source_estimate_line_item_id">[];
+  removedLines?: readonly RemovedLine[] | null;
+  sheetEstimateId?: string | null;
+  estimateId?: string | null;
+}): Set<string> {
+  const byIds = deletedEstimateLineIds({
+    estimateLineIds: input.estimateLines.map((line) => line.id),
+    items: input.items,
+    sheetEstimateId: input.sheetEstimateId,
+    estimateId: input.estimateId,
+  });
+  const remembered = removedEstimateLineIds(input.estimateLines, input.removedLines ?? []);
+  const onSheet = new Set(
+    input.items.map((item) => item.source_estimate_line_item_id).filter((id): id is string => Boolean(id))
+  );
+  return new Set([...byIds, ...remembered].filter((id) => !onSheet.has(id)));
 }

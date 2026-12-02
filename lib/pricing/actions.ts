@@ -87,8 +87,11 @@ import {
 } from "@/lib/pricing/commercial-engine-adapter";
 import { calculateAuthoritativeDocumentTotals } from "@/lib/pricing/authoritative-document-totals";
 import {
+  buildPricingItemRowFromEstimate,
+  pricingDraftReconciliationBlocked,
   stampQuoteVisibilityOverride,
   valuesFromEstimateLineItem,
+  type EstimateLineItemRow,
 } from "@/lib/pricing/recalibration-helpers";
 import {
   inferStoredPricingCostKnown,
@@ -164,6 +167,14 @@ import type {
   PricingWorkspaceData,
 } from "@/lib/pricing/types";
 import { ACTIVE_PIPELINE_STATUSES } from "@/lib/projects/status";
+import {
+  parseRemovedLines,
+  removedLineKey,
+  withRemovedLine,
+  withoutRemovedLine,
+  type LineIdentity,
+  type RemovedLine,
+} from "@/lib/pricing/removed-lines";
 
 const PRICING_SAVE_FAILED =
   "Could not save pricing changes. Please try again.";
@@ -401,6 +412,85 @@ function revalidatePricingDashboard(
 ) {
   revalidatePath("/app/dashboard");
   revalidatePricingProjectPath(projectId, pricingDocumentId);
+}
+
+type RemovableRow = {
+  readonly source_estimate_line_item_id?: unknown;
+  readonly notes_internal?: unknown;
+  readonly work_area_id?: unknown;
+  readonly component_key?: unknown;
+  readonly internal_label?: unknown;
+};
+
+/**
+ * Remember generated lines the builder deleted (owner decision 2026-12-02,
+ * migration 127) so "Update pricing" does not add them back. Manual lines
+ * need no memory. Best effort: before migration 127 the column is absent and
+ * nothing is recorded; the delete itself has already succeeded.
+ */
+async function rememberRemovedPricingLines(
+  supabase: Awaited<ReturnType<typeof import("@/lib/supabase/server").createClient>>,
+  orgId: string,
+  pricingDocumentId: string,
+  rows: readonly RemovableRow[]
+): Promise<void> {
+  try {
+    const entries: RemovedLine[] = [];
+    for (const row of rows) {
+      const sourceId = typeof row.source_estimate_line_item_id === "string" ? row.source_estimate_line_item_id : null;
+      const notes = typeof row.notes_internal === "string" ? row.notes_internal : null;
+      const scope = parseLineItemNotes(notes).metadata.scopeKey?.trim();
+      if (!sourceId && !scope) continue;
+      if (sourceId) {
+        // A copy of the same estimate line still on the sheet keeps it there.
+        const { count } = await supabase
+          .from("pricing_items")
+          .select("id", { count: "exact", head: true })
+          .eq("pricing_document_id", pricingDocumentId)
+          .eq("org_id", orgId)
+          .eq("source_estimate_line_item_id", sourceId);
+        if (count && count > 0) continue;
+      }
+      let identity: LineIdentity = {
+        notes,
+        work_area_id: typeof row.work_area_id === "string" ? row.work_area_id : null,
+        component_key: typeof row.component_key === "string" ? row.component_key : null,
+        label: typeof row.internal_label === "string" ? row.internal_label : "",
+      };
+      if (sourceId) {
+        const { data: line } = await supabase
+          .from("estimate_line_items")
+          .select("notes, work_area_id, component_key, label")
+          .eq("id", sourceId)
+          .eq("org_id", orgId)
+          .maybeSingle();
+        if (line) identity = line as LineIdentity;
+      }
+      entries.push({
+        key: removedLineKey(identity),
+        label: identity.label ?? "",
+        work_area_id: identity.work_area_id ?? null,
+        removed_at: new Date().toISOString(),
+      });
+    }
+    if (entries.length === 0) return;
+    const { data: document, error } = await supabase
+      .from("pricing_documents")
+      .select("removed_lines")
+      .eq("id", pricingDocumentId)
+      .eq("org_id", orgId)
+      .maybeSingle();
+    if (error || !document) return;
+    let next = parseRemovedLines((document as { removed_lines?: unknown }).removed_lines);
+    for (const entry of entries) next = withRemovedLine(next, entry);
+    await supabase
+      .from("pricing_documents")
+      .update({ removed_lines: next })
+      .eq("id", pricingDocumentId)
+      .eq("org_id", orgId);
+  } catch (err) {
+    console.error("[pricing] could not remember removed lines:", err);
+  }
 }
 
 async function loadPricingDocumentById(
@@ -1666,6 +1756,96 @@ export async function setManualPriceForUnresolvedRequirement(input: {
   };
 }
 
+/**
+ * "Add it back" for an estimate line the builder deleted from the sheet
+ * (owner decision 2026-12-02). Rebuilds the row from the estimate line, the
+ * same way "Update pricing" adds a new line, and forgets the deletion.
+ */
+export async function restoreRemovedPricingLine(input: {
+  pricingDocumentId: string;
+  projectId: string;
+  estimateLineItemId: string;
+}): Promise<PricingActionState> {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (![input.pricingDocumentId, input.projectId, input.estimateLineItemId].every((id) => uuid.test(id))) {
+    return { error: "Invalid request." };
+  }
+  const auth = await requireAuthOrgContext();
+  if (!isAuthOrgSuccess(auth)) return { error: auth.error };
+  const { supabase, orgId, user } = auth;
+  const denied = await requirePricingEditPermission({ orgId, user });
+  if (denied) return denied;
+  const owned = await assertOrgOwnsPricingDocument(auth, input.pricingDocumentId, input.projectId);
+  if ("error" in owned) return { error: owned.error };
+
+  const [{ data: documentRow }, { data: line }, { data: existing }, { data: maxSort }] = await Promise.all([
+    supabase.from("pricing_documents").select("*").eq("id", input.pricingDocumentId).eq("org_id", orgId).maybeSingle(),
+    supabase.from("estimate_line_items").select("*").eq("id", input.estimateLineItemId).eq("org_id", orgId).maybeSingle(),
+    supabase
+      .from("pricing_items")
+      .select("id")
+      .eq("pricing_document_id", input.pricingDocumentId)
+      .eq("org_id", orgId)
+      .eq("source_estimate_line_item_id", input.estimateLineItemId)
+      .limit(1),
+    supabase
+      .from("pricing_items")
+      .select("sort_order")
+      .eq("pricing_document_id", input.pricingDocumentId)
+      .eq("org_id", orgId)
+      .order("sort_order", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!documentRow) return { error: "Pricing document not found." };
+  const blocked = pricingDraftReconciliationBlocked(documentRow.status as string | null);
+  if (blocked) return { error: blocked };
+  if (!line || line.project_id !== input.projectId) return { error: "That estimate line was not found." };
+  if (existing && existing.length > 0) return { error: "That line is already on the pricing sheet." };
+
+  const row = buildPricingItemRowFromEstimate(
+    line as EstimateLineItemRow,
+    orgId,
+    input.pricingDocumentId,
+    input.projectId,
+    ((maxSort?.sort_order as number | undefined) ?? -1) + 1
+  );
+  const { data: created, error } = await supabase.from("pricing_items").insert(row).select("*").single();
+  if (error || !created) {
+    return { error: toUserError(error, "pricing-restore-item", PRICING_SAVE_FAILED) };
+  }
+
+  const key = removedLineKey({
+    notes: line.notes as string | null,
+    work_area_id: line.work_area_id as string | null,
+    component_key: (line.component_key as string | null) ?? null,
+    label: line.label as string,
+  });
+  const remaining = withoutRemovedLine(parseRemovedLines(documentRow.removed_lines), key);
+  if ("removed_lines" in documentRow) {
+    await supabase
+      .from("pricing_documents")
+      .update({ removed_lines: remaining })
+      .eq("id", input.pricingDocumentId)
+      .eq("org_id", orgId);
+  }
+
+  await recalculateAndPersistDocumentTotals(
+    supabase,
+    orgId,
+    input.pricingDocumentId,
+    resolveStoredPricingDocumentGstRate(coercePersistedGstRate(documentRow.gst_rate)).rate,
+    true
+  );
+  revalidatePricingProjectPath(input.projectId, input.pricingDocumentId);
+  const updatedDocument = await loadPricingDocumentById(supabase, orgId, input.pricingDocumentId);
+  return {
+    success: true,
+    item: mapPricingItem(created),
+    ...(updatedDocument ? { document: updatedDocument } : {}),
+  };
+}
+
 export async function addPricingItem(input: {
   pricingDocumentId: string;
   projectId: string;
@@ -2061,7 +2241,9 @@ export async function deletePricingItem(
 
   const { data: existing, error: loadError } = await supabase
     .from("pricing_items")
-    .select("id, pricing_document_id, project_id, client_label")
+    .select(
+      "id, pricing_document_id, project_id, client_label, source_estimate_line_item_id, notes_internal, work_area_id, component_key, internal_label"
+    )
     .eq("id", parsed.data.pricingItemId)
     .eq("org_id", orgId)
     .maybeSingle();
@@ -2085,6 +2267,9 @@ export async function deletePricingItem(
       error: toUserError(error, "pricing-delete-item", PRICING_SAVE_FAILED),
     };
   }
+
+  // Owner decision 2026-12-02: a deleted generated line stays deleted.
+  await rememberRemovedPricingLines(supabase, orgId, existing.pricing_document_id as string, [existing]);
 
   await logPricingAuditEvent({
     supabase,
@@ -2577,7 +2762,7 @@ export async function deleteManualPricingItems(input: {
 
   const { data: ownedRows, error: loadError } = await supabase
     .from("pricing_items")
-    .select("id, source_estimate_line_item_id")
+    .select("id, source_estimate_line_item_id, notes_internal, work_area_id, component_key, internal_label")
     .eq("pricing_document_id", parsed.data.pricingDocumentId)
     .eq("org_id", orgId)
     .in("id", uniqueIds);
@@ -2615,6 +2800,15 @@ export async function deleteManualPricingItems(input: {
       error: toUserError(error, "pricing-bulk-delete", PRICING_SAVE_FAILED),
     };
   }
+
+  // Generated rows lose their estimate link when the estimate is rebuilt, so
+  // they can be bulk-deleted here; remember them like a single delete.
+  await rememberRemovedPricingLines(
+    supabase,
+    orgId,
+    parsed.data.pricingDocumentId,
+    (ownedRows ?? []).filter((row) => manualIds.includes(row.id as string))
+  );
 
   await logPricingAuditEvent({
     supabase,

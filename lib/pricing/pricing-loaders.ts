@@ -35,6 +35,7 @@ import { deckProductivityScopePricingBlock } from "@/lib/estimate/deck-productiv
 import { assertOrgOwnsActiveProjectForRead } from "@/lib/security/org-ownership-read";
 import { assertOrgOwnsPricingDocument } from "@/lib/security/org-ownership";
 import { deletedEstimateLineIds } from "@/lib/estimate/board-model";
+import { parseRemovedLines, removedEstimateLineIds } from "@/lib/pricing/removed-lines";
 import { parseStringArray } from "@/lib/pricing/calculations";
 import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
 import { PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
@@ -143,7 +144,7 @@ async function getProjectWorkspaceTabContextUncached(
       .maybeSingle(),
     auth.supabase
       .from("estimate_line_items")
-      .select("id, project_id, rate_source, notes")
+      .select("id, project_id, rate_source, notes, work_area_id, component_key, label")
       .eq("project_id", projectId)
       .eq("org_id", auth.orgId)
       .or(
@@ -183,15 +184,44 @@ async function getProjectWorkspaceTabContextUncached(
       };
   // UI v5 (2026-12-02): a line deleted on the pricing sheet made from this
   // estimate no longer needs a price (same rule as the Estimate line list).
+  // Lines remembered as deleted on this sheet (migration 127). Absent
+  // before the migration: then only the line-id rule applies.
+  const removedLinesResult = pricingSummary
+    ? await auth.supabase
+        .from("pricing_documents")
+        .select("removed_lines")
+        .eq("id", pricingSummary.id)
+        .eq("org_id", auth.orgId)
+        .maybeSingle()
+    : null;
+  const removedLines =
+    removedLinesResult && !removedLinesResult.error
+      ? parseRemovedLines((removedLinesResult.data as { removed_lines?: unknown } | null)?.removed_lines)
+      : [];
+  const sheetItems = (pricedFenceNotes.data ?? []).map((row) => ({
+    source_estimate_line_item_id: row.source_estimate_line_item_id ?? null,
+  }));
   const sheetDeletedLineIds =
     pricedFenceNotes.error || estimateLineIdsResult.error
       ? new Set<string>()
-      : deletedEstimateLineIds({
-          estimateLineIds: (estimateLineIdsResult.data ?? []).map((row) => row.id as string),
-          items: (pricedFenceNotes.data ?? []).map((row) => ({
-            source_estimate_line_item_id: row.source_estimate_line_item_id ?? null,
-          })),
-        });
+      : new Set([
+          ...deletedEstimateLineIds({
+            estimateLineIds: (estimateLineIdsResult.data ?? []).map((row) => row.id as string),
+            items: sheetItems,
+          }),
+          ...[
+            ...removedEstimateLineIds(
+              (missingPriceLinesResult.data ?? []).map((row) => ({
+                id: row.id as string,
+                notes: (row.notes as string | null) ?? null,
+                work_area_id: (row.work_area_id as string | null) ?? null,
+                component_key: (row.component_key as string | null) ?? null,
+                label: (row.label as string | null) ?? "",
+              })),
+              removedLines
+            ),
+          ].filter((id) => !sheetItems.some((item) => item.source_estimate_line_item_id === id)),
+        ]);
   const missingStillOnSheet = (missingPriceLinesResult.data ?? []).filter(
     (row) => !sheetDeletedLineIds.has(row.id as string)
   );

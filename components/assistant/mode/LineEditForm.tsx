@@ -20,6 +20,14 @@ import {
 import { previewPricingItemEdit } from "@/lib/pricing/presentation-item-preview";
 import type { PricingActionState, PricingItem, PricingItemInput } from "@/lib/pricing/types";
 import { cn } from "@/lib/utils";
+import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
+import { PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
+import dynamic from "next/dynamic";
+
+// Loaded only when deleting the pile allowance: it carries a server action.
+const LeavePileReplacementOut = dynamic(() =>
+  import("@/components/assistant/LeavePileReplacementOut").then((mod) => mod.LeavePileReplacementOut)
+);
 import { boardPricing, type BoardLine } from "@/lib/estimate/board-model";
 import type { PricingSheet } from "@/components/assistant/mode/usePricingSheet";
 
@@ -109,6 +117,8 @@ export function LineEditForm({
   const [busy, setBusy] = useState<null | "save" | "duplicate" | "delete">(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const isPileAllowance =
+    parseLineItemNotes(item.notes_internal).metadata.itemKey === PILE_REPLACEMENT_ITEM_KEY;
 
   const target = targetMarginPercent != null && targetMarginPercent > 0 && targetMarginPercent < 100 ? targetMarginPercent : null;
   const costNum = num(unitCost);
@@ -245,6 +255,18 @@ export function LineEditForm({
         </p>
       ) : null}
 
+      {confirmDelete && isPileAllowance && item.work_area_id ? (
+        // Owner decision 2026-12-02: deleting the only price for requested
+        // pile replacement does not leave that work out of the job.
+        <section className="space-y-2 rounded-xl border border-warning/40 bg-warning-soft/40 p-3" data-pile-allowance-delete-note>
+          <p className="text-sm leading-6 text-foreground">
+            This line prices the pile replacement that was asked for. Deleting it keeps the job incomplete. To drop
+            that work from the job, leave it out instead.
+          </p>
+          <LeavePileReplacementOut projectId={item.project_id} workAreaId={item.work_area_id} />
+        </section>
+      ) : null}
+
       <div className="sticky bottom-0 -mx-6 flex items-center gap-2 border-t border-border bg-popover px-6 py-3">
         {confirmDelete ? (
           <>
@@ -337,15 +359,9 @@ export function LinePanelEditor({
   }
   if (!item && line.removed) {
     // Deleted on the pricing sheet. It stays visible on the estimate (struck
-    // through) so the generated estimate is never rewritten.
-    return (
-      <section className="space-y-1.5 rounded-xl border border-destructive/30 bg-destructive/5 p-4" data-line-edit-deleted>
-        <p className="text-sm font-semibold text-destructive">Deleted from pricing</p>
-        <p className="text-sm leading-6 text-foreground/80">
-          This line is not in your price or the quote. To add it back, use Add line in this work area.
-        </p>
-      </section>
-    );
+    // through) so the generated estimate is never rewritten, and it stays
+    // deleted when the estimate or pricing is updated.
+    return <DeletedLinePanel line={line} sheet={sheet} onClose={onClose} />;
   }
   if (!item) {
     return (
@@ -364,5 +380,54 @@ export function LinePanelEditor({
       onDelete={() => sheet.remove(item.id)}
       onDone={onClose}
     />
+  );
+}
+
+/** Deleted line: what it means, and one tap to put it back. */
+function DeletedLinePanel({
+  line,
+  sheet,
+  onClose,
+}: {
+  line: BoardLine;
+  sheet: PricingSheet;
+  onClose: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <section className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4" data-line-edit-deleted>
+      <div className="space-y-1.5">
+        <p className="text-sm font-semibold text-destructive">Deleted from pricing</p>
+        <p className="text-sm leading-6 text-foreground/80">
+          This line is not in your price or the quote, and it stays deleted when the estimate is updated.
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        disabled={busy}
+        data-line-restore
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          const result = await sheet.restore(line.id);
+          setBusy(false);
+          if (result.error) {
+            setError(result.error);
+            return;
+          }
+          onClose();
+        }}
+      >
+        {busy ? "Adding it back…" : "Add it back"}
+      </Button>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
   );
 }

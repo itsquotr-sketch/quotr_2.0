@@ -41,7 +41,7 @@ import type { SafeResultsRead } from "@/lib/scope-discovery/application/types";
 import { requireAuthOrgContext } from "@/lib/security/auth-org-context";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { deletedEstimateLineIds } from "@/lib/estimate/board-model";
+import { sheetDeletedLineIds as sheetDeletedLineIdsFor } from "@/lib/estimate/board-model";
 
 /** Hosts Analyse Job / Notes server actions. Must exceed provider (75s) + DB. */
 export const maxDuration = 120;
@@ -141,9 +141,16 @@ export default async function ProjectPage({ params, searchParams }: ProjectPageP
   const estimateIsStale =
     assistantState.estimate?.isStale ?? tabContext.estimateIsStale;
   // A line deleted on this estimate's pricing sheet no longer needs a price.
-  const sheetDeletedLineIds = deletedEstimateLineIds({
-    estimateLineIds: (assistantState.estimate?.lineItems ?? []).map((item) => item.id),
+  const sheetDeletedLineIds = sheetDeletedLineIdsFor({
+    estimateLines: (assistantState.estimate?.lineItems ?? []).map((item) => ({
+      id: item.id,
+      notes: item.notes ?? null,
+      work_area_id: item.workAreaId ?? null,
+      component_key: item.componentKey ?? null,
+      label: item.label,
+    })),
     items: pricingSheet?.items ?? [],
+    removedLines: pricingSheet?.document.removed_lines ?? null,
   });
   const estimateIssues = issuesFromEstimateRecord({
     lineItems: assistantState.estimate?.lineItems?.filter(

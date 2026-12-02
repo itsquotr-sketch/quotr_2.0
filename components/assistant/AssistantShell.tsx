@@ -33,7 +33,7 @@ import { WorkAreaDescriptionPopup } from "@/components/work-areas/WorkAreaDescri
 import { EstimateSiteConditions } from "@/components/assistant/mode/EstimateSiteConditions";
 import {
   applyPricingToBoard,
-  deletedEstimateLineIds,
+  sheetDeletedLineIds as sheetDeletedLineIdsFor,
   boardPricing,
   buildEstimateBoard,
   type BoardLineMoney,
@@ -3832,9 +3832,16 @@ export function AssistantShell({
   // Estimate lines deleted on the pricing sheet (UI v5, 2026-12-02). The
   // estimate keeps its generated lines; the sheet is the job's price. These
   // show struck through as "Deleted" and leave the review list.
-  const sheetDeletedLineIds = deletedEstimateLineIds({
-    estimateLineIds: (estimate?.lineItems ?? []).map((item) => item.id),
+  const sheetDeletedLineIds = sheetDeletedLineIdsFor({
+    estimateLines: (estimate?.lineItems ?? []).map((item) => ({
+      id: item.id,
+      notes: item.notes ?? null,
+      work_area_id: item.workAreaId ?? null,
+      component_key: item.componentKey ?? null,
+      label: item.label,
+    })),
     items: pricingSheet.data?.items ?? [],
+    removedLines: pricingSheet.data?.document.removed_lines ?? null,
     sheetEstimateId: pricingSheet.data?.document.estimate_id ?? null,
     estimateId: generationProjection?.estimateId ?? null,
   });
