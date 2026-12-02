@@ -137,6 +137,10 @@ check("deleted line is struck, needs no price and adds nothing", marked.lines[0]
 const overviewModel = readFileSync("lib/assistant/presentation/estimate-overview.ts", "utf8");
 check("deleted lines leave the review list", overviewModel.includes("collectPricingRequired(input.review, deletedLineIds)"));
 
+const loaderSrc2 = readFileSync("lib/pricing/pricing-loaders.ts", "utf8");
+const jobPage = readFileSync("app/(protected)/app/projects/[projectId]/page.tsx", "utf8");
+check("deleted lines leave the header and step-tab counts", loaderSrc2.includes("sheetDeletedLineIds.has(row.id as string)") && jobPage.includes("!sheetDeletedLineIds.has(item.id)"));
+
 // 8. iPhone keyboard.
 const shell = readFileSync("components/layout/app-shell.tsx", "utf8");
 const css = readFileSync("app/globals.css", "utf8");

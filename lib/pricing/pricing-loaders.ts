@@ -34,6 +34,7 @@ import { deckStatedCountPricingBlock } from "@/lib/estimate/deck-stated-count-gu
 import { deckProductivityScopePricingBlock } from "@/lib/estimate/deck-productivity-scope";
 import { assertOrgOwnsActiveProjectForRead } from "@/lib/security/org-ownership-read";
 import { assertOrgOwnsPricingDocument } from "@/lib/security/org-ownership";
+import { deletedEstimateLineIds } from "@/lib/estimate/board-model";
 
 export async function getLatestPricingSummaryWithContext(
   auth: AuthOrgContext,
@@ -126,7 +127,7 @@ async function getProjectWorkspaceTabContextUncached(
       ? Promise.resolve(options.pricingSummary ?? null)
       : getLatestPricingSummaryWithContext(auth, projectId));
 
-  const [pricingSummary, estimateResult, missingPriceLinesResult] = await Promise.all([
+  const [pricingSummary, estimateResult, missingPriceLinesResult, estimateLineIdsResult] = await Promise.all([
     pricingSummaryPromise,
     auth.supabase
       .from("estimates")
@@ -136,12 +137,18 @@ async function getProjectWorkspaceTabContextUncached(
       .maybeSingle(),
     auth.supabase
       .from("estimate_line_items")
-      .select("project_id, rate_source, notes")
+      .select("id, project_id, rate_source, notes")
       .eq("project_id", projectId)
       .eq("org_id", auth.orgId)
       .or(
         "rate_source.eq.missing,rate_source.ilike.%pricing required%,rate_source.ilike.%rate required%"
       ),
+    // Ids only: tells whether the pricing sheet was made from this estimate.
+    auth.supabase
+      .from("estimate_line_items")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("org_id", auth.orgId),
   ]);
 
   const quantityConflictDetail = estimateResult.data?.id
@@ -161,14 +168,31 @@ async function getProjectWorkspaceTabContextUncached(
   const pricedFenceNotes = pricingSummary
     ? await auth.supabase
         .from("pricing_items")
-        .select("notes_internal")
+        .select("notes_internal, source_estimate_line_item_id")
         .eq("pricing_document_id", pricingSummary.id)
         .eq("org_id", auth.orgId)
-    : { data: [] as { notes_internal: string | null }[], error: null };
+    : {
+        data: [] as { notes_internal: string | null; source_estimate_line_item_id: string | null }[],
+        error: null,
+      };
+  // UI v5 (2026-12-02): a line deleted on the pricing sheet made from this
+  // estimate no longer needs a price (same rule as the Estimate line list).
+  const sheetDeletedLineIds =
+    pricedFenceNotes.error || estimateLineIdsResult.error
+      ? new Set<string>()
+      : deletedEstimateLineIds({
+          estimateLineIds: (estimateLineIdsResult.data ?? []).map((row) => row.id as string),
+          items: (pricedFenceNotes.data ?? []).map((row) => ({
+            source_estimate_line_item_id: row.source_estimate_line_item_id ?? null,
+          })),
+        });
+  const missingStillOnSheet = (missingPriceLinesResult.data ?? []).filter(
+    (row) => !sheetDeletedLineIds.has(row.id as string)
+  );
   const openMissingLines = pricedFenceNotes.error
-    ? (missingPriceLinesResult.data ?? [])
+    ? missingStillOnSheet
     : omitFenceScopesClearedByManualPrice(
-        missingPriceLinesResult.data ?? [],
+        missingStillOnSheet,
         (pricedFenceNotes.data ?? []).map((row) => row.notes_internal)
       );
 
