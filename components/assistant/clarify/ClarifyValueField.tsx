@@ -91,10 +91,14 @@ export function ClarifyValueField({
       data-clarify-fact-key={candidate.factKey ?? undefined}
       data-clarify-input-type={candidate.inputType}
     >
+      {/* UI v5 (2026-12-02): the answer, its unit and Next share one row, and
+          the phone keyboard shows "next". A full-width orange Save under every
+          number question made the page loud and pushed the next card down. */}
       <div className="flex items-center gap-2">
         <Input
           type={isNumber ? "number" : "text"}
           inputMode={isNumber ? "decimal" : "text"}
+          enterKeyHint="next"
           min={isNumber ? "0" : undefined}
           step={isNumber ? "any" : undefined}
           value={draft}
@@ -105,8 +109,8 @@ export function ClarifyValueField({
           aria-invalid={error ? true : undefined}
           className={
             isNumber
-              ? "min-h-11 max-w-[10rem] text-base md:text-sm"
-              : "min-h-11 w-full text-base md:text-sm"
+              ? "min-h-11 w-28 min-w-0 text-base md:text-sm"
+              : "min-h-11 min-w-0 flex-1 text-base md:text-sm"
           }
           data-clarify-numeric={isNumber ? "true" : undefined}
           onChange={(event) => {
@@ -132,22 +136,24 @@ export function ClarifyValueField({
             {unit}
           </span>
         ) : null}
+        <Button
+          type="button"
+          variant={draft.trim() ? "default" : "outline"}
+          className="ml-auto min-h-11 shrink-0 px-5"
+          disabled={isSaving || disabled}
+          data-clarify-value-submit="true"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={commit}
+        >
+          {compact ? "Next" : ASSISTANT_ACTION_LABELS.save}
+        </Button>
       </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
-      <div className="flex flex-col gap-2 sm:flex-row">
-      <Button
-        type="button"
-        className="min-h-11 w-full sm:w-auto"
-        disabled={isSaving || disabled}
-        data-clarify-value-submit="true"
-        onClick={commit}
-      >
-        {ASSISTANT_ACTION_LABELS.save}
-      </Button>
+      <div className="flex flex-col gap-2 empty:hidden sm:flex-row">
       {candidate.assumable && !candidate.blocksEstimate ? (
         <Button
           type="button"

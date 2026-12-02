@@ -11,8 +11,11 @@ import { NestedItemsPanel } from "@/components/assistant/clarify/NestedItemsPane
 import { ClarifyAnswerControl } from "@/components/assistant/clarify/ClarifyAnswerControl";
 import { withoutLocalValue } from "@/lib/assistant/clarify/failed-save";
 import { GenerateEstimateStatus } from "@/components/assistant/clarify/GenerateEstimateStatus";
-import { DeckPostHolesSection } from "@/components/assistant/job-plan/DeckPostHolesSection";
-import { deckDetailGaps } from "@/lib/estimate/deck-detail-completeness";
+import {
+  DeckPostHolesSection,
+  type PostHoleProgress,
+} from "@/components/assistant/job-plan/DeckPostHolesSection";
+import { deckDetailGaps, deckPostsInScope } from "@/lib/estimate/deck-detail-completeness";
 import type { EstimateFact } from "@/lib/estimate/types";
 import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-labels";
 import { Check, Loader2 } from "lucide-react";
@@ -414,6 +417,42 @@ export function ClarifyPanel({
   // Answered questions fold in place. The layout remembers where each question
   // sat so the server dropping an answered one does not move the rest.
   const [changingId, setChangingId] = useState<string | null>(null);
+  // Post-hole questions report their own progress so the count, the numbers
+  // and the orange "answer this next" marker run across both lists.
+  const [holeProgress, setHoleProgress] = useState<Record<string, PostHoleProgress>>({});
+  const reportHoleProgress = (workAreaId: string, progress: PostHoleProgress) =>
+    setHoleProgress((prev) => {
+      const was = prev[workAreaId];
+      if (
+        was &&
+        was.answered === progress.answered &&
+        was.total === progress.total &&
+        was.firstOpen === progress.firstOpen
+      ) {
+        return prev;
+      }
+      return { ...prev, [workAreaId]: progress };
+    });
+  // After an answer, bring the next open question into view.
+  const scrollToNextRef = useRef(false);
+  useEffect(() => {
+    if (!scrollToNextRef.current) return;
+    // A re-render before the frame cancels it; the next render tries again.
+    const frame = window.requestAnimationFrame(() => {
+      scrollToNextRef.current = false;
+      const next = document.querySelector('[data-clarify-panel] [data-clarify-current="true"]');
+      if (!(next instanceof HTMLElement)) return;
+      // Still typing in it (a size box, a reopened answer): leave the page alone.
+      if (next.contains(document.activeElement)) return;
+      const box = next.getBoundingClientRect();
+      // The start of the next card is already in view, clear of the sticky
+      // Create estimate bar and the phone menu.
+      if (box.top >= 64 && box.top <= window.innerHeight - 260) return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      next.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  });
   const [layoutSource, setLayoutSource] = useState(view.groups);
   const [layout, setLayout] = useState<DetailsWorkAreaGroup[]>(() => [...view.groups]);
   if (layoutSource !== view.groups) {
@@ -801,13 +840,27 @@ export function ClarifyPanel({
     );
   }
 
-  const workAreaGroups = visibleGroups.filter((group) => group.workAreaId);
-  const currentCandidateId =
-    [...workAreaGroups, ...visibleGroups.filter((group) => group.workAreaId == null)]
-      .flatMap((group) => group.sections)
-      .flatMap((section) => section.candidates)[0]?.id ?? null;
-  const held = (id: string) => id === heldMultiId || id === heldPendingId;
-  const answeredHere = (id: string) => locallyResolvedIds.has(id) && !held(id);
+  // An answer folds the moment it is tapped. The last answers still wait for
+  // the save behind the scenes (held), but they no longer look unanswered: a
+  // failed save rolls the answer back and reopens the question.
+  const foldsWhileSaving = (candidate: ClarifyCandidate) =>
+    candidate.id === heldPendingId &&
+    pendingIds.includes(candidate.id) &&
+    !persistError &&
+    !explicitUnknownLeavesQuestionOpen({
+      value: localValues[candidate.id],
+      constraintKey: candidate.constraintKey,
+      factKey: candidate.factKey,
+    });
+  const candidateById = new Map(view.candidates.map((row) => [row.id, row]));
+  const answeredHere = (id: string) => {
+    if (id === heldMultiId) return false;
+    if (id === heldPendingId) {
+      const candidate = candidateById.get(id);
+      return candidate ? foldsWhileSaving(candidate) : false;
+    }
+    return locallyResolvedIds.has(id);
+  };
   const layoutWorkAreaGroups = layout.filter((group) => group.workAreaId);
   const layoutProjectGroup = layout.find((group) => group.workAreaId == null) ?? null;
   const orderedLayout = layoutProjectGroup
@@ -833,17 +886,55 @@ export function ClarifyPanel({
         return { candidate: row, alternative, answered };
       });
   };
+  // Post holes sit after a deck's other questions. Count them in place so the
+  // numbers, the progress bar and the orange marker follow one order.
+  // Only decks with post holes to price. Others used to leave a blank framed
+  // "Deck" box behind.
+  const shownHoleAreas = deckAreas.filter(
+    (area) =>
+      area.postHolesSettled !== false && deckPostsInScope(area.facts, area.workAreaId)
+  );
+  const holeAreaIds = new Set(shownHoleAreas.map((area) => area.workAreaId));
   const questionNumbers = new Map<string, number>();
-  let answeredCount = 0;
+  const holeNumberStart = new Map<string, number>();
+  const walk = {
+    number: 1,
+    answered: 0,
+    candidate: null as string | null,
+    holes: null as string | null,
+  };
+  const countHoles = (workAreaId: string) => {
+    holeNumberStart.set(workAreaId, walk.number);
+    const holes = holeProgress[workAreaId];
+    if (!holes) return;
+    if (holes.firstOpen != null && walk.candidate == null && walk.holes == null) {
+      walk.holes = workAreaId;
+    }
+    walk.number += holes.total;
+    walk.answered += holes.answered;
+  };
   for (const group of orderedLayout) {
     for (const section of group.sections) {
       for (const row of sectionRows(section.candidates)) {
-        questionNumbers.set(row.candidate.id, questionNumbers.size + 1);
-        if (row.answered) answeredCount += 1;
+        questionNumbers.set(row.candidate.id, walk.number);
+        walk.number += 1;
+        if (row.answered) walk.answered += 1;
+        else if (walk.candidate == null && walk.holes == null) walk.candidate = row.candidate.id;
       }
     }
+    if (group.workAreaId != null && holeAreaIds.has(group.workAreaId)) countHoles(group.workAreaId);
   }
-  const questionTotal = questionNumbers.size;
+  const groupedHoleIds = new Set(
+    layoutWorkAreaGroups.map((group) => group.workAreaId).filter((id): id is string => id != null)
+  );
+  for (const area of shownHoleAreas) {
+    if (!groupedHoleIds.has(area.workAreaId)) countHoles(area.workAreaId);
+  }
+  // Changing an answer makes that question the one to answer.
+  const currentCandidateId = changingId ? null : walk.candidate;
+  const currentHolesId = changingId ? null : walk.holes;
+  const answeredCount = walk.answered;
+  const questionTotal = walk.number - 1;
 
   const answerFor = (row: QuestionRow): string => {
     const own = localValues[row.candidate.id];
@@ -896,16 +987,21 @@ export function ClarifyPanel({
         focused={returnFocusId === candidate.id}
         current={currentCandidateId === candidate.id || changingId === candidate.id}
         onAnswerBoolean={(answered, presentation) => {
+          scrollToNextRef.current = true;
           settleChange();
           wrapBoolean(answered, presentation);
         }}
         onAnswerValue={(answered, value) => {
-          if (clarifyControlType(answered) !== "MULTI_SELECT") settleChange();
+          if (clarifyControlType(answered) !== "MULTI_SELECT") {
+            scrollToNextRef.current = true;
+            settleChange();
+          }
           wrapValue(answered, value);
         }}
         onContinueMulti={
           multi && candidate.id === heldMultiId
             ? () => {
+                scrollToNextRef.current = true;
                 settleChange();
                 continueMulti(candidate);
               }
@@ -961,9 +1057,37 @@ export function ClarifyPanel({
         ? `${section.label} · ${section.wallTypeLabel}`
         : section.label;
 
+  const renderPostHoles = (area: (typeof deckAreas)[number]) => (
+    <DeckPostHolesSection
+      workAreaId={area.workAreaId}
+      facts={area.facts}
+      onSpecFact={(input) => {
+        scrollToNextRef.current = true;
+        return area.onSpecFact?.(input);
+      }}
+      onSpecFacts={
+        area.onSpecFacts
+          ? (input) => {
+              scrollToNextRef.current = true;
+              return area.onSpecFacts?.(input);
+            }
+          : undefined
+      }
+      onBooleanFact={area.onBooleanFact}
+      focusGapId={area.focusGapId}
+      focusNonce={area.focusNonce}
+      accessSuitable={area.accessSuitable}
+      savingKeys={savingFactKeys}
+      forceOpen={Boolean(persistError) || Boolean(returnFocusId)}
+      numberStart={holeNumberStart.get(area.workAreaId) ?? 1}
+      active={currentHolesId === area.workAreaId}
+      onProgress={(progress) => reportHoleProgress(area.workAreaId, progress)}
+    />
+  );
+
   /** Answered questions from this visit, shown above the ready card. */
   const answeredList =
-    answeredCount > 0 ? (
+    answeredCount > 0 || shownHoleAreas.length > 0 ? (
       <div className="space-y-4" data-clarify-answered-list>
         {orderedLayout.map((group) => {
           const rows = group.sections.flatMap((section) =>
@@ -971,14 +1095,27 @@ export function ClarifyPanel({
               (row) => row.answered || row.candidate.id === changingId
             )
           );
-          if (rows.length === 0) return null;
+          const holes = shownHoleAreas.filter((area) => area.workAreaId === group.workAreaId);
+          if (rows.length === 0 && holes.length === 0) return null;
           return (
             <section key={group.workAreaId ?? "project"} className="min-w-0 space-y-2">
               <h2 className={PREMIUM.sectionTitle}>{group.workAreaName}</h2>
               <div className="space-y-2">{rows.map((row) => renderQuestion(row, false))}</div>
+              {holes.map((area) => (
+                <div key={`holes:${area.workAreaId}`} className="empty:hidden">
+                  {renderPostHoles(area)}
+                </div>
+              ))}
             </section>
           );
         })}
+        {shownHoleAreas
+          .filter((area) => !groupedHoleIds.has(area.workAreaId))
+          .map((area) => (
+            <section key={`holes-open:${area.workAreaId}`} className="min-w-0 space-y-2 empty:hidden">
+              {renderPostHoles(area)}
+            </section>
+          ))}
       </div>
     ) : null;
 
@@ -1019,10 +1156,8 @@ export function ClarifyPanel({
         : `${countedRemaining} important details remaining`;
 
   const nestedPanels = view.nestedItemPanels ?? [];
-  const openPostHoles = deckAreas.filter(
-    (area) =>
-      area.postHolesSettled !== false &&
-      !layoutWorkAreaGroups.some((group) => group.workAreaId === area.workAreaId)
+  const openPostHoles = shownHoleAreas.filter(
+    (area) => !layoutWorkAreaGroups.some((group) => group.workAreaId === area.workAreaId)
   );
   const createEstimateLabel = createEstimateActionLabel({
     pressed: finishingAnswers,
@@ -1030,12 +1165,10 @@ export function ClarifyPanel({
     stage: isGenerating ? generateStage : null,
   });
   const createEstimateBusy = Boolean(isGenerating) || (finishingAnswers && !retryFailedDetails);
-  const postHoleForceOpen = Boolean(persistError) || Boolean(returnFocusId);
   // Create estimate turns orange only once nothing is left to answer.
-  const detailsLeft =
-    localAnswersComplete || visibleFormComplete
-      ? 0
-      : Math.max(countedRemaining, visibleCandidateCount);
+  // What is still open on screen, post holes included. The server count lags
+  // behind a tap, so the open cards are the honest number here.
+  const detailsLeft = Math.max(0, questionTotal - answeredCount);
 
   return (
     <div
@@ -1097,7 +1230,7 @@ export function ClarifyPanel({
         </div>
       ) : null}
 
-      <div className="space-y-6">
+      <div className="space-y-6 empty:hidden">
         {layoutWorkAreaGroups.map((group) => (
           <section
             key={group.workAreaId}
@@ -1106,31 +1239,6 @@ export function ClarifyPanel({
             data-details-work-area-type={group.workAreaType ?? undefined}
           >
             <h2 className={PREMIUM.sectionTitle}>{group.workAreaName}</h2>
-            {deckAreas
-              .filter(
-                (area) =>
-                  area.workAreaId === group.workAreaId &&
-                  area.postHolesSettled !== false
-              )
-              .map((area) => (
-                <div
-                  key={`holes:${area.workAreaId}`}
-                  className="rounded-xl border border-border/80 bg-card p-4"
-                >
-                  <DeckPostHolesSection
-                    workAreaId={area.workAreaId}
-                    facts={area.facts}
-                    onSpecFact={area.onSpecFact}
-                    onSpecFacts={area.onSpecFacts}
-                    onBooleanFact={area.onBooleanFact}
-                    focusGapId={area.focusGapId}
-                    focusNonce={area.focusNonce}
-                    accessSuitable={area.accessSuitable}
-                    savingKeys={savingFactKeys}
-                    forceOpen={postHoleForceOpen}
-                  />
-                </div>
-              ))}
             {nestedPanels
               .filter((panel) => panel.workAreaId === group.workAreaId)
               .map((panel) => (
@@ -1164,6 +1272,16 @@ export function ClarifyPanel({
                   </div>
                 </div>
               ))}
+              {shownHoleAreas
+                .filter((area) => area.workAreaId === group.workAreaId)
+                .map((area) => (
+                  // No frame: each post-hole question is its own card. The
+                  // section renders nothing when posts are out of scope, and
+                  // an empty frame used to show as a blank box.
+                  <div key={`holes:${area.workAreaId}`} className="empty:hidden">
+                    {renderPostHoles(area)}
+                  </div>
+                ))}
             </div>
           </section>
         ))}
@@ -1192,20 +1310,7 @@ export function ClarifyPanel({
           data-details-post-holes="open"
         >
           <h2 className={PREMIUM.sectionTitle}>{area.name}</h2>
-          <div className="mt-3">
-            <DeckPostHolesSection
-              workAreaId={area.workAreaId}
-              facts={area.facts}
-              onSpecFact={area.onSpecFact}
-              onSpecFacts={area.onSpecFacts}
-              onBooleanFact={area.onBooleanFact}
-              focusGapId={area.focusGapId}
-              focusNonce={area.focusNonce}
-              accessSuitable={area.accessSuitable}
-              savingKeys={savingFactKeys}
-              forceOpen={postHoleForceOpen}
-            />
-          </div>
+          <div className="mt-3">{renderPostHoles(area)}</div>
         </section>
       ))}
 

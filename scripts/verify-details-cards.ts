@@ -62,8 +62,30 @@ check("progress bar", panel.includes("data-clarify-progress-bar") && panel.inclu
 const holes = readFileSync("components/assistant/job-plan/DeckPostHolesSection.tsx", "utf8");
 check("no 'Hole length' label", !holes.includes(`label="Hole length"`));
 check("depth reads as how far down", holes.includes(`label="Depth (how far down)"`));
-check("time question explains and totals", holes.includes(`label="How long to dig each hole?"`) && holes.includes("2 people for 30 minutes is 1 hour") && holes.includes("h of digging in total"));
+check("time question explains and totals", holes.includes(`question: "How long to dig each hole?"`) && holes.includes("2 people for 30 minutes is 1 hour") && holes.includes("h of digging in total"));
 check("post-hole choices are tap buttons", holes.includes(`role="radiogroup"`) && !holes.includes("<select"));
+
+// 7b. Post holes are Details questions (2026-12-02 feedback).
+check("post holes: one card per question, folded with Change", holes.includes("data-post-hole-step") && holes.includes("data-post-hole-answered") && holes.includes("data-post-hole-change"));
+check("post holes: standard size is one tap with a diagram", holes.includes("Use standard holes") && holes.includes("<HoleDiagram />") && !holes.includes("Use typical setup"));
+check("post holes: saved sizes are not replaced without asking", holes.includes("data-setup-replace") && holes.includes("data-setup-keep"));
+check("post holes: count has − and + and Next", holes.includes("function CountStepper") && holes.includes('aria-label="One more"'));
+check("post holes: no blank frame when out of scope", panel.includes("deckPostsInScope(area.facts, area.workAreaId)") && panel.includes(`className="empty:hidden"`));
+check("post holes share the numbering and the orange marker", panel.includes("numberStart={holeNumberStart.get(area.workAreaId) ?? 1}") && panel.includes("active={currentHolesId === area.workAreaId}"));
+
+// 7c. Answers fold at once and the marker moves on.
+check("held answers fold while saving", panel.includes("const foldsWhileSaving = (candidate: ClarifyCandidate) =>"));
+check("next question is the first open one on screen", panel.includes("walk.candidate = row.candidate.id"));
+check("next open question scrolls into view", panel.includes("scrollToNextRef.current = true") && panel.includes('[data-clarify-panel] [data-clarify-current="true"]'));
+check("Create estimate status counts what is open on screen", panel.includes("const detailsLeft = Math.max(0, questionTotal - answeredCount);"));
+const valueField = readFileSync("components/assistant/clarify/ClarifyValueField.tsx", "utf8");
+check("number answers: one row with Next", valueField.includes('{compact ? "Next" : ASSISTANT_ACTION_LABELS.save}') && valueField.includes('enterKeyHint="next"'));
+
+// 7d. Step bar and job details spacing.
+const progressBar = readFileSync("components/assistant/AssistantProgress.tsx", "utf8");
+check("step bar: four segments, no repeated step name", progressBar.includes("data-step-segment") && !progressBar.includes("{stepLabel}"));
+const capture = readFileSync("components/assistant/ProjectCaptureBlock.tsx", "utf8");
+check("job details: no empty grid gap while analysing", /\{!isAnalysing \? \(\r?\n\s*<div\r?\n\s*className=\{\r?\n\s*showHeard/.test(capture));
 
 // 8. iPhone keyboard.
 const shell = readFileSync("components/layout/app-shell.tsx", "utf8");

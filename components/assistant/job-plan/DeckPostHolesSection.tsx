@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Check, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SectionEyebrow } from "@/components/ui/section-eyebrow";
 import { jobPlanNumber, jobPlanString } from "@/lib/assistant/job-plan/facts";
 import {
   deckCountWriteKey,
   deckDetailGaps,
-  deckDetailQueuePrompt,
   deckPostsInScope,
   deckSpoilDestination,
 } from "@/lib/estimate/deck-detail-completeness";
@@ -18,7 +19,6 @@ import {
   DECK_HOLE_ASSUMED_DIAMETER_MM,
   deckFootingScope,
   typicalPostHoleSetupFacts,
-  typicalPostHoleSetupSummary,
   DECK_SPOIL_HAULAGE_ALLOWANCE_EX_GST,
   DECK_SPOIL_HAULAGE_SCOPE,
   DECK_SPOIL_HAULAGE_SHORT,
@@ -48,9 +48,64 @@ type HoleFactWrite = (
   input: FactWrite & { workAreaId: string }
 ) => Promise<{ error?: string } | void> | void;
 
+/** How far through the post-hole questions this deck is. */
+export type PostHoleProgress = {
+  answered: number;
+  total: number;
+  /** Index of the first question still open, or null when all are answered. */
+  firstOpen: number | null;
+};
+
+/**
+ * Post holes as Details questions (UI v5, 2026-12-02).
+ *
+ * The old block showed a summary, a "typical setup" button and every follow-up
+ * question at once, so builders could not tell what was already covered.
+ * Now each part is one short question card, like the rest of Details:
+ * answered cards fold to one line with Change, and the next open card gets
+ * the orange marker. Saved facts, gaps and the money rules are unchanged.
+ */
+type StepId = "count" | "size" | "ground" | "method" | "hours" | "spoil";
+
+const STEP_GAPS: Record<StepId, readonly string[]> = {
+  count: ["posts", "hole_reason"],
+  size: ["dimensions", "fill", "post", "embedment"],
+  ground: ["ground"],
+  method: ["method"],
+  hours: ["excavate"],
+  spoil: ["spoil", "haulage", "tip"],
+};
+
+function stepForGap(gapId: string | null): StepId | null {
+  if (!gapId) return null;
+  for (const [step, gaps] of Object.entries(STEP_GAPS) as [StepId, readonly string[]][]) {
+    if (gaps.includes(gapId)) return step;
+  }
+  return null;
+}
+
 const TYPICAL_POST = "125x125";
 const fieldClass =
   "h-11 min-h-11 w-full min-w-0 scroll-mb-40 rounded-xl border border-border bg-background px-3 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:scroll-mb-24 md:text-sm";
+
+const GROUND_OPTIONS = [
+  ["ordinary", "Ordinary soil"],
+  ["rock", "Rock or hard ground"],
+  ["groundwater", "Wet ground or other"],
+] as const;
+const METHOD_OPTIONS = [
+  ["hand", "By hand"],
+  ["machine", "With a machine"],
+] as const;
+const SPOIL_OPTIONS = [
+  ["on_site", "Stays on site"],
+  ["off_site", "Taken away"],
+  ["not_sure", "Not sure"],
+] as const;
+
+function optionLabel(options: readonly (readonly [string, string])[], value: string): string {
+  return options.find(([key]) => key === value)?.[1] ?? (value ? value : "Not set");
+}
 
 function prettySection(section: string): string {
   return section.replace(/\s*[x×]\s*/i, " × ");
@@ -69,7 +124,9 @@ export function DeckPostHolesSection({
   focusGapId = null,
   focusNonce = 0,
   savingKeys = [],
-  forceOpen = false,
+  numberStart = 1,
+  active = true,
+  onProgress,
 }: {
   workAreaId: string;
   facts: readonly EstimateFact[];
@@ -88,7 +145,13 @@ export function DeckPostHolesSection({
   focusGapId?: string | null;
   focusNonce?: number;
   savingKeys?: readonly string[];
+  /** Kept for callers. Every open question already shows its controls. */
   forceOpen?: boolean;
+  /** Number shown on the first card, continuing the Details numbering. */
+  numberStart?: number;
+  /** False while an earlier Details question is still the one to answer. */
+  active?: boolean;
+  onProgress?: (progress: PostHoleProgress) => void;
 }) {
   const reasonRef = useRef<HTMLInputElement>(null);
   const setupErrorRef = useRef<HTMLParagraphElement>(null);
@@ -160,8 +223,7 @@ export function DeckPostHolesSection({
       ? planDeckHoleExcavation({ facts, workAreaId, holeCount: holeCountForPlan })
       : null;
   const detailGaps = deckDetailGaps(facts, workAreaId);
-  const unanswered = detailGaps.length;
-  const queuePrompt = deckDetailQueuePrompt(detailGaps);
+  const gapIds = new Set(detailGaps.map((gap) => gap.id));
   const countKey = deckCountWriteKey(facts, workAreaId);
   const countLabel =
     countKey === "deck.pile_or_post_count" ? "Number of posts" : "Number of post holes";
@@ -171,13 +233,24 @@ export function DeckPostHolesSection({
   const [hoursError, setHoursError] = useState<string | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [savingSetup, setSavingSetup] = useState(false);
-  const [manualEditing, setEditing] = useState(false);
-  const editing =
-    manualEditing ||
-    focusGapId === "post" ||
-    focusGapId === "embedment" ||
-    focusGapId === "fill";
-  const [keptSetup, setKeptSetup] = useState(false);
+  /** A folded question the builder reopened with Change. */
+  const [openStep, setOpenStep] = useState<StepId | null>(null);
+  /** "Different size": the full size editor inside the size card. */
+  const [customOpen, setCustomOpen] = useState(false);
+  /** Standard holes would replace saved sizes: ask first. */
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
+  // A jump from the Estimate panel opens the card that answers that gap.
+  const [focusSeen, setFocusSeen] = useState({ id: focusGapId, nonce: focusNonce });
+  if (focusSeen.id !== focusGapId || focusSeen.nonce !== focusNonce) {
+    setFocusSeen({ id: focusGapId, nonce: focusNonce });
+    const step = stepForGap(focusGapId);
+    if (step) setOpenStep(step);
+    if (focusGapId === "post" || focusGapId === "embedment" || focusGapId === "fill") {
+      setCustomOpen(true);
+    }
+  }
+
   useEffect(() => {
     if (!focusGapId) return;
     let cancelled = false;
@@ -207,48 +280,53 @@ export function DeckPostHolesSection({
     return onSpecFact?.({ workAreaId, ...fact });
   }
 
-  function saveCount(raw: string) {
+  /** Returns false when the number was not accepted. */
+  function saveCount(raw: string): boolean {
     const trimmed = raw.trim();
     if (!trimmed) {
-      setCountError(null);
-      return;
+      setCountError(countKey === "deck.pile_or_post_count" ? "Enter the number of posts." : "Enter the number of holes.");
+      return false;
     }
     const next = Number(trimmed);
     const writingPosts = countKey === "deck.pile_or_post_count";
     const error = deckHoleCountError(next, writingPosts ? "posts" : "holes");
     setCountError(error);
-    if (error) return;
+    if (error) return false;
     if (writingPosts) {
       setReasonError(null);
-      if (statedPosts === next) return;
+      if (statedPosts === next) return true;
       write({
         key: "deck.pile_or_post_count",
         label: "Number of posts",
         value: next,
         valueType: "number",
       });
-      return;
+      return true;
     }
+    let ok = true;
     if (postCount != null && next !== postCount && !savedReason.trim()) {
       setReasonError("Add a short reason when the hole count differs from the post count.");
-      reasonRef.current?.focus();
+      ok = false;
     } else {
       setReasonError(null);
     }
-    if (savedCount === next) return;
-    write({ key: "deck.hole_count", label: "Hole count", value: next, valueType: "number" });
+    if (savedCount !== next && !(savedCount == null && next === postCount)) {
+      write({ key: "deck.hole_count", label: "Hole count", value: next, valueType: "number" });
+    }
+    return ok;
   }
 
-  function saveReason(raw: string) {
+  function saveReason(raw: string): boolean {
     const next = raw.trim();
     if (!next) {
       setReasonError("Add a short reason when the hole count differs from the post count.");
       reasonRef.current?.focus();
-      return;
+      return false;
     }
     setReasonError(null);
-    if (next === savedReason) return;
+    if (next === savedReason) return true;
     write({ key: "deck.hole_count_reason", label: "Hole count reason", value: next, valueType: "text" });
+    return true;
   }
 
   function saveMillimetres(key: string, label: string, raw: string, current: number | null) {
@@ -286,6 +364,9 @@ export function DeckPostHolesSection({
   async function applyTypicalSetup() {
     setSetupError(null);
     setSavingSetup(true);
+    setConfirmReplace(false);
+    setCustomOpen(false);
+    setOpenStep(null);
     try {
       if (onSpecFacts) {
         const result = await onSpecFacts({ workAreaId, facts: typicalFacts });
@@ -296,8 +377,6 @@ export function DeckPostHolesSection({
       } else {
         for (const fact of typicalFacts) write(fact);
       }
-      setEditing(false);
-      setKeptSetup(false);
     } catch (error) {
       setSetupError(error instanceof Error ? error.message : "The setup was not saved.");
     } finally {
@@ -348,8 +427,10 @@ export function DeckPostHolesSection({
   const digTotal =
     jobHours != null && jobHours > 0 && holeCountForPlan > 0
       ? `${holeCountForPlan} ${holeCountForPlan === 1 ? "hole" : "holes"} × ${jobHours} h = ${Math.round(jobHours * holeCountForPlan * 100) / 100} h of digging in total.`
-      : "Quotr multiplies your time by the number of holes.";
-  const digTimeHelp = `${digReason} changes how long digging takes, so Quotr needs your time for one hole. Count everyone: 2 people for 30 minutes is 1 hour. ${digTotal}`;
+      : holeCountForPlan > 0
+        ? `Quotr multiplies it by your ${holeCountForPlan} holes.`
+        : "Quotr multiplies it by the number of holes.";
+  const digTimeHelp = `${digReason} changes how long digging takes. Enter the time for one hole, counting everyone: 2 people for 30 minutes is 1 hour. ${digTotal}`;
   const bank = holePlan?.geometry?.bankVolumeM3 ?? null;
   const smallLoad =
     bank != null &&
@@ -358,521 +439,645 @@ export function DeckPostHolesSection({
     loadFit !== "other" &&
     loadFit !== "unknown" &&
     accessSuitable;
-  const showEditor = editing || !typicalStored;
   const answerSaving = savingKeys.length > 0 || savingSetup;
-  const showSummary =
-    unanswered === 0 && !manualEditing && !focusGapId && !forceOpen && !setupError;
 
-  if (!deckPostsInScope(facts, workAreaId)) return null;
+  // --- The questions, in order.
+  const standardLine = standardHoleLine(footingScope);
+  const sizeAnswer = typicalStored
+    ? `Standard, ${DECK_HOLE_ASSUMED_DIAMETER_MM} × ${DECK_HOLE_ASSUMED_DEPTH_MM} mm deep`
+    : customSizeLine({ shape, diameter, depth, length, width, postSection, concreteOn, fill, fillDepth });
+  const spoilAnswer = [
+    optionLabel(SPOIL_OPTIONS, spoil),
+    spoil === "off_site" ? allowanceShort("Haulage", haulageChoice, haulageCost) : null,
+    spoil === "off_site" ? allowanceShort("Tip", tipChoice, tipCost) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const steps: { id: StepId; question: string; answer: string }[] = [
+    {
+      id: "count",
+      question: countKey === "deck.pile_or_post_count" ? "How many posts hold up the deck?" : "How many post holes?",
+      answer:
+        displayCount == null
+          ? "Not set"
+          : savedCount != null && postCount != null && savedCount !== postCount
+            ? `${savedCount} holes${savedReason ? ` · ${savedReason}` : ""}`
+            : `${displayCount} ${displayCount === 1 ? "hole" : "holes"}, one per post`,
+    },
+    { id: "size", question: "What size are the holes?", answer: sizeAnswer },
+    { id: "ground", question: "What is the ground like?", answer: optionLabel(GROUND_OPTIONS, ground) },
+    { id: "method", question: "How will the holes be dug?", answer: optionLabel(METHOD_OPTIONS, method) },
+    ...(showHours
+      ? [
+          {
+            id: "hours" as const,
+            question: "How long to dig each hole?",
+            answer:
+              hoursStatus === "unknown" && jobHours == null
+                ? "Not sure, price requested"
+                : jobHours != null
+                  ? `${jobHours} h a hole${holeCountForPlan > 0 ? ` · ${Math.round(jobHours * holeCountForPlan * 100) / 100} h in total` : ""}`
+                  : "Not set",
+          },
+        ]
+      : []),
+    { id: "spoil", question: "What happens to the dug soil?", answer: spoilAnswer },
+  ];
+  const stepAnswered = (id: StepId) => !STEP_GAPS[id].some((gap) => gapIds.has(gap));
+  const firstOpen = steps.findIndex((step) => !stepAnswered(step.id));
+  const answeredCount = steps.filter((step) => stepAnswered(step.id)).length;
+  const inScope = deckPostsInScope(facts, workAreaId);
 
-  if (showSummary) {
-    return (
-      <section
-        className="min-w-0 space-y-2 overflow-x-hidden text-foreground"
-        data-post-holes="true"
-        data-post-holes-summary={answerSaving ? "finishing" : "recorded"}
-        aria-label="Post holes, no unanswered questions"
-      >
-        <p className="text-xs font-semibold uppercase tracking-wide text-foreground">
-          {answerSaving ? "Finishing details" : "Post holes"}
-        </p>
-        <p className="break-words text-sm text-foreground">{recordedPostHoleSummary({
-          count: displayCount,
-          ground,
-          method,
-          spoil,
-        })}</p>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 border-foreground/30 bg-background text-foreground"
-          data-post-holes-edit=""
-          onClick={() => setEditing(true)}
-        >
-          Edit
-        </Button>
-      </section>
-    );
-  }
+  useEffect(() => {
+    if (!inScope) {
+      onProgress?.({ answered: 0, total: 0, firstOpen: null });
+      return;
+    }
+    onProgress?.({
+      answered: answeredCount,
+      total: steps.length,
+      firstOpen: firstOpen < 0 ? null : firstOpen,
+    });
+  }, [answeredCount, firstOpen, inScope, onProgress, steps.length]);
 
-  return (
-    <section
-      className="min-w-0 space-y-3 overflow-x-hidden scroll-mb-40 text-foreground md:scroll-mb-24"
-      data-post-holes="true"
-      data-post-holes-focus={focusGapId ?? undefined}
-      aria-label={
-        unanswered === 0 ? "Post holes, no unanswered questions" : queuePrompt
-      }
-    >
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Post holes</p>
-          {unanswered > 0 ? (
-            <p className="text-sm text-foreground" data-post-hole-queue="">
-              {queuePrompt}
-            </p>
-          ) : null}
-        </div>
-        {unanswered === 0 ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 border-foreground/30 bg-background text-foreground"
-            data-post-holes-close=""
-            onClick={() => setEditing(false)}
-          >
-            Close
-          </Button>
-        ) : null}
-      </div>
-      <NumberField
-        id={`deck-hole-count-${workAreaId}`}
-        label={countLabel}
-        value={countKey === "deck.pile_or_post_count" ? (statedPosts ?? "") : (displayCount ?? "")}
-        min={1}
-        error={countError}
-        errorAttr="data-hole-count-error"
-        saving={savingKeys.includes(countKey)}
-        onCommit={saveCount}
-      />
-      {countKey === "deck.pile_or_post_count" && savedCount != null ? (
-        <p className="text-sm text-foreground" data-saved-hole-count="">
-          A hole count of {savedCount} is saved separately. Enter the number of posts.
-        </p>
-      ) : null}
-      {postCount != null ? (
-        <p className="text-sm text-foreground">Suggested from {postCount} confirmed posts.</p>
-      ) : null}
-      {postCount != null && savedCount != null && savedCount !== postCount ? (
-        <div className="space-y-1.5">
-          <Label className="text-sm text-foreground" htmlFor={`deck-hole-reason-${workAreaId}`}>
-            Reason the hole count differs
-          </Label>
-          <div className="flex min-w-0 items-stretch gap-2">
-            <Input
-              ref={reasonRef}
-              className={cn(fieldClass, "min-w-0 flex-1")}
-              id={`deck-hole-reason-${workAreaId}`}
-              type="text"
-              defaultValue={savedReason}
-              aria-invalid={reasonError ? true : undefined}
-              onBlur={(event) => saveReason(event.target.value)}
+  if (!inScope) return null;
+
+  const close = () => setOpenStep(null);
+
+  const bodyFor = (id: StepId): ReactNode => {
+    switch (id) {
+      case "count":
+        return (
+          <div className="space-y-3">
+            {postCount != null && countKey === "deck.hole_count" ? (
+              <p className="text-sm text-muted-foreground">
+                Suggested from {postCount} confirmed posts: one hole for each post.
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Count every post or pile that sits in a hole.</p>
+            )}
+            <CountStepper
+              key={`${countKey}:${countKey === "deck.pile_or_post_count" ? statedPosts : displayCount}`}
+              id={`deck-hole-count-${workAreaId}`}
+              label={countLabel}
+              value={countKey === "deck.pile_or_post_count" ? statedPosts : displayCount}
+              error={countError}
+              saving={savingKeys.includes(countKey)}
+              onNext={(raw) => {
+                if (saveCount(raw)) close();
+                else if (reasonRef.current) reasonRef.current.focus();
+              }}
             />
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 border-foreground/30 bg-background text-foreground"
-              aria-busy={savingKeys.includes("deck.hole_count_reason") || undefined}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => saveReason(reasonRef.current?.value ?? "")}
-            >
-              {savingKeys.includes("deck.hole_count_reason") ? "Saving…" : "Save"}
-            </Button>
+            {countKey === "deck.pile_or_post_count" && savedCount != null ? (
+              <p className="text-sm text-foreground" data-saved-hole-count="">
+                A hole count of {savedCount} is saved separately. Enter the number of posts.
+              </p>
+            ) : null}
+            {postCount != null && savedCount != null && savedCount !== postCount ? (
+              <div className="space-y-1.5">
+                <Label className="text-sm text-foreground" htmlFor={`deck-hole-reason-${workAreaId}`}>
+                  Why is it different from the {postCount} posts?
+                </Label>
+                <div className="flex min-w-0 items-stretch gap-2">
+                  <Input
+                    ref={reasonRef}
+                    className={cn(fieldClass, "min-w-0 flex-1")}
+                    id={`deck-hole-reason-${workAreaId}`}
+                    type="text"
+                    enterKeyHint="done"
+                    defaultValue={savedReason}
+                    placeholder="e.g. two posts share a footing"
+                    aria-invalid={reasonError ? true : undefined}
+                    onBlur={(event) => saveReason(event.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    className="min-h-11 shrink-0 px-5"
+                    aria-busy={savingKeys.includes("deck.hole_count_reason") || undefined}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      if (saveReason(reasonRef.current?.value ?? "")) close();
+                    }}
+                  >
+                    {savingKeys.includes("deck.hole_count_reason") ? "Saving…" : "Next"}
+                  </Button>
+                </div>
+                {reasonError ? (
+                  <p className="text-sm text-destructive" role="alert" data-hole-reason-error="">
+                    {reasonError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
-          {reasonError ? (
-            <p className="text-sm text-destructive" role="alert" data-hole-reason-error="">
-              {reasonError}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Excavation</p>
-      <div className="space-y-2" data-typical-setup="">
-        {usingProposal ? (
-          <>
-            <p className="text-sm text-foreground" data-hole-assumed="">
-              {typicalPostHoleSetupSummary(displayCount, footingScope)}
-            </p>
-            <Button
-              type="button"
-              className="min-h-11 w-full scroll-mb-40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:scroll-mb-24"
-              id={`deck-hole-confirm-${workAreaId}`}
-              data-hole-confirm=""
-              disabled={savingSetup}
-              onClick={() => void applyTypicalSetup()}
-            >
-              {savingSetup ? "Saving…" : "Use typical setup"}
-            </Button>
-          </>
-        ) : typicalStored && !showEditor ? (
-          <div className="space-y-2">
-            <p className="text-sm text-foreground" data-setup-applied="">
-              {typicalPostHoleSetupSummary(displayCount, footingScope)}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-11 border-foreground/30 bg-background text-foreground"
-              onClick={() => setEditing(true)}
-            >
-              Edit dimensions
-            </Button>
-          </div>
-        ) : keptSetup ? (
-          <p className="text-sm text-foreground" data-setup-kept="">
-            Saved answers kept.
-          </p>
-        ) : setupChanges.length > 0 ? (
-          <div className="space-y-2" data-setup-replace-offer="">
-            <p className="text-sm font-medium text-foreground">The typical setup would change saved answers.</p>
-            <ul className="space-y-1 text-sm text-foreground">
-              {setupChanges.map((row) => (
-                <li key={row.label}>
-                  {row.label}: {row.before} → {row.after}
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
+        );
+      case "size":
+        return (
+          <div className="space-y-3" data-typical-setup="">
+            {confirmReplace && setupChanges.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-border bg-background p-3" data-setup-replace-offer="">
+                <p className="text-sm font-medium text-foreground">Standard holes would change your saved sizes:</p>
+                <ul className="space-y-1 text-sm text-foreground">
+                  {setupChanges.map((row) => (
+                    <li key={row.label}>
+                      {row.label}: {row.before} → {row.after}
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    type="button"
+                    className="min-h-11 flex-1"
+                    data-setup-replace=""
+                    disabled={savingSetup}
+                    onClick={() => void applyTypicalSetup()}
+                  >
+                    {savingSetup ? "Saving…" : "Replace with standard"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 flex-1 border-foreground/30 bg-background text-foreground"
+                    data-setup-keep=""
+                    onClick={() => setConfirmReplace(false)}
+                  >
+                    Keep my sizes
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <button
                 type="button"
-                className="min-h-11 flex-1"
                 id={`deck-hole-confirm-${workAreaId}`}
-                data-setup-replace=""
+                data-hole-confirm=""
+                aria-pressed={typicalStored}
                 disabled={savingSetup}
-                onClick={() => void applyTypicalSetup()}
+                onClick={() => {
+                  if (setupChanges.length > 0 && !usingProposal) setConfirmReplace(true);
+                  else void applyTypicalSetup();
+                }}
+                className={cn(
+                  "flex w-full min-w-0 items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                  typicalStored
+                    ? "border-brand-orange bg-brand-orange/10 ring-1 ring-brand-orange"
+                    : "border-border bg-background hover:bg-muted/60"
+                )}
               >
-                {savingSetup ? "Saving…" : "Replace"}
-              </Button>
+                <HoleDiagram />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-foreground">
+                    {savingSetup ? "Saving…" : "Use standard holes"}
+                  </span>
+                  <span className="mt-0.5 block text-sm text-muted-foreground" data-hole-assumed="">
+                    {standardLine}
+                  </span>
+                </span>
+              </button>
+            )}
+            {setupError ? (
+              <p ref={setupErrorRef} tabIndex={-1} className="text-sm text-destructive outline-none" role="alert">
+                {setupError}
+              </p>
+            ) : null}
+            {customOpen || (!usingProposal && !typicalStored) ? (
+              <div className="space-y-3 rounded-lg border border-border/80 bg-background p-3" data-hole-custom="">
+                <p className="text-sm font-medium text-foreground">Your hole size</p>
+                <Choice
+                  id={`deck-hole-shape-${workAreaId}`}
+                  label="Hole shape"
+                  value={shape}
+                  placeholder="Choose a shape"
+                  options={[
+                    ["circular", "Round"],
+                    ["rectangular", "Square or rectangular"],
+                  ]}
+                  onChange={(value) => write({ key: "deck.hole_shape", label: "Hole shape", value, valueType: "select" })}
+                  saving={savingKeys.includes("deck.hole_shape")}
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  {rectangular ? (
+                    <>
+                      <NumberField
+                        id={`deck-hole-length-${workAreaId}`}
+                        label="Long side across the top"
+                        unit="mm"
+                        value={length ?? ""}
+                        min={50}
+                        max={3000}
+                        bare
+                        onCommit={(raw) => saveMillimetres("deck.hole_length_mm", "Hole length", raw, length)}
+                        saving={savingKeys.includes("deck.hole_length_mm")}
+                      />
+                      <NumberField
+                        id={`deck-hole-width-${workAreaId}`}
+                        label="Short side across the top"
+                        unit="mm"
+                        value={width ?? ""}
+                        min={50}
+                        max={3000}
+                        bare
+                        onCommit={(raw) => saveMillimetres("deck.hole_width_mm", "Hole width", raw, width)}
+                        saving={savingKeys.includes("deck.hole_width_mm")}
+                      />
+                    </>
+                  ) : (
+                    <NumberField
+                      id={`deck-hole-diameter-${workAreaId}`}
+                      label="Width across the top"
+                      unit="mm"
+                      value={diameter ?? ""}
+                      min={50}
+                      max={3000}
+                      bare
+                      onCommit={(raw) => saveMillimetres("deck.hole_diameter_mm", "Hole diameter", raw, diameter)}
+                      saving={savingKeys.includes("deck.hole_diameter_mm")}
+                    />
+                  )}
+                  <NumberField
+                    id={`deck-hole-depth-${workAreaId}`}
+                    label="Depth (how far down)"
+                    unit="mm"
+                    value={depth ?? ""}
+                    min={50}
+                    max={3000}
+                    bare
+                    onCommit={saveDepth}
+                    saving={savingKeys.includes("deck.hole_depth_mm") || savingKeys.includes("deck.post_embedment_mm")}
+                  />
+                </div>
+                {sizeError ? (
+                  <p className="text-sm text-destructive" data-hole-size-error="" role="alert">
+                    {sizeError}
+                  </p>
+                ) : null}
+                <Choice
+                  id={`deck-concrete-post-${workAreaId}`}
+                  label="Post size"
+                  value={postSection}
+                  placeholder="Choose post size"
+                  options={[
+                    ["125x125", "125×125 H5 house pile"],
+                    ["100x100", "100×100 H5 timber post"],
+                  ]}
+                  onChange={(value) =>
+                    write({ key: "deck.support_section", label: "Pile/post section", value, valueType: "select" })
+                  }
+                  saving={savingKeys.includes("deck.support_section")}
+                />
+                {concreteOn ? (
+                  <div className="space-y-3" data-concrete-questions="">
+                    <Choice
+                      id={`deck-concrete-fill-${workAreaId}`}
+                      label="How much concrete in each hole?"
+                      value={fill}
+                      placeholder="Choose full or partial fill"
+                      options={[
+                        ["full", "Fill the hole"],
+                        ["partial", "Part fill"],
+                      ]}
+                      onChange={(value) =>
+                        write({ key: "deck.concrete_fill", label: "Concrete fill", value, valueType: "select" })
+                      }
+                      saving={savingKeys.includes("deck.concrete_fill")}
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      {fill === "partial" ? (
+                        <NumberField
+                          id={`deck-concrete-fill-depth-${workAreaId}`}
+                          label="Concrete depth"
+                          unit="mm"
+                          value={fillDepth ?? ""}
+                          min={1}
+                          max={3000}
+                          bare
+                          onCommit={(raw) =>
+                            saveMillimetres("deck.concrete_fill_depth_mm", "Concrete fill depth", raw, fillDepth)
+                          }
+                          saving={savingKeys.includes("deck.concrete_fill_depth_mm")}
+                        />
+                      ) : null}
+                      <NumberField
+                        id={`deck-post-embedment-${workAreaId}`}
+                        label="How deep the post sits"
+                        unit="mm"
+                        value={embedment ?? ""}
+                        min={1}
+                        max={3000}
+                        bare
+                        onCommit={(raw) => {
+                          const next = saveMillimetres("deck.post_embedment_mm", "Post embedded depth", raw, embedment);
+                          if (next == null) return;
+                          write({
+                            key: "deck.post_embedment_linked",
+                            label: "Post embedment link",
+                            value: "no",
+                            valueType: "select",
+                          });
+                        }}
+                        saving={savingKeys.includes("deck.post_embedment_mm")}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+                <Button
+                  type="button"
+                  className="min-h-11 w-full"
+                  data-hole-custom-done=""
+                  onClick={() => {
+                    setCustomOpen(false);
+                    close();
+                  }}
+                >
+                  Done
+                </Button>
+              </div>
+            ) : (
               <Button
                 type="button"
-                variant="outline"
-                className="min-h-11 flex-1 border-foreground/30 bg-background text-foreground"
-                data-setup-keep=""
-                onClick={() => setKeptSetup(true)}
+                variant="ghost"
+                className="min-h-11 px-2 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+                data-hole-custom-open=""
+                onClick={() => setCustomOpen(true)}
               >
-                Keep
+                Different size or post
               </Button>
-            </div>
+            )}
           </div>
-        ) : null}
-        {setupError ? (
-          <p ref={setupErrorRef} tabIndex={-1} className="text-sm text-destructive outline-none" role="alert">
-            {setupError}
-          </p>
-        ) : null}
-      </div>
-
-      {showEditor && !usingProposal ? (
-        <div className="grid gap-3">
+        );
+      case "ground":
+        return (
           <Choice
-            id={`deck-hole-shape-${workAreaId}`}
-            label="Hole shape"
-            value={shape}
-            placeholder="Choose a shape"
-            options={[
-              ["circular", "Round"],
-              ["rectangular", "Square or rectangular"],
-            ]}
-            onChange={(value) => write({ key: "deck.hole_shape", label: "Hole shape", value, valueType: "select" })}
-            saving={savingKeys.includes("deck.hole_shape")}
+            id={`deck-hole-ground-${workAreaId}`}
+            label="Ground"
+            hideLabel
+            value={ground}
+            placeholder="Choose ground"
+            options={GROUND_OPTIONS}
+            onChange={(value) => {
+              close();
+              write({ key: "deck.hole_ground", label: "Hole ground", value, valueType: "select" });
+            }}
+            saving={savingKeys.includes("deck.hole_ground")}
           />
-          {rectangular ? (
-            <>
-              <NumberField
-                id={`deck-hole-length-${workAreaId}`}
-                label="Long side across the top"
-                unit="mm"
-                value={length ?? ""}
-                min={50}
-                max={3000}
-                onCommit={(raw) => saveMillimetres("deck.hole_length_mm", "Hole length", raw, length)}
-                saving={savingKeys.includes("deck.hole_length_mm")}
-              />
-              <NumberField
-                id={`deck-hole-width-${workAreaId}`}
-                label="Short side across the top"
-                unit="mm"
-                value={width ?? ""}
-                min={50}
-                max={3000}
-                onCommit={(raw) => saveMillimetres("deck.hole_width_mm", "Hole width", raw, width)}
-                saving={savingKeys.includes("deck.hole_width_mm")}
-              />
-            </>
-          ) : (
+        );
+      case "method":
+        return (
+          <Choice
+            id={`deck-hole-method-${workAreaId}`}
+            label="Digging"
+            hideLabel
+            value={method}
+            placeholder="Choose excavation method"
+            options={METHOD_OPTIONS}
+            onChange={(value) => {
+              close();
+              write({ key: "deck.hole_method", label: "Excavation method", value, valueType: "select" });
+            }}
+            saving={savingKeys.includes("deck.hole_method")}
+          />
+        );
+      case "hours":
+        return (
+          <div className="space-y-3">
             <NumberField
-              id={`deck-hole-diameter-${workAreaId}`}
-              label="Width across the top"
-              unit="mm"
-              value={diameter ?? ""}
-              min={50}
-              max={3000}
-              onCommit={(raw) => saveMillimetres("deck.hole_diameter_mm", "Hole diameter", raw, diameter)}
-              saving={savingKeys.includes("deck.hole_diameter_mm")}
+              id={`deck-hole-hours-${workAreaId}`}
+              label="Hours to dig one hole"
+              unit="h a hole"
+              hideLabel
+              helper={digTimeHelp}
+              value={jobHours ?? ""}
+              step="0.1"
+              min={0.1}
+              error={hoursError}
+              buttonLabel="Next"
+              onCommit={(raw) => {
+                const next = Number(raw);
+                if (!raw.trim() || !Number.isFinite(next) || next <= 0) {
+                  setHoursError("Enter the person-hours for one hole, or mark the hours unknown.");
+                  return;
+                }
+                setHoursError(null);
+                close();
+                write({
+                  key: "deck.hole_job_hours_per_hole",
+                  label: "Hole excavation hours",
+                  value: next,
+                  valueType: "number",
+                });
+                if (hoursStatus === "unknown") {
+                  write({
+                    key: "deck.hole_hours_status",
+                    label: "Hole hours status",
+                    value: "entered",
+                    valueType: "select",
+                  });
+                }
+              }}
+              saving={savingKeys.includes("deck.hole_job_hours_per_hole")}
             />
-          )}
-          <NumberField
-            id={`deck-hole-depth-${workAreaId}`}
-            label="Depth (how far down)"
-            unit="mm"
-            value={depth ?? ""}
-            min={50}
-            max={3000}
-            onCommit={saveDepth}
-            saving={savingKeys.includes("deck.hole_depth_mm") || savingKeys.includes("deck.post_embedment_mm")}
-          />
-          {sizeError ? (
-            <p className="text-sm text-destructive" data-hole-size-error="" role="alert">
-              {sizeError}
-            </p>
-          ) : null}
-          <Choice
-            id={`deck-concrete-post-${workAreaId}`}
-            label="Post size"
-            value={postSection}
-            placeholder="Choose post size"
-            options={[
-              ["125x125", "125×125 H5 house pile"],
-              ["100x100", "100×100 H5 timber post"],
-            ]}
-            onChange={(value) =>
-              write({ key: "deck.support_section", label: "Pile/post section", value, valueType: "select" })
-            }
-            saving={savingKeys.includes("deck.support_section")}
-          />
-        </div>
-      ) : null}
-
-      <Choice
-        id={`deck-hole-ground-${workAreaId}`}
-        label="What is the ground like?"
-        value={ground}
-        placeholder="Choose ground"
-        options={[
-          ["ordinary", "Ordinary soil"],
-          ["rock", "Rock or hard ground"],
-          ["groundwater", "Wet ground or other"],
-        ]}
-        onChange={(value) => {
-          write({
-            key: "deck.hole_ground",
-            label: "Hole ground",
-            value: value === "groundwater" ? "groundwater" : value,
-            valueType: "select",
-          });
-        }}
-        saving={savingKeys.includes("deck.hole_ground")}
-      />
-      <Choice
-        id={`deck-hole-method-${workAreaId}`}
-        label="How will the holes be dug?"
-        value={method}
-        placeholder="Choose excavation method"
-        options={[
-          ["hand", "By hand"],
-          ["machine", "With a machine"],
-        ]}
-        onChange={(value) =>
-          write({ key: "deck.hole_method", label: "Excavation method", value, valueType: "select" })
-        }
-        saving={savingKeys.includes("deck.hole_method")}
-      />
-      {showHours ? (
-        <div className="space-y-2">
-          <NumberField
-            id={`deck-hole-hours-${workAreaId}`}
-            label="How long to dig each hole?"
-            unit="hours a hole"
-            helper={digTimeHelp}
-            value={jobHours ?? ""}
-            step="0.1"
-            min={0.1}
-            error={hoursError}
-            onCommit={(raw) => {
-              const next = Number(raw);
-              if (!raw.trim() || !Number.isFinite(next) || next <= 0) {
-                setHoursError("Enter the person-hours for one hole, or mark the hours unknown.");
-                return;
-              }
-              setHoursError(null);
-              write({
-                key: "deck.hole_job_hours_per_hole",
-                label: "Hole excavation hours",
-                value: next,
-                valueType: "number",
-              });
-              if (hoursStatus === "unknown") {
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 border-foreground/30 bg-background text-foreground"
+              onClick={() => {
+                close();
                 write({
                   key: "deck.hole_hours_status",
                   label: "Hole hours status",
-                  value: "entered",
+                  value: "unknown",
                   valueType: "select",
                 });
+              }}
+            >
+              {hoursStatus === "unknown" ? "Hours unknown — price required" : "Not sure — request a price"}
+            </Button>
+          </div>
+        );
+      case "spoil":
+        return (
+          <div className="space-y-3">
+            <Choice
+              id={`deck-spoil-${workAreaId}`}
+              label="Dug soil"
+              hideLabel
+              value={spoil}
+              placeholder="Choose spoil destination"
+              options={SPOIL_OPTIONS}
+              onChange={(value) => {
+                if (value !== "off_site") close();
+                const related: FactWrite[] = [
+                  { key: "deck.spoil_destination", label: "Spoil destination", value, valueType: "select" },
+                ];
+                if (value !== "off_site") {
+                  related.push(
+                    {
+                      key: "deck.spoil_haulage_choice",
+                      label: "Spoil haulage choice",
+                      value: "invalid",
+                      valueType: "select",
+                    },
+                    {
+                      key: "deck.spoil_tip_choice",
+                      label: "Spoil tip choice",
+                      value: "invalid",
+                      valueType: "select",
+                    }
+                  );
+                }
+                if (related.length > 1 && onSpecFacts) {
+                  void onSpecFacts({ workAreaId, facts: related });
+                  return;
+                }
+                void write(related[0]);
+              }}
+              saving={
+                savingKeys.includes("deck.spoil_destination") ||
+                savingKeys.includes("deck.spoil_haulage_choice") ||
+                savingKeys.includes("deck.spoil_tip_choice")
               }
-            }}
-            saving={savingKeys.includes("deck.hole_job_hours_per_hole")}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 border-foreground/30 bg-background text-foreground"
-            onClick={() =>
-              write({
-                key: "deck.hole_hours_status",
-                label: "Hole hours status",
-                value: "unknown",
-                valueType: "select",
-              })
-            }
-          >
-            {hoursStatus === "unknown" ? "Hours unknown — price required" : "Not sure — request a price"}
-          </Button>
-        </div>
-      ) : null}
+            />
+            {spoil === "off_site" && bank != null ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  About {bank.toFixed(2)} m³ of soil comes out of the holes.
+                  {!smallLoad ? " This load needs a job price." : ""}
+                </p>
+                <Allowance
+                  id={`deck-spoil-haulage-${workAreaId}`}
+                  title="Loading and local haulage"
+                  amount={DECK_SPOIL_HAULAGE_ALLOWANCE_EX_GST}
+                  scope={DECK_SPOIL_HAULAGE_SHORT}
+                  detail={DECK_SPOIL_HAULAGE_SCOPE}
+                  choice={haulageChoice}
+                  jobCost={haulageCost}
+                  offerAllowance={smallLoad}
+                  onChoice={(value) =>
+                    write({
+                      key: "deck.spoil_haulage_choice",
+                      label: "Spoil haulage choice",
+                      value,
+                      valueType: "select",
+                    })
+                  }
+                  onCost={(value) =>
+                    write({
+                      key: "deck.spoil_haulage_job_cost",
+                      label: "Spoil haulage price",
+                      value,
+                      valueType: "number",
+                    })
+                  }
+                />
+                <Allowance
+                  id={`deck-spoil-tip-${workAreaId}`}
+                  title="Tip fee"
+                  amount={DECK_SPOIL_TIP_ALLOWANCE_EX_GST}
+                  scope={DECK_SPOIL_TIP_SHORT}
+                  detail={DECK_SPOIL_TIP_SCOPE}
+                  choice={tipChoice}
+                  jobCost={tipCost}
+                  offerAllowance={smallLoad}
+                  onChoice={(value) =>
+                    write({ key: "deck.spoil_tip_choice", label: "Spoil tip choice", value, valueType: "select" })
+                  }
+                  onCost={(value) =>
+                    write({ key: "deck.spoil_tip_job_cost", label: "Spoil tip price", value, valueType: "number" })
+                  }
+                />
+                {stepAnswered("spoil") && openStep === "spoil" ? (
+                  <Button type="button" className="min-h-11 w-full" onClick={close}>
+                    Done
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        );
+    }
+  };
 
-      <Choice
-        id={`deck-spoil-${workAreaId}`}
-        label="What happens to the dug soil?"
-        value={spoil}
-        placeholder="Choose spoil destination"
-        options={[
-          ["on_site", "Stays on site"],
-          ["off_site", "Taken away"],
-          ["not_sure", "Not sure"],
-        ]}
-        onChange={(value) => {
-          const related: FactWrite[] = [
-            { key: "deck.spoil_destination", label: "Spoil destination", value, valueType: "select" },
-          ];
-          if (value !== "off_site") {
-            related.push(
-              {
-                key: "deck.spoil_haulage_choice",
-                label: "Spoil haulage choice",
-                value: "invalid",
-                valueType: "select",
-              },
-              {
-                key: "deck.spoil_tip_choice",
-                label: "Spoil tip choice",
-                value: "invalid",
-                valueType: "select",
-              }
+  return (
+    <section
+      className="min-w-0 space-y-2 overflow-x-hidden text-foreground"
+      data-post-holes="true"
+      data-post-holes-summary={firstOpen < 0 ? (answerSaving ? "finishing" : "recorded") : undefined}
+      data-post-holes-focus={focusGapId ?? undefined}
+      aria-label={firstOpen < 0 ? "Post holes, no unanswered questions" : `Post holes, ${steps.length - answeredCount} to answer`}
+    >
+      <SectionEyebrow>Post holes</SectionEyebrow>
+      <div className="space-y-2">
+        {steps.map((step, index) => {
+          const number = numberStart + index;
+          const answered = stepAnswered(step.id);
+          if (answered && openStep !== step.id) {
+            return (
+              <div
+                key={step.id}
+                className="flex min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-background px-3 py-2.5 animate-in fade-in-0 duration-300 motion-reduce:animate-none"
+                data-post-hole-answered={step.id}
+              >
+                <span
+                  aria-hidden
+                  className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+                >
+                  <Check className="size-3.5" strokeWidth={3} />
+                </span>
+                <span className="sr-only">Question {number}, answered.</span>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-1 text-xs text-muted-foreground">{step.question}</p>
+                  <p className="break-words text-sm font-medium leading-snug text-foreground">{step.answer}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 shrink-0 px-3 text-sm"
+                  data-post-hole-change={step.id}
+                  aria-label={`Change: ${step.question}`}
+                  onClick={() => {
+                    setOpenStep(step.id);
+                    if (step.id === "size" && !typicalStored) setCustomOpen(true);
+                  }}
+                >
+                  Change
+                </Button>
+              </div>
             );
           }
-          if (related.length > 1 && onSpecFacts) {
-            void onSpecFacts({ workAreaId, facts: related });
-            return;
-          }
-          void write(related[0]);
-        }}
-        saving={
-          savingKeys.includes("deck.spoil_destination") ||
-          savingKeys.includes("deck.spoil_haulage_choice") ||
-          savingKeys.includes("deck.spoil_tip_choice")
-        }
-      />
-      {spoil === "on_site" ? (
-        <p className="text-sm text-foreground">Spoil stays on site. No loading or tip charge.</p>
-      ) : null}
-      {spoil === "off_site" && bank != null ? (
-        <div className="space-y-3">
-          <p className="text-sm text-foreground">Bank excavation {bank.toFixed(3)} bank m³.</p>
-          {!smallLoad ? (
-            <p className="text-sm text-foreground">This load needs a job price.</p>
-          ) : null}
-          <Allowance
-            id={`deck-spoil-haulage-${workAreaId}`}
-            title="Loading and local haulage"
-            amount={DECK_SPOIL_HAULAGE_ALLOWANCE_EX_GST}
-            scope={DECK_SPOIL_HAULAGE_SHORT}
-            detail={DECK_SPOIL_HAULAGE_SCOPE}
-            choice={haulageChoice}
-            jobCost={haulageCost}
-            offerAllowance={smallLoad}
-            onChoice={(value) =>
-              write({
-                key: "deck.spoil_haulage_choice",
-                label: "Spoil haulage choice",
-                value,
-                valueType: "select",
-              })
-            }
-            onCost={(value) =>
-              write({
-                key: "deck.spoil_haulage_job_cost",
-                label: "Spoil haulage price",
-                value,
-                valueType: "number",
-              })
-            }
-          />
-          <Allowance
-            id={`deck-spoil-tip-${workAreaId}`}
-            title="Tip fee"
-            amount={DECK_SPOIL_TIP_ALLOWANCE_EX_GST}
-            scope={DECK_SPOIL_TIP_SHORT}
-            detail={DECK_SPOIL_TIP_SCOPE}
-            choice={tipChoice}
-            jobCost={tipCost}
-            offerAllowance={smallLoad}
-            onChoice={(value) =>
-              write({ key: "deck.spoil_tip_choice", label: "Spoil tip choice", value, valueType: "select" })
-            }
-            onCost={(value) =>
-              write({ key: "deck.spoil_tip_job_cost", label: "Spoil tip price", value, valueType: "number" })
-            }
-          />
-        </div>
-      ) : null}
-
-      {concreteOn ? (
-        <div className="space-y-3" data-concrete-questions="">
-          <p className="text-xs font-semibold uppercase tracking-wide text-foreground">Concrete</p>
-          <Choice
-            id={`deck-concrete-fill-${workAreaId}`}
-            label="How much concrete in each hole?"
-            value={fill}
-            placeholder="Choose full or partial fill"
-            options={[
-              ["full", "Fill the hole"],
-              ["partial", "Part fill"],
-            ]}
-            onChange={(value) =>
-              write({ key: "deck.concrete_fill", label: "Concrete fill", value, valueType: "select" })
-            }
-            saving={savingKeys.includes("deck.concrete_fill")}
-          />
-          {fill === "partial" ? (
-            <NumberField
-              id={`deck-concrete-fill-depth-${workAreaId}`}
-              label="Concrete depth"
-              unit="mm"
-              value={fillDepth ?? ""}
-              min={1}
-              max={3000}
-              onCommit={(raw) =>
-                saveMillimetres("deck.concrete_fill_depth_mm", "Concrete fill depth", raw, fillDepth)
-              }
-              saving={savingKeys.includes("deck.concrete_fill_depth_mm")}
-            />
-          ) : null}
-          <NumberField
-            id={`deck-post-embedment-${workAreaId}`}
-            label="How deep the post sits in the hole"
-            unit="mm"
-            value={embedment ?? ""}
-            min={1}
-            max={3000}
-            onCommit={(raw) => {
-              const next = saveMillimetres("deck.post_embedment_mm", "Post embedded depth", raw, embedment);
-              if (next == null) return;
-              write({
-                key: "deck.post_embedment_linked",
-                label: "Post embedment link",
-                value: "no",
-                valueType: "select",
-              });
-            }}
-            saving={savingKeys.includes("deck.post_embedment_mm")}
-          />
-        </div>
-      ) : null}
+          const current = openStep === step.id || (openStep == null && active && index === firstOpen);
+          return (
+            <div
+              key={step.id}
+              className={cn(
+                "relative min-w-0 space-y-3 rounded-xl border bg-card p-4 scroll-mt-24 scroll-mb-40 md:scroll-mb-24",
+                current ? "border-brand-orange/70 shadow-sm ring-1 ring-brand-orange/40" : "border-border/80"
+              )}
+              data-post-hole-step={step.id}
+              data-clarify-current={current ? "true" : undefined}
+            >
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "mt-px flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums",
+                    current ? "bg-brand-orange text-white" : "bg-muted text-foreground"
+                  )}
+                >
+                  {number}
+                </span>
+                <p className="min-w-0 flex-1 break-words text-[0.95rem] font-semibold leading-snug text-foreground md:text-base">
+                  {step.question}
+                </p>
+              </div>
+              {bodyFor(step.id)}
+            </div>
+          );
+        })}
+      </div>
 
       {holePlan?.geometry && holePlan.concrete ? (
-        <details data-concrete-calculation="">
-          <summary className="min-h-11 cursor-pointer text-sm text-foreground">
+        <details className="px-1" data-concrete-calculation="">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm text-muted-foreground">
             How quantities were calculated
           </summary>
           <ul className="space-y-1 text-sm text-foreground">
@@ -930,38 +1135,154 @@ export function DeckPostHolesSection({
   );
 }
 
-function recordedPostHoleSummary(input: {
-  count: number | null;
-  ground: string;
-  method: string;
-  spoil: string;
+/** "Round, 350 mm across × 600 mm deep · 125 × 125 mm post · filled with concrete" */
+function standardHoleLine(scope: ReturnType<typeof deckFootingScope>): string {
+  const concrete =
+    scope === "excluded"
+      ? "no concrete"
+      : scope === "unconfirmed"
+        ? "concrete not confirmed yet"
+        : "filled with concrete";
+  return `Round, ${DECK_HOLE_ASSUMED_DIAMETER_MM} mm across × ${DECK_HOLE_ASSUMED_DEPTH_MM} mm deep · 125 × 125 mm post · ${concrete}`;
+}
+
+function customSizeLine(input: {
+  shape: string;
+  diameter: number | null;
+  depth: number | null;
+  length: number | null;
+  width: number | null;
+  postSection: string;
+  concreteOn: boolean;
+  fill: string;
+  fillDepth: number | null;
 }): string {
-  const groundLabel =
-    input.ground === "ordinary"
-      ? "ordinary soil"
-      : input.ground === "rock"
-        ? "rock or hard ground"
-        : input.ground
-          ? "groundwater or other"
-          : null;
-  const methodLabel =
-    input.method === "hand" ? "hand digging" : input.method === "machine" ? "machine" : null;
-  const spoilLabel =
-    input.spoil === "on_site"
-      ? "spoil remains on site"
-      : input.spoil === "off_site"
-        ? "spoil leaves site"
-        : input.spoil === "not_sure"
-          ? "spoil not sure"
-          : null;
-  return [
-    input.count != null ? `${input.count} post holes` : null,
-    groundLabel,
-    methodLabel,
-    spoilLabel,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const across =
+    input.shape === "rectangular"
+      ? `${input.length ?? "?"} × ${input.width ?? "?"} mm`
+      : `Round, ${input.diameter ?? "?"} mm across`;
+  const parts = [
+    `${across} × ${input.depth ?? "?"} mm deep`,
+    input.postSection ? `${prettySection(input.postSection)} mm post` : null,
+    input.concreteOn
+      ? input.fill === "full"
+        ? "filled with concrete"
+        : input.fill === "partial"
+          ? `concrete ${input.fillDepth ?? "?"} mm`
+          : null
+      : null,
+  ];
+  return parts.filter(Boolean).join(" · ");
+}
+
+function allowanceShort(title: string, choice: string, cost: number | null): string | null {
+  if (choice === "allowance") return `${title} allowance`;
+  if (choice === "job" && cost != null) return `${title} $${cost}`;
+  if (choice === "rfq") return `${title} price requested`;
+  return null;
+}
+
+/** Side view of a standard hole: post in concrete, width and depth marked. */
+function HoleDiagram() {
+  return (
+    <svg
+      viewBox="0 0 56 56"
+      className="size-14 shrink-0 text-foreground"
+      aria-hidden
+      focusable="false"
+    >
+      <line x1="2" y1="14" x2="54" y2="14" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />
+      <rect x="14" y="14" width="28" height="36" rx="2" className="fill-muted-foreground/25" />
+      <rect x="23" y="4" width="10" height="42" rx="1" className="fill-brand-orange" />
+      <path d="M14 53 H42" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <path d="M14 51 V55 M42 51 V55" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <path d="M48 14 V50" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <path d="M46 14 H50 M46 50 H50" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+    </svg>
+  );
+}
+
+/** Number with − and + so a count can be changed without the keyboard. */
+function CountStepper({
+  id,
+  label,
+  value,
+  error,
+  saving,
+  onNext,
+}: {
+  id: string;
+  label: string;
+  value: number | null;
+  error?: string | null;
+  saving?: boolean;
+  onNext: (raw: string) => void;
+}) {
+  const [draft, setDraft] = useState(value != null ? String(value) : "");
+  const bump = (delta: number) => {
+    const current = Number(draft);
+    const next = Number.isFinite(current) && draft.trim() ? current + delta : delta > 0 ? 1 : 0;
+    setDraft(String(Math.max(1, Math.round(next))));
+  };
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11 shrink-0 border-foreground/20"
+          aria-label="One fewer"
+          onClick={() => bump(-1)}
+        >
+          <Minus className="size-4" aria-hidden />
+        </Button>
+        <Input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          enterKeyHint="next"
+          aria-label={label}
+          min={1}
+          className={cn(fieldClass, "w-20 text-center tabular-nums")}
+          value={draft}
+          aria-invalid={error ? true : undefined}
+          data-hole-count-input=""
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onNext(draft);
+            }
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="size-11 shrink-0 border-foreground/20"
+          aria-label="One more"
+          onClick={() => bump(1)}
+        >
+          <Plus className="size-4" aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          className="ml-auto min-h-11 shrink-0 px-5"
+          aria-busy={saving || undefined}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onNext(draft)}
+        >
+          {saving ? "Saving…" : "Next"}
+        </Button>
+      </div>
+      {error ? (
+        <p className="text-sm text-destructive" role="alert" data-hole-count-error="">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
 }
 
 function typicalSetupChanges(input: {
@@ -1022,6 +1343,10 @@ function typicalSetupChanges(input: {
   return changes;
 }
 
+const allowanceOptionClass =
+  "min-h-11 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-left text-sm font-medium leading-snug text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const allowanceOptionOn = "border-brand-orange bg-brand-orange/10 ring-1 ring-brand-orange";
+
 function Allowance({
   id,
   title,
@@ -1080,12 +1405,13 @@ function Allowance({
 
   if (completed && !open && !error) {
     return (
-      <div id={id} className="flex min-w-0 flex-wrap items-center justify-between gap-2" tabIndex={-1}>
-        <p className="text-sm text-foreground">{summary}</p>
+      <div id={id} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-border/70 bg-background px-3 py-1" tabIndex={-1}>
+        <p className="min-w-0 text-sm text-foreground">{summary}</p>
         <Button
           type="button"
-          variant="outline"
-          className="min-h-11 border-foreground/30 bg-background text-foreground"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 shrink-0 px-3 text-sm"
           onClick={() => setOpen(true)}
         >
           Change
@@ -1095,25 +1421,47 @@ function Allowance({
   }
 
   return (
-    <div id={id} className="space-y-2 rounded-lg border border-border p-3" tabIndex={-1}>
+    <div id={id} className="space-y-2 rounded-lg border border-border bg-background p-3" tabIndex={-1}>
       <p className="text-sm font-medium text-foreground">{title}</p>
-      <p className="text-sm text-foreground">{scope}</p>
+      <p className="text-sm text-muted-foreground">{scope}</p>
       <details>
-        <summary className="min-h-11 cursor-pointer text-sm text-foreground">About this allowance</summary>
+        <summary className="min-h-11 cursor-pointer py-2 text-sm text-foreground">About this allowance</summary>
         <p className="text-sm text-foreground">{detail}</p>
       </details>
-      <div className="flex flex-col gap-2">
+      {/* Tap choices that wrap on a phone, like the other Details answers. */}
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label={title}>
         {offerAllowance ? (
-          <Button type="button" className="min-h-11" onClick={() => void choose("allowance")}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={choice === "allowance"}
+            data-allowance-choice="allowance"
+            className={cn(allowanceOptionClass, choice === "allowance" && allowanceOptionOn)}
+            onClick={() => void choose("allowance")}
+          >
             Provisional Quotr allowance ${amount} cost ex GST
-          </Button>
+          </button>
         ) : null}
-        <Button type="button" variant="outline" className="min-h-11 border-foreground/30" onClick={() => void choose("job")}>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={choice === "job"}
+          data-allowance-choice="job"
+          className={cn(allowanceOptionClass, choice === "job" && allowanceOptionOn)}
+          onClick={() => void choose("job")}
+        >
           Enter this job’s cost
-        </Button>
-        <Button type="button" variant="outline" className="min-h-11 border-foreground/30" onClick={() => void choose("rfq")}>
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={choice === "rfq"}
+          data-allowance-choice="rfq"
+          className={cn(allowanceOptionClass, choice === "rfq" && allowanceOptionOn)}
+          onClick={() => void choose("rfq")}
+        >
           Request a price
-        </Button>
+        </button>
       </div>
       {choice === "job" ? (
         <NumberField
@@ -1162,12 +1510,20 @@ function NumberField({
   error,
   errorAttr,
   saving = false,
+  bare = false,
+  buttonLabel = "Save",
+  hideLabel = false,
   onCommit,
 }: {
   id: string;
   label: string;
   unit?: string;
   helper?: string;
+  /** No button: the number saves when the box loses focus (size editor). */
+  bare?: boolean;
+  buttonLabel?: string;
+  /** The card already asks the question: the unit sits beside the box. */
+  hideLabel?: boolean;
   value: string | number;
   min?: number;
   max?: number;
@@ -1181,19 +1537,20 @@ function NumberField({
   const fieldRef = useRef<HTMLInputElement>(null);
   return (
     <div className="min-w-0 space-y-1.5">
-      <Label className="text-sm text-foreground" htmlFor={id}>
+      <Label className={hideLabel ? "sr-only" : "text-sm text-foreground"} htmlFor={id}>
         {label}
         {unit ? <span> ({unit})</span> : null}
       </Label>
-      {helper ? <p className="text-sm text-foreground">{helper}</p> : null}
+      {helper ? <p className="text-sm text-muted-foreground">{helper}</p> : null}
       {/* UI v5: the number and its Save button share one line. */}
       <div className="flex items-stretch gap-2">
       <Input
         ref={fieldRef}
-        className={cn(fieldClass, "min-w-0 flex-1")}
+        className={cn(fieldClass, hideLabel ? "w-28 flex-none" : "min-w-0 flex-1")}
         id={id}
         type="number"
         inputMode="decimal"
+        enterKeyHint={bare ? "done" : "next"}
         min={min}
         max={max}
         step={step}
@@ -1201,17 +1558,28 @@ function NumberField({
         aria-invalid={error ? true : undefined}
         aria-busy={saving || undefined}
         onBlur={(event) => onCommit(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            onCommit(event.currentTarget.value);
+          }
+        }}
       />
+      {hideLabel && unit ? (
+        <span className="shrink-0 self-center text-sm font-medium text-muted-foreground">{unit}</span>
+      ) : null}
+      {bare ? null : (
       <Button
         type="button"
         variant="outline"
-        className="min-h-11 shrink-0 border-foreground/30 bg-background px-4 text-foreground"
+        className={cn("min-h-11 shrink-0 border-foreground/30 bg-background px-4 text-foreground", hideLabel && "ml-auto")}
         aria-busy={saving || undefined}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onCommit(fieldRef.current?.value ?? "")}
       >
-        {saving ? "Saving…" : "Save"}
+        {saving ? "Saving…" : buttonLabel}
       </Button>
+      )}
       </div>
       {error ? (
         <p className="text-sm text-destructive" role="alert" {...(errorAttr ? { [errorAttr]: "" } : {})}>
@@ -1233,10 +1601,13 @@ function Choice({
   placeholder,
   options,
   saving = false,
+  hideLabel = false,
   onChange,
 }: {
   id: string;
   label: string;
+  /** The card already asks the question; keep the label for screen readers. */
+  hideLabel?: boolean;
   value: string;
   placeholder: string;
   options: readonly (readonly [string, string])[];
@@ -1250,7 +1621,7 @@ function Choice({
   );
   return (
     <div className="min-w-0 space-y-2">
-      <p className="text-sm font-medium text-foreground" id={`${id}-label`}>
+      <p className={hideLabel ? "sr-only" : "text-sm font-medium text-foreground"} id={`${id}-label`}>
         {label}
       </p>
       <div

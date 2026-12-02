@@ -138,6 +138,9 @@ export function ProjectCaptureBlock({
         </header>
       ) : null}
 
+      {/* While analysing everything in this grid is hidden. The empty grid
+          used to add a second gap above the job description. */}
+      {!isAnalysing ? (
       <div
         className={
           showHeard
@@ -262,6 +265,7 @@ export function ProjectCaptureBlock({
         <CaptureHeardPanel briefText={briefText} noteCount={noteCount} />
       ) : null}
       </div>
+      ) : null}
 
       {!submitted && onAnalyse && isAnalysing ? (
         <div className="space-y-3" data-analysis-submitted>
