@@ -5,6 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { mergeDetailsLayout } from "@/lib/assistant/clarify/details-layout";
+import { applyPricingToBoard, deletedEstimateLineIds, type BoardArea } from "@/lib/estimate/board-model";
 import type { DetailsWorkAreaGroup } from "@/lib/assistant/clarify/details-groups";
 import type { ClarifyCandidate } from "@/lib/assistant/clarify/types";
 
@@ -123,6 +124,18 @@ check("work list saving: working line, ring, dimmed cards", planSrc.includes("da
 
 const prodSrc = readFileSync("components/assistant/DeckProductivityReviewDialog.tsx", "utf8");
 check("productivity pop-up: compact, why behind one link", prodSrc.includes("My own rate") && prodSrc.includes("data-productivity-hint") && !/<p className="text-xs leading-5 text-muted-foreground break-words">{decision.reason}/.test(prodSrc));
+
+// 7g. A line deleted on the pricing sheet (2026-12-02).
+const sheetItems = [{ source_estimate_line_item_id: "L1" }, { source_estimate_line_item_id: null }];
+check("deleted: missing from a sheet made from this estimate", [...deletedEstimateLineIds({ estimateLineIds: ["L1", "L2"], items: sheetItems })].join() === "L2");
+check("deleted: a sheet from an older estimate marks nothing", deletedEstimateLineIds({ estimateLineIds: ["N1", "N2"], items: sheetItems }).size === 0);
+check("deleted: different estimate ids mark nothing", deletedEstimateLineIds({ estimateLineIds: ["L1", "L2"], items: sheetItems, sheetEstimateId: "a", estimateId: "b" }).size === 0);
+const area = { id: "A", name: "Deck", spec: null, quoteText: null, cost: 10, price: 12, hours: 1, needsPriceCount: 1,
+  lines: [{ id: "L2", areaId: "A", areaName: "Deck", kind: "other", kindLabel: "Other cost", name: "Allowance", working: "", source: "Pricing Required", cost: null, price: null, marginPercent: null, hours: 3, needsPrice: true, raw: {} }] } as unknown as BoardArea;
+const marked = applyPricingToBoard([area], [], () => false, new Set(["L2"]))[0];
+check("deleted line is struck, needs no price and adds nothing", marked.lines[0].removed === true && marked.needsPriceCount === 0 && marked.hours === 0 && marked.cost === 0);
+const overviewModel = readFileSync("lib/assistant/presentation/estimate-overview.ts", "utf8");
+check("deleted lines leave the review list", overviewModel.includes("collectPricingRequired(input.review, deletedLineIds)"));
 
 // 8. iPhone keyboard.
 const shell = readFileSync("components/layout/app-shell.tsx", "utf8");

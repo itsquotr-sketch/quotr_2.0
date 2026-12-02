@@ -335,6 +335,18 @@ export function LinePanelEditor({
   if (!sheet.data) {
     return <p className="text-sm text-foreground/70" role="status">{sheet.error ?? "Loading the pricing line…"}</p>;
   }
+  if (!item && line.removed) {
+    // Deleted on the pricing sheet. It stays visible on the estimate (struck
+    // through) so the generated estimate is never rewritten.
+    return (
+      <section className="space-y-1.5 rounded-xl border border-destructive/30 bg-destructive/5 p-4" data-line-edit-deleted>
+        <p className="text-sm font-semibold text-destructive">Deleted from pricing</p>
+        <p className="text-sm leading-6 text-foreground/80">
+          This line is not in your price or the quote. To add it back, use Add line in this work area.
+        </p>
+      </section>
+    );
+  }
   if (!item) {
     return (
       <p className="rounded-xl border border-border p-4 text-sm text-foreground/75" data-line-edit-missing>

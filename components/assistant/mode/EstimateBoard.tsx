@@ -390,6 +390,13 @@ export function EstimateBoard({
 
 function LineTag({ line }: { line: BoardLine }) {
   const pricing = boardPricing(line);
+  if (line.removed) {
+    return (
+      <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive" data-board-line-deleted>
+        Deleted
+      </span>
+    );
+  }
   if (line.needsPrice) {
     return <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">Needs a price</span>;
   }
@@ -415,6 +422,7 @@ function BoardLineRow({ line, flash = false, onOpen }: { line: BoardLine; flash?
       className={cn(
         "grid w-full grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-3 px-4 py-3 text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 md:grid-cols-[minmax(0,1fr)_7.5rem_9rem_1.5rem]",
         line.needsPrice && "bg-warning-soft/30",
+        line.removed && "opacity-70",
         // Reached from a review item: a short orange pulse marks the line.
         flash && "ring-2 ring-inset ring-brand-orange bg-brand-orange/10 transition-colors duration-700"
       )}
@@ -424,7 +432,12 @@ function BoardLineRow({ line, flash = false, onOpen }: { line: BoardLine; flash?
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2 text-sm font-semibold leading-5">
-          <span className={cn("break-words [overflow-wrap:anywhere]", boardPricing(line).excluded && "line-through text-foreground/60")}>
+          <span
+            className={cn(
+              "break-words [overflow-wrap:anywhere]",
+              (boardPricing(line).excluded || line.removed) && "line-through text-foreground/60"
+            )}
+          >
             {line.name}
           </span>
           <LineTag line={line} />
@@ -434,7 +447,7 @@ function BoardLineRow({ line, flash = false, onOpen }: { line: BoardLine; flash?
         </span>
         {/* Phone: cost left, price + margin right, as in the mock. */}
         <span className="mt-1.5 flex items-baseline justify-between gap-3 text-sm tabular-nums md:hidden">
-          <span className="text-foreground/70">Cost {money(line.cost)}</span>
+          <span className="text-foreground/70">{line.removed ? "Not in the price" : `Cost ${money(line.cost)}`}</span>
           <span>
             <span className="font-semibold">{money(line.price)}</span>
             {margin ? <span className="ml-1.5 text-xs text-foreground/70">{margin}</span> : null}
@@ -473,7 +486,7 @@ function LinePricedSummary({ line }: { line: BoardLine }) {
             Cost to you
             <span className="rounded bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">Internal</span>
           </dt>
-          <dd className="font-semibold tabular-nums">{line.needsPrice ? "Needs a price" : money(line.cost)}</dd>
+          <dd className="font-semibold tabular-nums">{line.removed ? "Deleted" : line.needsPrice ? "Needs a price" : money(line.cost)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 py-2">
           <dt className="font-semibold">Client price ex GST</dt>

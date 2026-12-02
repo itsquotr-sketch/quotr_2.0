@@ -35,6 +35,11 @@ export type BoardLine = {
   marginPercent: number | null;
   hours: number | null;
   needsPrice: boolean;
+  /**
+   * Deleted from this estimate's pricing sheet. The estimate keeps its
+   * generated lines, so the row stays, struck through, and counts for nothing.
+   */
+  removed?: boolean;
   /** The original breakdown line (review notes, productivity actions, etc.). */
   raw: WorkAreaBreakdownLine;
 };
@@ -207,7 +212,9 @@ export function pricingItemWorking(item: PricingItem): string {
 export function applyPricingToBoard(
   areas: readonly BoardArea[],
   items: readonly PricingItem[],
-  isPricingRequired: (item: PricingItem) => boolean
+  isPricingRequired: (item: PricingItem) => boolean,
+  /** Estimate lines deleted from the sheet (see deletedEstimateLineIds). */
+  deletedLineIds: ReadonlySet<string> = new Set()
 ): BoardArea[] {
   const bySource = new Map<string, PricingItem>();
   for (const item of items) {
@@ -274,7 +281,11 @@ export function applyPricingToBoard(
   return areas.map((area) => {
     const lines = area.lines.map((line) => {
       const item = bySource.get(line.id);
-      return item ? toLine(item, line, area) : line;
+      if (item) return toLine(item, line, area);
+      if (deletedLineIds.has(line.id)) {
+        return { ...line, removed: true, needsPrice: false, source: null, cost: null, price: null, marginPercent: null, hours: null };
+      }
+      return line;
     });
     const areaLineIds = new Set(area.lines.map((line) => line.id));
     for (const item of items) {
@@ -305,4 +316,30 @@ export function applyPricingToBoard(
       needsPriceCount: lines.filter((line) => line.needsPrice).length,
     };
   });
+}
+
+/**
+ * Estimate lines the builder deleted from the pricing sheet. Every estimate
+ * line is copied onto the sheet when the sheet is created, so a line missing
+ * from a sheet made from this same estimate was deleted there. A sheet from
+ * an older estimate shares no line ids with it, and nothing is marked.
+ */
+export function deletedEstimateLineIds(input: {
+  estimateLineIds: readonly string[];
+  items: readonly Pick<PricingItem, "source_estimate_line_item_id">[];
+  /** When both are known they must match. */
+  sheetEstimateId?: string | null;
+  estimateId?: string | null;
+}): Set<string> {
+  if (input.sheetEstimateId && input.estimateId && input.sheetEstimateId !== input.estimateId) {
+    return new Set();
+  }
+  const onSheet = new Set(
+    input.items
+      .map((item) => item.source_estimate_line_item_id)
+      .filter((id): id is string => Boolean(id))
+  );
+  const fromThisEstimate = input.estimateLineIds.some((id) => onSheet.has(id));
+  if (!fromThisEstimate) return new Set();
+  return new Set(input.estimateLineIds.filter((id) => !onSheet.has(id)));
 }
