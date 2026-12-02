@@ -70,7 +70,7 @@ function choiceReady(choice: LineChoice | undefined): boolean {
 
 export function DeckProductivityReviewDialog({
   open,
-  decisions,
+  decisions: incomingDecisions,
   pending = false,
   loadError = null,
   onOpenChange,
@@ -78,6 +78,10 @@ export function DeckProductivityReviewDialog({
   onApply,
 }: DeckProductivityReviewDialogProps) {
   const titleId = useId();
+  // One card per held line, even if the same line arrives twice.
+  const decisions = incomingDecisions.filter(
+    (decision, index, all) => all.findIndex((other) => other.id === decision.id) === index
+  );
   const errorRef = useRef<HTMLParagraphElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, LineChoice>>({});

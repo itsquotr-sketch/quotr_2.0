@@ -326,6 +326,17 @@ function groupsFrom(
       lines: matched.map((row) => presentLine(row.line, row.group, roomFor(row.line))),
     });
   }
+  // Lines still waiting for a price (UI v5, 2026-12-02). They were dropped
+  // here because their category is not a cost type, so the estimate said
+  // "1 line needs a price" but the line list had nothing to open and price.
+  const waiting = lines.filter((row) => (row.category ?? row.line.category) === "PRICING_REQUIRED");
+  if (waiting.length > 0) {
+    groups.push({
+      id: `${idPrefix}-PRICING_REQUIRED`,
+      title: COMPOSITION_LABEL.PRICING_REQUIRED,
+      lines: waiting.map((row) => presentLine(row.line, row.group, roomFor(row.line))),
+    });
+  }
   return groups;
 }
 

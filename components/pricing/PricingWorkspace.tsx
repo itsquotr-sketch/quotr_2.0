@@ -593,7 +593,7 @@ export function PricingWorkspace({
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [saveError]);
 
-  const jumpToSection = (sectionId: string) => {
+  const jumpToSection = (sectionId: string, itemId?: string) => {
     setWorkAreaPricingOpen(true);
     setGroupBy("work_area");
     setOpenRequest(sectionId);
@@ -604,6 +604,20 @@ export function PricingWorkspace({
         block: "start",
       });
     }, 0);
+    if (!itemId) return;
+    // UI v5 (2026-12-02): then the line itself, opened for editing and
+    // marked with a short orange pulse so the builder sees what to fix.
+    window.setTimeout(() => {
+      const line = globalThis.document.querySelector<HTMLElement>(
+        `[data-pricing-line="${CSS.escape(itemId)}"]`
+      );
+      if (!line) return;
+      line.scrollIntoView({ behavior: "smooth", block: "center" });
+      const toggle = line.querySelector<HTMLButtonElement>('button[aria-expanded="false"]');
+      toggle?.click();
+      line.classList.add("ring-2", "ring-[var(--brand-orange)]");
+      window.setTimeout(() => line.classList.remove("ring-2", "ring-[var(--brand-orange)]"), 2400);
+    }, 350);
   };
 
   return (

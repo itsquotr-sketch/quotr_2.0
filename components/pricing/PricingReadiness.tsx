@@ -15,7 +15,8 @@ export function pricingRequiredItems(items: readonly PricingItem[]): PricingItem
 
 type PricingAttentionProps = {
   items: readonly PricingItem[];
-  onJump: (sectionId: string) => void;
+  /** Opens the work area, then the line itself when `itemId` is given. */
+  onJump: (sectionId: string, itemId?: string) => void;
 };
 
 export function PricingAttention({ items, onJump }: PricingAttentionProps) {
@@ -32,13 +33,31 @@ export function PricingAttention({ items, onJump }: PricingAttentionProps) {
           ? "1 line still needs a price. Review it before creating the Quote."
           : `${required.length} lines still need prices. Review them before creating the Quote.`}
       </p>
-      <button
-        type="button"
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
-        onClick={() => onJump(sectionId)}
-      >
-        Go to the first unresolved Work Area
-      </button>
+      {/* UI v5 (2026-12-02): name each line and take the builder to it. */}
+      <ul className="mt-2 space-y-1.5" data-pricing-attention-lines>
+        {required.slice(0, 5).map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-warning-soft/60 px-3 text-left text-sm font-medium text-foreground hover:bg-warning-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-pricing-attention-open={item.id}
+              onClick={() => onJump(pricingWorkAreaDomId(item.work_area_id ?? null), item.id)}
+            >
+              <span className="min-w-0 break-words">{item.internal_label || "Line"}</span>
+              <span className="shrink-0 text-sm font-semibold text-[var(--brand-orange)]">Add the price ›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {required.length > 5 ? (
+        <button
+          type="button"
+          className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
+          onClick={() => onJump(sectionId, first?.id)}
+        >
+          Go to the first unresolved Work Area
+        </button>
+      ) : null}
     </section>
   );
 }

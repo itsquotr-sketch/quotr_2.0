@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { QuotrLoader } from "@/components/brand/QuotrLoader";
 import {
   GENERATE_EXTENDED_COPY_MS,
+  GENERATE_STATUS_COPY,
   generateStatusDetail,
   generateStatusSupporting,
   type GenerateEstimateStage,
@@ -44,12 +45,24 @@ export function GenerateEstimateStatus({
     );
   }
 
+  // The three real stages, in order. The current one follows the stage the
+  // shell reports; nothing is ticked before it has happened.
+  const steps = [
+    GENERATE_STATUS_COPY.saving,
+    GENERATE_STATUS_COPY.readiness,
+    GENERATE_STATUS_COPY.building,
+  ];
+  const activeStep = stage === "saving" ? 0 : stage === "readiness" ? 1 : 2;
+
   return (
     <QuotrLoader
       status={status}
       supporting={supporting ?? undefined}
       generateStage={stage}
       className="overflow-y-auto"
+      title="Creating your estimate"
+      steps={steps}
+      activeStep={activeStep}
     />
   );
 }

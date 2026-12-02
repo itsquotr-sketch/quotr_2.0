@@ -103,6 +103,24 @@ const cssSrc = readFileSync("app/globals.css", "utf8");
 const shellSrc = readFileSync("components/assistant/AssistantShell.tsx", "utf8");
 check("Estimate card hidden below lg while planning", shellSrc.includes('data-hide-below-lg={assistantMode === "planning" ? "" : undefined}') && cssSrc.includes("[data-quick-estimate-anchor][data-hide-below-lg]"));
 
+// 7f. Review flow, saving and progress (2026-12-02).
+const boardSrc = readFileSync("components/assistant/mode/EstimateBoard.tsx", "utf8");
+const overviewSrc = readFileSync("components/assistant/mode/EstimateOverview.tsx", "utf8");
+const breakdownSrc = readFileSync("lib/assistant/presentation/work-area-breakdown.ts", "utf8");
+const pricingReady = readFileSync("components/pricing/PricingReadiness.tsx", "utf8");
+const pricingWs = readFileSync("components/pricing/PricingWorkspace.tsx", "utf8");
+check("lines that need a price are on the line list", breakdownSrc.includes("`${idPrefix}-PRICING_REQUIRED`"));
+check("review opens the exact line, highlighted, cursor in the cost", boardSrc.includes("OPEN_BOARD_LINE_EVENT") && boardSrc.includes("ring-brand-orange") && boardSrc.includes("/^cost rate/i"));
+check("review items say what to do and take you there", overviewSrc.includes("Add the price") && overviewSrc.includes("openBoardLine(") && overviewSrc.includes("onOpenFirstPrice"));
+check("Price page names each line and opens it", pricingReady.includes("data-pricing-attention-open") && pricingWs.includes("[data-pricing-line="));
+const progressSrc = readFileSync("components/brand/QuotrProgress.tsx", "utf8");
+const loaderSrc = readFileSync("components/brand/QuotrLoader.tsx", "utf8");
+const genSrc = readFileSync("components/assistant/clarify/GenerateEstimateStatus.tsx", "utf8");
+check("progress screens: honest working bar and live steps", progressSrc.includes("export function QuotrWorkingBar") && progressSrc.includes("export function QuotrSteps") && !progressSrc.includes("%}"));
+check("estimate screen follows the real stages", loaderSrc.includes("<QuotrSteps steps={steps} active={activeStep} />") && genSrc.includes('stage === "saving" ? 0 : stage === "readiness" ? 1 : 2'));
+const planSrc = readFileSync("components/assistant/job-plan/JobPlanPanel.tsx", "utf8");
+check("work list saving: working line, ring, dimmed cards", planSrc.includes("data-job-plan-saving") && planSrc.includes("QuotrWorkingBar") && planSrc.includes('isSaving && "pointer-events-none opacity-60"'));
+
 // 8. iPhone keyboard.
 const shell = readFileSync("components/layout/app-shell.tsx", "utf8");
 const css = readFileSync("app/globals.css", "utf8");

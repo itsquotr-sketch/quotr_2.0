@@ -24,6 +24,7 @@ import {
   mobileActionFlowClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
+import { QuotrWorkingBar } from "@/components/brand/QuotrProgress";
 import type { SaveStatus } from "@/lib/assistant/presentation/save-status";
 import type { OrganisationRate } from "@/components/setup/types";
 import type { EstimateFact } from "@/lib/estimate/types";
@@ -230,7 +231,14 @@ export function JobPlanPanel({
           Quotr prices only what is marked Yes.
         </p>
       ) : null}
-      <div className="flex flex-col gap-3">
+      <div
+        className={cn(
+          "flex flex-col gap-3 transition-opacity duration-300 motion-reduce:transition-none",
+          // Saving the list: the cards rest while it saves, so nothing can change mid-save.
+          isSaving && "pointer-events-none opacity-60"
+        )}
+        aria-busy={isSaving || undefined}
+      >
         {cardsToRender.map((card) => (
           <JobPlanWorkAreaCardView
             key={card.workAreaId}
@@ -288,6 +296,10 @@ export function JobPlanPanel({
           data-job-plan-cta-bar
           data-action-footer="true"
         >
+          {isSaving ? (
+            // UI v5 (2026-12-02): a live working line along the bar's top edge.
+            <QuotrWorkingBar className="absolute inset-x-0 top-0 h-0.5 rounded-none" />
+          ) : null}
           {manualCards.length > 0 ? (
             <div className="mb-3">
               <ManualPricingNotice />
@@ -307,7 +319,11 @@ export function JobPlanPanel({
             ) : workspaceEditing ? null : (
               <Button
                 type="button"
-                className="min-h-11 flex-1 sm:flex-none"
+                className={cn(
+                  "min-h-11 flex-1 sm:flex-none",
+                  // Saving: stays solid so it reads as working, not broken.
+                  isSaving && "disabled:opacity-100"
+                )}
                 data-job-plan-primary-cta
                 data-saving={isSaving ? "true" : "false"}
                 data-job-plan-open-count={toConfirmCount}
@@ -315,14 +331,20 @@ export function JobPlanPanel({
                 onClick={onContinue}
                 disabled={plan.cards.length === 0 || isSaving || toConfirmCount > 0}
               >
-                {isSaving
-                  ? ASSISTANT_ACTION_LABELS.savingWorkAreas
-                  : toConfirmCount > 0
+                {isSaving ? (
+                  <span className="inline-flex items-center gap-2" data-job-plan-saving role="status" aria-live="polite">
+                    <span aria-hidden className="relative inline-flex size-4">
+                      <span className="absolute inset-0 rounded-full border-2 border-current opacity-25" />
+                      <span className="quotr-step-spin absolute inset-0 rounded-full border-2 border-transparent border-t-current" />
+                    </span>
+                    {ASSISTANT_ACTION_LABELS.savingWorkAreas}
+                  </span>
+                ) : toConfirmCount > 0
                     ? `Answer ${toConfirmCount} more to continue`
                     : ASSISTANT_ACTION_LABELS.looksRight}
               </Button>
             )}
-            {onAddWorkArea ? (
+            {onAddWorkArea && !isSaving ? (
               <Button
                 type="button"
                 variant="outline"
@@ -335,6 +357,11 @@ export function JobPlanPanel({
               </Button>
             ) : null}
           </div>
+          {isSaving && !workspaceEditing ? (
+            <p className="mt-2 text-xs text-muted-foreground animate-in fade-in-0 duration-300" data-job-plan-saving-next>
+              Next: a few details for each work area.
+            </p>
+          ) : null}
           {confirmError ? (
             <p className="mt-2 text-sm text-destructive" role="alert" data-work-confirm-error>
               {confirmError}
