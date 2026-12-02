@@ -57,6 +57,14 @@ export function KeyboardInsetWatcher() {
     };
 
     const syncHeight = () => {
+      // The box being typed in can be removed (an answer folds) without a
+      // focusout. When nothing is being typed in any more, reset fully so a
+      // stale keyboard height never shrinks the page.
+      if (!isTextEntry(document.activeElement)) {
+        delete root.dataset.keyboard;
+        root.style.removeProperty("--app-vvh");
+        return;
+      }
       if (root.dataset.keyboard !== "open" || !viewport) {
         root.style.removeProperty("--app-vvh");
         return;
@@ -89,12 +97,22 @@ export function KeyboardInsetWatcher() {
       }, 120);
     };
 
+    // After any tap, check again: the tap may have removed the focused box.
+    const recheck = () => {
+      if (root.dataset.keyboard !== "open") return;
+      window.setTimeout(() => {
+        if (!isTextEntry(document.activeElement)) syncHeight();
+      }, 400);
+    };
+
     document.addEventListener("focusin", open);
     document.addEventListener("focusout", close);
+    document.addEventListener("click", recheck, true);
     viewport?.addEventListener("resize", syncHeight);
     return () => {
       document.removeEventListener("focusin", open);
       document.removeEventListener("focusout", close);
+      document.removeEventListener("click", recheck, true);
       viewport?.removeEventListener("resize", syncHeight);
       window.clearTimeout(closeTimer);
       window.clearTimeout(settleTimer);

@@ -90,7 +90,15 @@ check("job details: no empty grid gap while analysing", /\{!isAnalysing \? \(\r?
 // 7e. Second round (2026-12-02): no reopen, docked Create estimate, no Estimate card.
 check("every answer still saving stays folded", panel.includes("pendingIds.includes(candidate.id) &&") && !/candidate\.id === heldPendingId &&\s*pendingIds\.includes/.test(panel));
 check("answers still saving keep their place", panel.includes("const keep = new Set([...locallyResolvedIds, ...pendingIds]);"));
-check("Create estimate docks above the phone menu", panel.includes("max-md:fixed max-md:inset-x-0") && panel.includes("mobileActionDockClass") && panel.includes("All details answered. Ready to create."));
+const dockSrc = readFileSync("components/assistant/clarify/create-estimate-dock.ts", "utf8");
+const readyCard = readFileSync("components/assistant/clarify/ClarifyReadiness.tsx", "utf8");
+check("Create estimate docks above the phone menu", dockSrc.includes("max-md:fixed max-md:inset-x-0") && dockSrc.includes("mobileActionDockClass") && panel.includes("className={CLARIFY_DOCK_CLASS}") && panel.includes("All details answered. Ready to create."));
+check("ready screen uses the same docked bar", readyCard.includes("className={CLARIFY_DOCK_CLASS}") && readyCard.includes("ref={trackClarifyDock}") && readyCard.includes("All set. Ready to create."));
+check("bar stays in view while required answers are open", panel.includes("const showBlockedDock =") && panel.includes("required before the estimate") && panel.includes("data-clarify-cta-blocked"));
+check("page, not the card, keeps room for the bar", !panel.includes("max-md:pb-36") && readFileSync("app/globals.css", "utf8").includes("html[data-clarify-dock] [data-workspace-scroll] > *") && dockSrc.includes("--clarify-dock-h"));
+const keyboardSrc = readFileSync("components/layout/keyboard-inset-watcher.tsx", "utf8");
+check("keyboard state resets when the typed-in box goes away", keyboardSrc.includes("if (!isTextEntry(document.activeElement)) {") && keyboardSrc.includes('addEventListener("click", recheck, true)'));
+check("server functions run in Sydney, next to the database", JSON.parse(readFileSync("vercel.json", "utf8")).regions?.join() === "syd1");
 const cssSrc = readFileSync("app/globals.css", "utf8");
 const shellSrc = readFileSync("components/assistant/AssistantShell.tsx", "utf8");
 check("Estimate card hidden below lg while planning", shellSrc.includes('data-hide-below-lg={assistantMode === "planning" ? "" : undefined}') && cssSrc.includes("[data-quick-estimate-anchor][data-hide-below-lg]"));

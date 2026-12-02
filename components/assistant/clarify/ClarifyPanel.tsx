@@ -29,8 +29,9 @@ import { formatSelectAnswerValue } from "@/lib/scopes/fact-labels";
 import { resolveClarifyUnit } from "@/lib/assistant/clarify/numeric";
 import { PREMIUM } from "@/lib/ui/premium";
 import {
-  mobileActionDockClass,
-} from "@/components/layout/mobile-nav-metrics";
+  CLARIFY_DOCK_CLASS,
+  trackClarifyDock,
+} from "@/components/assistant/clarify/create-estimate-dock";
 import { cn } from "@/lib/utils";
 import { shouldShowWhyThisMatters, whyThisMattersForKey } from "@/lib/assistant/presentation/why-this-matters";
 import {
@@ -1175,6 +1176,16 @@ export function ClarifyPanel({
     generating: Boolean(isGenerating),
     stage: isGenerating ? generateStage : null,
   });
+  // Required answers still open: keep the bar in view with how many are
+  // left, and the button visibly not ready yet.
+  const showBlockedDock =
+    Boolean(onEstimateNow) &&
+    !showCreateEstimate &&
+    !(view.canEstimateNow && allowCreateEstimate) &&
+    !savesPending &&
+    !isGenerating &&
+    questionTotal > 0;
+  const requiredLeft = Math.max(1, Math.min(countedRemaining, questionTotal - answeredCount));
   const createEstimateBusy = Boolean(isGenerating) || (finishingAnswers && !retryFailedDetails);
   // Create estimate turns orange only once nothing is left to answer.
   // What is still open on screen, post holes included. The server count lags
@@ -1183,11 +1194,7 @@ export function ClarifyPanel({
 
   return (
     <div
-      className={cn(
-        "max-w-[880px] space-y-4 overflow-x-hidden pb-1 md:space-y-5",
-        // Room for the docked Create estimate bar on phones.
-        "max-md:pb-36"
-      )}
+      className="max-w-[880px] space-y-4 overflow-x-hidden pb-1 md:space-y-5"
       data-clarify-panel
       data-details-complete-capture="true"
       data-clarify-count={view.visibleCount}
@@ -1337,21 +1344,13 @@ export function ClarifyPanel({
 
       {showCreateEstimate ||
       (view.canEstimateNow && onEstimateNow && !savesPending) ||
-      (savesPending && !showCreateEstimate && !finishingAnswers && !isGenerating && !continuePending) ? (
+      (savesPending && !showCreateEstimate && !finishingAnswers && !isGenerating && !continuePending) ||
+      showBlockedDock ? (
       <div
-        className={cn(
-          "z-30 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur print:hidden",
-          // UI v5 (2026-12-02): on phones the bar docks on top of the menu so
-          // Create estimate and how much is left are always in view. Inside
-          // the card it only showed once you scrolled to the end: the cards
-          // around it clip, so "sticky" never stuck.
-          // pb clears the raised New button (18px above the menu).
-          "max-md:fixed max-md:inset-x-0 max-md:pb-6 max-md:shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.18)]",
-          mobileActionDockClass,
-          "md:sticky md:bottom-0 md:-mx-5 md:rounded-b-2xl md:px-5"
-        )}
+        className={CLARIFY_DOCK_CLASS}
         data-clarify-cta-bar=""
         data-clarify-cta-docked=""
+        ref={trackClarifyDock}
       >
         {showCreateEstimate && questionTotal > 0 ? (
           // The bar's top edge doubles as the answered progress.
@@ -1367,6 +1366,21 @@ export function ClarifyPanel({
               style={{ width: `${Math.round((answeredCount / questionTotal) * 100)}%` }}
             />
           </span>
+        ) : null}
+        {showBlockedDock ? (
+          <p
+            className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground"
+            data-clarify-cta-status="required"
+            role="status"
+          >
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-brand-orange" />
+            <span className="min-w-0">
+              {answeredCount} of {questionTotal} answered
+              <span className="font-normal text-muted-foreground">
+                {" "}· {requiredLeft} required before the estimate
+              </span>
+            </span>
+          </p>
         ) : null}
         {showCreateEstimate && !createEstimateBusy ? (
           <p
@@ -1431,6 +1445,16 @@ export function ClarifyPanel({
               onClick={onEstimateNow}
             >
               {ASSISTANT_ACTION_LABELS.estimateNowUsingAssumptions}
+            </Button>
+          ) : showBlockedDock ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full"
+              data-clarify-cta-blocked=""
+              disabled
+            >
+              {ASSISTANT_ACTION_LABELS.estimateNow}
             </Button>
           ) : null}
           {savesPending && !showCreateEstimate && !finishingAnswers && !isGenerating && !continuePending ? (
