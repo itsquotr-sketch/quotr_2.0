@@ -1,6 +1,6 @@
 import { QuotrMark } from "@/components/brand/QuotrMark";
 import { cn } from "@/lib/utils";
-import { QuotrSteps, QuotrWorkingBar } from "@/components/brand/QuotrProgress";
+import { QuotrProgressBody } from "@/components/brand/QuotrProgress";
 
 type QuotrLoaderProps = {
   variant?: "fullscreen" | "compact";
@@ -76,24 +76,17 @@ export function QuotrLoader({
       )}
     >
       {steps && steps.length > 0 ? (
-        // UI v5 (2026-12-02): the real stages as steps with an honest working
-        // bar, matching the quote progress screen.
-        <div className="flex w-full max-w-xs flex-col items-center animate-in fade-in-0 slide-in-from-bottom-3 duration-500 motion-reduce:animate-none">
-          <span className="inline-flex items-center justify-center text-foreground">
-            <QuotrMark size={60} />
-          </span>
-          <p className="mt-5 text-lg font-semibold tracking-tight text-foreground">{title ?? status}</p>
-          <QuotrWorkingBar className="mt-4 w-48" />
-          <div className="mt-6">
-            <QuotrSteps steps={steps} active={activeStep} />
-          </div>
+        // UI v5 (2026-12-02): the real stages as steps, laid out exactly like
+        // the quote and pricing progress screens.
+        <>
+          <QuotrProgressBody
+            title={title ?? status}
+            steps={steps}
+            active={activeStep}
+            supporting={supporting}
+          />
           <span className="sr-only">{status}</span>
-          {supporting ? (
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground animate-in fade-in-0 duration-500">
-              {supporting}
-            </p>
-          ) : null}
-        </div>
+        </>
       ) : (
         <>
           {mark}

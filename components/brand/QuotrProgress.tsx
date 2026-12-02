@@ -83,6 +83,39 @@ export function QuotrSteps({ steps, active }: { steps: readonly string[]; active
 }
 
 /**
+ * The one layout every full-screen progress state uses (estimate, pricing,
+ * quote, send): the turning Q, the title, then the steps, all centred.
+ */
+export function QuotrProgressBody({
+  title,
+  steps,
+  active,
+  supporting,
+}: {
+  title: string;
+  steps: readonly string[];
+  active: number;
+  supporting?: string | null;
+}) {
+  return (
+    <div className="flex w-full max-w-xs flex-col items-center animate-in fade-in-0 slide-in-from-bottom-3 duration-500 motion-reduce:animate-none">
+      <span className="inline-flex items-center justify-center text-foreground">
+        <QuotrMark size={60} />
+      </span>
+      <p className="mt-5 text-lg font-semibold tracking-tight text-foreground">{title}</p>
+      <div className="mt-6">
+        <QuotrSteps steps={steps} active={active} />
+      </div>
+      {supporting ? (
+        <p className="mt-6 text-sm leading-relaxed text-muted-foreground animate-in fade-in-0 duration-500">
+          {supporting}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * UI v5: a full-screen progress state for longer actions (creating an estimate
  * or a quote, sending a quote). Steps tick off on a gentle timer while the
  * action runs, or follow the real stage when `activeStep` is given. The last
@@ -124,21 +157,7 @@ export function QuotrProgress({
       data-quotr-progress
       className="fixed inset-0 z-[60] flex min-h-dvh flex-col items-center justify-center bg-background/95 px-6 text-center backdrop-blur-sm animate-in fade-in-0 duration-300"
     >
-      <div className="flex w-full max-w-xs flex-col items-center animate-in fade-in-0 slide-in-from-bottom-3 duration-500 motion-reduce:animate-none">
-        <span className="inline-flex items-center justify-center text-foreground">
-          <QuotrMark size={60} />
-        </span>
-        <p className="mt-5 text-lg font-semibold tracking-tight">{title}</p>
-        <QuotrWorkingBar className="mt-4 w-48" />
-        <div className="mt-6">
-          <QuotrSteps steps={steps} active={active} />
-        </div>
-        {supporting ? (
-          <p className="mt-5 text-sm leading-relaxed text-muted-foreground animate-in fade-in-0 duration-500">
-            {supporting}
-          </p>
-        ) : null}
-      </div>
+      <QuotrProgressBody title={title} steps={steps} active={active} supporting={supporting} />
     </div>
   );
 }

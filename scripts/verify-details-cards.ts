@@ -116,10 +116,13 @@ check("Price page names each line and opens it", pricingReady.includes("data-pri
 const progressSrc = readFileSync("components/brand/QuotrProgress.tsx", "utf8");
 const loaderSrc = readFileSync("components/brand/QuotrLoader.tsx", "utf8");
 const genSrc = readFileSync("components/assistant/clarify/GenerateEstimateStatus.tsx", "utf8");
-check("progress screens: honest working bar and live steps", progressSrc.includes("export function QuotrWorkingBar") && progressSrc.includes("export function QuotrSteps") && !progressSrc.includes("%}"));
-check("estimate screen follows the real stages", loaderSrc.includes("<QuotrSteps steps={steps} active={activeStep} />") && genSrc.includes('stage === "saving" ? 0 : stage === "readiness" ? 1 : 2'));
+check("progress screens: one centred layout, live steps, no moving line", progressSrc.includes("export function QuotrProgressBody") && progressSrc.includes("export function QuotrSteps") && !progressSrc.slice(progressSrc.indexOf("export function QuotrProgressBody")).includes("<QuotrWorkingBar"));
+check("estimate screen follows the real stages", loaderSrc.includes("<QuotrProgressBody") && !loaderSrc.includes("QuotrWorkingBar") && genSrc.includes('stage === "saving" ? 0 : stage === "readiness" ? 1 : 2'));
 const planSrc = readFileSync("components/assistant/job-plan/JobPlanPanel.tsx", "utf8");
 check("work list saving: working line, ring, dimmed cards", planSrc.includes("data-job-plan-saving") && planSrc.includes("QuotrWorkingBar") && planSrc.includes('isSaving && "pointer-events-none opacity-60"'));
+
+const prodSrc = readFileSync("components/assistant/DeckProductivityReviewDialog.tsx", "utf8");
+check("productivity pop-up: compact, why behind one link", prodSrc.includes("My own rate") && prodSrc.includes("data-productivity-hint") && !/<p className="text-xs leading-5 text-muted-foreground break-words">{decision.reason}/.test(prodSrc));
 
 // 8. iPhone keyboard.
 const shell = readFileSync("components/layout/app-shell.tsx", "utf8");
