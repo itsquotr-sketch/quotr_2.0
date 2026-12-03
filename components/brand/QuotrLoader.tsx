@@ -1,5 +1,6 @@
 import { QuotrMark } from "@/components/brand/QuotrMark";
 import { cn } from "@/lib/utils";
+import { QuotrProgressBody } from "@/components/brand/QuotrProgress";
 
 type QuotrLoaderProps = {
   variant?: "fullscreen" | "compact";
@@ -10,6 +11,10 @@ type QuotrLoaderProps = {
   className?: string;
   /** Optional stage marker for the estimate generation state. */
   generateStage?: string;
+  /** Fullscreen only: a title above the real stages, which then show as steps. */
+  title?: string;
+  steps?: readonly string[];
+  activeStep?: number;
 };
 
 /**
@@ -22,6 +27,9 @@ export function QuotrLoader({
   supporting,
   className,
   generateStage,
+  title,
+  steps,
+  activeStep = 0,
 }: QuotrLoaderProps) {
   const mark = (
     <span
@@ -67,15 +75,31 @@ export function QuotrLoader({
         className
       )}
     >
-      {mark}
-      <p className="mt-6 min-h-6 max-w-sm text-base font-medium text-foreground">
-        {status}
-      </p>
-      {supporting ? (
-        <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-          {supporting}
-        </p>
-      ) : null}
+      {steps && steps.length > 0 ? (
+        // UI v5 (2026-12-02): the real stages as steps, laid out exactly like
+        // the quote and pricing progress screens.
+        <>
+          <QuotrProgressBody
+            title={title ?? status}
+            steps={steps}
+            active={activeStep}
+            supporting={supporting}
+          />
+          <span className="sr-only">{status}</span>
+        </>
+      ) : (
+        <>
+          {mark}
+          <p className="mt-6 min-h-6 max-w-sm text-base font-medium text-foreground">
+            {status}
+          </p>
+          {supporting ? (
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+              {supporting}
+            </p>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

@@ -18,6 +18,12 @@ import { JobLedger, LedgerMarginBar, LedgerRow, LedgerWarning } from "@/componen
 import { estimateOverviewLedgerView, type LedgerView } from "@/lib/jobs/ledger";
 import { JobLedgerCard } from "@/components/jobs/JobLedgerCard";
 import { cn } from "@/lib/utils";
+import { openBoardLine } from "@/components/assistant/mode/EstimateBoard";
+import { ArrowRight } from "lucide-react";
+
+/** Review action: a clear button that takes the builder to the fix. */
+const reviewActionClassName =
+  "mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-brand-orange px-3.5 text-sm font-semibold text-[var(--on-brand)] hover:bg-[var(--brand-orange-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 const actionButtonClassName = "h-11 min-h-11 w-full sm:w-auto";
 const pricingPrimaryClassName =
@@ -46,6 +52,10 @@ type EstimateOverviewProps = {
   targetMarginPercent?: number | null;
   /** UI v5: open site conditions that could still raise labour. */
   siteNote?: string | null;
+  /** Ways to resolve the requested-task gap (e.g. price it, or leave it out). */
+  scopeGapAction?: ReactNode;
+  /** Extra way out shown under one "needs a price" item. */
+  pricingItemExtra?: (item: EstimateOverviewAction) => ReactNode;
   /** UI v5 board (work areas + lines) shown under the summary. */
   board?: ReactNode;
   /** UI v5: cards after the board (site conditions). */
@@ -68,9 +78,15 @@ type EstimateOverviewProps = {
 function ActionItems({
   items,
   onViewWorkArea,
+  openLines = false,
+  itemExtra,
 }: {
   items: readonly EstimateOverviewAction[];
   onViewWorkArea?: (workAreaId: string) => void;
+  /** Pricing items: open the line itself (price and edit) instead of the area. */
+  openLines?: boolean;
+  /** Extra way out for one item (e.g. "Leave it out of this job"). */
+  itemExtra?: (item: EstimateOverviewAction) => ReactNode;
 }) {
   return (
     <ul className="mt-1">
@@ -90,7 +106,20 @@ function ActionItems({
           {item.workAreaName ? (
             <p className="mt-1 text-sm text-foreground/75">{item.workAreaName}</p>
           ) : null}
-          {item.workAreaId && onViewWorkArea ? (
+          {openLines && onViewWorkArea ? (
+            <button
+              type="button"
+              className={reviewActionClassName}
+              data-estimate-review-open-line={item.id}
+              onClick={() => {
+                if (item.workAreaId) onViewWorkArea(item.workAreaId);
+                openBoardLine({ areaId: item.workAreaId, name: item.title, needsPrice: true });
+              }}
+            >
+              Add the price
+              <ArrowRight className="size-4" aria-hidden />
+            </button>
+          ) : item.workAreaId && onViewWorkArea ? (
             <button
               type="button"
               className="mt-2 inline-flex min-h-11 items-center rounded-sm text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
@@ -100,6 +129,7 @@ function ActionItems({
               View work area
             </button>
           ) : null}
+          {itemExtra?.(item)}
         </li>
       ))}
     </ul>
@@ -148,6 +178,7 @@ function EstimateSummaryHead({
   reviewCount,
   ready,
   sitePercent = null,
+  onOpenFirstPrice,
 }: {
   direct: { label: string; value: string } | null;
   hours: string | null;
@@ -155,6 +186,7 @@ function EstimateSummaryHead({
   reviewCount: number;
   ready: boolean;
   sitePercent?: number | null;
+  onOpenFirstPrice?: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3" data-estimate-summary-head>
@@ -182,6 +214,11 @@ function EstimateSummaryHead({
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-warning-soft px-3 text-sm font-semibold text-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-estimate-review-flag
           onClick={() => {
+            // Only prices to add: go straight to the first line that needs one.
+            if (onOpenFirstPrice) {
+              onOpenFirstPrice();
+              return;
+            }
             const card = document.querySelector<HTMLElement>("[data-estimate-overview-actions]");
             const details = card?.querySelector("details");
             if (details) details.open = true;
@@ -273,6 +310,8 @@ export function EstimateOverview({
   productivityProgress = null,
   targetMarginPercent = null,
   siteNote = null,
+  scopeGapAction = null,
+  pricingItemExtra,
   board = null,
   afterBoard = null,
   siteConditionPercent = null,
@@ -383,7 +422,9 @@ export function EstimateOverview({
     model.required.length +
     model.pricingAttention.length +
     (model.primary === "review_productivity" ? 1 : 0) +
-    (model.required.length + model.pricingAttention.length === 0 ? model.issues.missingPriceLineCount : 0);
+    (model.required.length + model.pricingAttention.length === 0 ? model.issues.missingPriceLineCount : 0) +
+    // A requested task with no line needs a decision too (price it or leave it out).
+    model.issues.scopeCoverageGapCount;
   const showActionCentre =
     readyForPricing ||
     showRequiredList ||
@@ -442,9 +483,20 @@ export function EstimateOverview({
           direct={summaryDirect ?? null}
           hours={summaryRows.find((row) => row.id === "labour-hours")?.value ?? null}
           workAreaLine={model.workAreas.summaryLine}
-          reviewCount={model.required.length + model.pricingAttention.length}
+          reviewCount={model.required.length + model.pricingAttention.length + model.issues.scopeCoverageGapCount}
           ready={model.status !== "incomplete" && model.status !== "stale" && model.status !== "pricing_required"}
           sitePercent={siteConditionPercent}
+          onOpenFirstPrice={
+            board &&
+            model.required.length === 0 &&
+            model.issues.scopeCoverageGapCount === 0 &&
+            model.pricingAttention.length > 0
+              ? () => {
+                  const first = model.pricingAttention[0];
+                  openBoardLine({ areaId: first?.workAreaId ?? null, name: first?.title ?? null, needsPrice: true });
+                }
+              : undefined
+          }
         />
         {summaryRows.length > 0 ? (
           <div className="mt-4">
@@ -523,10 +575,22 @@ export function EstimateOverview({
               : `${model.issues.missingPriceLineCount} lines need prices`}
           </p>
         ) : null}
+        {model.issues.missingPriceLineCount > 0 && model.pricingAttention.length === 0 && onViewWorkArea ? (
+          <button
+            type="button"
+            className={reviewActionClassName}
+            data-estimate-review-open-line="missing-price"
+            onClick={() => openBoardLine({ needsPrice: true })}
+          >
+            {model.issues.missingPriceLineCount === 1 ? "Add the price" : "Go to the first one"}
+            <ArrowRight className="size-4" aria-hidden />
+          </button>
+        ) : null}
         {model.scopeGapSummary ? (
-          <p className="mt-1 text-sm font-medium text-foreground" data-estimate-issue="scope-gap">
-            {model.scopeGapSummary}
-          </p>
+          <div data-estimate-issue="scope-gap">
+            <p className="mt-1 text-sm font-medium text-foreground">{model.scopeGapSummary}</p>
+            {scopeGapAction}
+          </div>
         ) : null}
         {model.specificationSummary ? (
           <p className="mt-1 text-sm text-foreground/80" data-estimate-issue="specification">
@@ -565,7 +629,12 @@ export function EstimateOverview({
         {model.pricingAttention.length > 0 ? (
           <div className="mt-3 border-t border-border/70 pt-3" data-estimate-overview-pricing-attention="true">
             <h3 className="text-sm font-semibold text-foreground/80">Pricing Required</h3>
-            <ActionItems items={model.pricingAttention} onViewWorkArea={onViewWorkArea} />
+            <ActionItems
+              items={model.pricingAttention}
+              onViewWorkArea={onViewWorkArea}
+              openLines
+              itemExtra={pricingItemExtra}
+            />
           </div>
         ) : null}
         {model.accuracy.length > 0 ? (

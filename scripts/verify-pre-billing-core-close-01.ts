@@ -398,7 +398,7 @@ assert(
 assert(
   "Edit Job retained",
   editJob.includes("data-assistant-surface=\"edit_job\"") &&
-    specEditor.includes("Substructure assumptions") &&
+    specEditor.includes("Framing sizes") &&
     specEditor.includes("Number of steps") &&
     specEditor.includes("Step width") &&
     !specEditor.includes("Rise count")

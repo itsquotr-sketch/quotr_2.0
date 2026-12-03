@@ -4,6 +4,7 @@ import Link from "next/link";
 import { pricingItemViewModel } from "@/lib/pricing/financial-view-model";
 import type { PricingDocument, PricingItem } from "@/lib/pricing/types";
 import type { QuoteSummary } from "@/lib/quotes/types";
+import { LeavePileReplacementOut } from "@/components/assistant/LeavePileReplacementOut";
 
 export function pricingWorkAreaDomId(workAreaId: string | null): string {
   return `pricing-work-area-${workAreaId ?? "none"}`;
@@ -15,7 +16,8 @@ export function pricingRequiredItems(items: readonly PricingItem[]): PricingItem
 
 type PricingAttentionProps = {
   items: readonly PricingItem[];
-  onJump: (sectionId: string) => void;
+  /** Opens the work area, then the line itself when `itemId` is given. */
+  onJump: (sectionId: string, itemId?: string) => void;
 };
 
 export function PricingAttention({ items, onJump }: PricingAttentionProps) {
@@ -32,13 +34,31 @@ export function PricingAttention({ items, onJump }: PricingAttentionProps) {
           ? "1 line still needs a price. Review it before creating the Quote."
           : `${required.length} lines still need prices. Review them before creating the Quote.`}
       </p>
-      <button
-        type="button"
-        className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
-        onClick={() => onJump(sectionId)}
-      >
-        Go to the first unresolved Work Area
-      </button>
+      {/* UI v5 (2026-12-02): name each line and take the builder to it. */}
+      <ul className="mt-2 space-y-1.5" data-pricing-attention-lines>
+        {required.slice(0, 5).map((item) => (
+          <li key={item.id}>
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-warning-soft/60 px-3 text-left text-sm font-medium text-foreground hover:bg-warning-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              data-pricing-attention-open={item.id}
+              onClick={() => onJump(pricingWorkAreaDomId(item.work_area_id ?? null), item.id)}
+            >
+              <span className="min-w-0 break-words">{item.internal_label || "Line"}</span>
+              <span className="shrink-0 text-sm font-semibold text-[var(--brand-orange)]">Add the price ›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {required.length > 5 ? (
+        <button
+          type="button"
+          className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-orange)]"
+          onClick={() => onJump(sectionId, first?.id)}
+        >
+          Go to the first unresolved Work Area
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -51,6 +71,8 @@ type PricingStatusNoteProps = {
   projectId: string;
   /** Generated lines have prices, and scope is still unresolved. */
   scopeStillOpen?: boolean;
+  /** Requested pile replacement with no priced line: offer to leave it out. */
+  pileGapWorkAreaId?: string | null;
 };
 
 export function PricingStatusNote({
@@ -60,6 +82,7 @@ export function PricingStatusNote({
   quoteSummary = null,
   projectId,
   scopeStillOpen = false,
+  pileGapWorkAreaId = null,
 }: PricingStatusNoteProps) {
   const requiredCount = pricingRequiredItems(items).length;
   const quoteHref = quoteSummary
@@ -112,11 +135,25 @@ export function PricingStatusNote({
 
   if (scopeStillOpen) {
     return (
-      <p className="text-sm leading-5 text-foreground/75" data-pricing-status-note="generated-lines">
-        Generated lines are priced. Scope is still unresolved, so this is not a complete job.
-        Review stays blocked until those tasks are priced or explicitly left out of the job.
-        Hiding a row does not price it or mark it excluded.
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm leading-5 text-foreground/75" data-pricing-status-note="generated-lines">
+          Generated lines are priced. Scope is still unresolved, so this is not a complete job.
+          Review stays blocked until those tasks are priced or explicitly left out of the job.
+          Hiding a row does not price it or mark it excluded.
+        </p>
+        {pileGapWorkAreaId ? (
+          // Owner decision 2026-12-02: the way out, right where the block is.
+          <div className="space-y-2 rounded-xl border border-border/70 bg-card p-3" data-pricing-pile-gap>
+            <p className="text-sm font-medium text-foreground">
+              Pile/post replacement was asked for but has no price.
+            </p>
+            <p className="text-sm text-foreground/75">
+              Add a line with its price in Deck, or leave it out of this job.
+            </p>
+            <LeavePileReplacementOut projectId={projectId} workAreaId={pileGapWorkAreaId} />
+          </div>
+        ) : null}
+      </div>
     );
   }
 

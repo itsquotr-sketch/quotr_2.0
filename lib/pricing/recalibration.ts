@@ -18,6 +18,7 @@ import {
   isManualCommercialRow,
   pricingRowsNeedingReviewNote,
   pricingRowsToRetire,
+  estimateLineIdentities,
   MANUAL_PRESERVED_NOTE,
   matchPricingToEstimateLines,
   pricingDraftReconciliationBlocked,
@@ -32,6 +33,7 @@ import type {
   PricingActionState,
   PricingItem,
 } from "@/lib/pricing/types";
+import { parseRemovedLines, withoutRemovedEstimateLines } from "@/lib/pricing/removed-lines";
 
 type RecalibrationInput = {
   projectId: string;
@@ -139,6 +141,21 @@ async function loadRecalibrationContext(input: RecalibrationInput) {
       .order("sort_order"),
   ]);
 
+  const mappedPricingItems = (pricingItems ?? []).map((row) => mapPricingItem(row));
+  // Lines the builder deleted from this sheet stay deleted (owner decision
+  // 2026-12-02): they are not offered or added back as new lines. A line that
+  // still has a sheet row is kept as usual.
+  const onSheet = new Set(
+    mappedPricingItems
+      .map((item) => item.source_estimate_line_item_id)
+      .filter((id): id is string => Boolean(id))
+  );
+  const estimateLineItems = withoutRemovedEstimateLines(
+    (lineItems ?? []) as EstimateLineItemRow[],
+    onSheet,
+    parseRemovedLines(documentRow.removed_lines)
+  );
+
   return {
     supabase,
     orgId,
@@ -146,8 +163,8 @@ async function loadRecalibrationContext(input: RecalibrationInput) {
     pricingDocumentId,
     document: mapPricingDocument(documentRow),
     estimate,
-    estimateLineItems: (lineItems ?? []) as EstimateLineItemRow[],
-    pricingItems: (pricingItems ?? []).map((row) => mapPricingItem(row)),
+    estimateLineItems,
+    pricingItems: mappedPricingItems,
   };
 }
 
@@ -473,11 +490,13 @@ export async function applyRecalibration(
   }
 
   const estimateScopes = estimateRequirementScopes(estimateLineItems);
+  const estimateIdentities = estimateLineIdentities(estimateLineItems);
   const retireIds = pricingRowsToRetire(
     pricingItems,
     matchedPricingIds,
     estimateIds,
-    estimateScopes
+    estimateScopes,
+    estimateIdentities
   ).filter(
     (id) =>
       !hold.scheduleAllowanceIds.has(id) && !hold.keptAllowanceIds.has(id)
@@ -486,7 +505,8 @@ export async function applyRecalibration(
     pricingItems,
     matchedPricingIds,
     estimateIds,
-    estimateScopes
+    estimateScopes,
+    estimateIdentities
   ).filter(
     (id) =>
       !hold.scheduleAllowanceIds.has(id) && !hold.keptAllowanceIds.has(id)

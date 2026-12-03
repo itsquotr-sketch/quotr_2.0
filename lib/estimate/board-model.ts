@@ -9,6 +9,8 @@ import type {
   WorkAreaBreakdownModel,
 } from "@/lib/assistant/presentation/work-area-breakdown";
 import type { PricingItem } from "@/lib/pricing/types";
+import { removedEstimateLineIds, type LineIdentity, type RemovedLine } from "@/lib/pricing/removed-lines";
+import { pricingItemViewModel } from "@/lib/pricing/financial-view-model";
 
 export type BoardFilter = "all" | "materials" | "labour" | "subbies";
 export type BoardKind = "materials" | "labour" | "subbies" | "other";
@@ -35,6 +37,11 @@ export type BoardLine = {
   marginPercent: number | null;
   hours: number | null;
   needsPrice: boolean;
+  /**
+   * Deleted from this estimate's pricing sheet. The estimate keeps its
+   * generated lines, so the row stays, struck through, and counts for nothing.
+   */
+  removed?: boolean;
   /** The original breakdown line (review notes, productivity actions, etc.). */
   raw: WorkAreaBreakdownLine;
 };
@@ -207,7 +214,9 @@ export function pricingItemWorking(item: PricingItem): string {
 export function applyPricingToBoard(
   areas: readonly BoardArea[],
   items: readonly PricingItem[],
-  isPricingRequired: (item: PricingItem) => boolean
+  isPricingRequired: (item: PricingItem) => boolean,
+  /** Estimate lines deleted from the sheet (see deletedEstimateLineIds). */
+  deletedLineIds: ReadonlySet<string> = new Set()
 ): BoardArea[] {
   const bySource = new Map<string, PricingItem>();
   for (const item of items) {
@@ -274,7 +283,11 @@ export function applyPricingToBoard(
   return areas.map((area) => {
     const lines = area.lines.map((line) => {
       const item = bySource.get(line.id);
-      return item ? toLine(item, line, area) : line;
+      if (item) return toLine(item, line, area);
+      if (deletedLineIds.has(line.id)) {
+        return { ...line, removed: true, needsPrice: false, source: null, cost: null, price: null, marginPercent: null, hours: null };
+      }
+      return line;
     });
     const areaLineIds = new Set(area.lines.map((line) => line.id));
     for (const item of items) {
@@ -305,4 +318,84 @@ export function applyPricingToBoard(
       needsPriceCount: lines.filter((line) => line.needsPrice).length,
     };
   });
+}
+
+/**
+ * Estimate lines the builder deleted from the pricing sheet. Every estimate
+ * line is copied onto the sheet when the sheet is created, so a line missing
+ * from a sheet made from this same estimate was deleted there. A sheet from
+ * an older estimate shares no line ids with it, and nothing is marked.
+ */
+export function deletedEstimateLineIds(input: {
+  estimateLineIds: readonly string[];
+  items: readonly Pick<PricingItem, "source_estimate_line_item_id">[];
+  /** When both are known they must match. */
+  sheetEstimateId?: string | null;
+  estimateId?: string | null;
+  /**
+   * The sheet still holds every line of the estimate it was made from: not
+   * flagged for an update and never updated since (2026-12-02). Once the
+   * estimate changes, new lines can be missing without being deleted, so
+   * only the remembered list (removed_lines) counts.
+   */
+  sheetFresh?: boolean;
+}): Set<string> {
+  if (input.sheetFresh === false) return new Set();
+  if (input.sheetEstimateId && input.estimateId && input.sheetEstimateId !== input.estimateId) {
+    return new Set();
+  }
+  const onSheet = new Set(
+    input.items
+      .map((item) => item.source_estimate_line_item_id)
+      .filter((id): id is string => Boolean(id))
+  );
+  const fromThisEstimate = input.estimateLineIds.some((id) => onSheet.has(id));
+  if (!fromThisEstimate) return new Set();
+  return new Set(input.estimateLineIds.filter((id) => !onSheet.has(id)));
+}
+
+/**
+ * Every estimate line deleted from the pricing sheet: the remembered list
+ * (migration 127, survives the estimate being rebuilt) plus the line-id rule
+ * above for deletions made before that list existed. A line that still has a
+ * sheet row is never counted as deleted.
+ */
+export function sheetDeletedLineIds(input: {
+  estimateLines: readonly (LineIdentity & { readonly id: string })[];
+  items: readonly Pick<PricingItem, "source_estimate_line_item_id">[];
+  removedLines?: readonly RemovedLine[] | null;
+  sheetEstimateId?: string | null;
+  estimateId?: string | null;
+  sheetFresh?: boolean;
+}): Set<string> {
+  const byIds = deletedEstimateLineIds({
+    estimateLineIds: input.estimateLines.map((line) => line.id),
+    items: input.items,
+    sheetEstimateId: input.sheetEstimateId,
+    estimateId: input.estimateId,
+    sheetFresh: input.sheetFresh,
+  });
+  const remembered = removedEstimateLineIds(input.estimateLines, input.removedLines ?? []);
+  const onSheet = new Set(
+    input.items.map((item) => item.source_estimate_line_item_id).filter((id): id is string => Boolean(id))
+  );
+  return new Set([...byIds, ...remembered].filter((id) => !onSheet.has(id)));
+}
+
+/**
+ * Owner decision 2026-12-02: a price entered on the pricing sheet counts.
+ * Estimate lines whose sheet row now has a client price no longer "need a
+ * price" anywhere (estimate review, header, tabs, Pricing). The sheet is what
+ * goes on the quote.
+ */
+export function sheetPricedLineIds(items: readonly PricingItem[]): Set<string> {
+  const ids = new Set<string>();
+  for (const item of items) {
+    const source = item.source_estimate_line_item_id;
+    if (!source) continue;
+    if (pricingItemViewModel(item).pricingRequired) continue;
+    if (!(Number(item.total_sell) > 0)) continue;
+    ids.add(source);
+  }
+  return ids;
 }

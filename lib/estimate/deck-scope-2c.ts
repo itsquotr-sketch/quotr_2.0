@@ -113,10 +113,60 @@ export function pileRetentionPending(params: {
 
 export const PILE_REPLACEMENT_ITEM_KEY = "deck.post_replacement.each";
 
+/**
+ * Owner decision 2026-12-02: requested pile work the builder will not price
+ * can be left out of the job on purpose. "Leave it out" saves this fact as
+ * false; the work then shows as an exclusion, not as an open scope gap.
+ */
+export const DECK_PILE_REPLACEMENT_INCLUDED_FACT_KEY = "deck.pile_replacement_included";
+export const PILE_REPLACEMENT_LEFT_OUT =
+  "Pile/post replacement is left out of this job and is not in this price.";
+/** Owner decision 2026-12-02: "Leave until inspection" is an exclusion, not a gap. */
+export const PILE_LEFT_UNTIL_INSPECTION_EXCLUDED =
+  "Existing piles are left until inspection. Replacing or keeping them is not in this price.";
+export const PILE_SUPPORTS_LEFT_UNTIL_INSPECTION =
+  "New supports, pile installation, hole excavation and concrete are not in this price while existing piles are left until inspection.";
+
+/** The builder chose "Leave it out of this job" for requested pile replacement. */
+export function pileReplacementLeftOut(params: {
+  facts: readonly EstimateFact[];
+  workAreaId: string;
+}): boolean {
+  return (
+    getBooleanFact(
+      factRows(params.facts),
+      params.workAreaId,
+      DECK_PILE_REPLACEMENT_INCLUDED_FACT_KEY
+    ) === false
+  );
+}
+
+/**
+ * The builder chose "Leave until inspection" in Details (saved as "Not sure"
+ * on the replacement fact), as opposed to the question not being answered.
+ */
+export function pileLeftUntilInspection(params: {
+  facts: readonly EstimateFact[];
+  workAreaId: string;
+}): boolean {
+  if (!pileRetentionPending(params)) return false;
+  const row = params.facts.find(
+    (fact) =>
+      fact.key === "deck.pile_or_post_replacement_required" &&
+      fact.work_area_id === params.workAreaId
+  );
+  return typeof row?.value === "string" && row.value.trim().toLowerCase() === "not sure";
+}
+
 export const PILE_REPLACEMENT_QUANTITY_UNKNOWN = "Quantity unknown";
 
 export const PILE_REPLACEMENT_MANUAL_AMOUNT_BLOCK =
   "Name the uncovered work in the client description. Record a company rate, project rate, or subcontractor price in the internal pricing basis. That basis is not printed on the quote, and the amount does not confirm coverage.";
+
+/** The unpriced allowance line that stands for requested pile replacement. */
+export function isPileAllowanceTitle(title: string | null | undefined): boolean {
+  return /^(pile\/post|substructure) replacement allowance$/i.test((title ?? "").trim());
+}
 
 export const PILE_ALLOWANCE_COVERAGE_GAP =
   "Pile replacement was requested. Coverage is unresolved, so neither the each benchmark nor the count-free allowance is in the known total. Removal of existing piles, temporary support, and any other replacement operation stay unresolved. New-pile material, installation, excavation, and concrete do not cover those operations, so this is not a complete price.";

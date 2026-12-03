@@ -34,6 +34,11 @@ import { deckStatedCountPricingBlock } from "@/lib/estimate/deck-stated-count-gu
 import { deckProductivityScopePricingBlock } from "@/lib/estimate/deck-productivity-scope";
 import { assertOrgOwnsActiveProjectForRead } from "@/lib/security/org-ownership-read";
 import { assertOrgOwnsPricingDocument } from "@/lib/security/org-ownership";
+import { deletedEstimateLineIds, sheetPricedLineIds } from "@/lib/estimate/board-model";
+import { parseRemovedLines, removedEstimateLineIds } from "@/lib/pricing/removed-lines";
+import { parseStringArray } from "@/lib/pricing/calculations";
+import { parseLineItemNotes } from "@/lib/estimate/line-item-metadata";
+import { isPileAllowanceTitle, PILE_ALLOWANCE_COVERAGE_GAP, PILE_REPLACEMENT_ITEM_KEY } from "@/lib/estimate/deck-scope-2c";
 
 export async function getLatestPricingSummaryWithContext(
   auth: AuthOrgContext,
@@ -104,6 +109,8 @@ async function getProjectWorkspaceTabContextUncached(
   namedScopeReviewBlock: string | null;
   scopeCoverageGapCount: number | null;
   unresolvedSpecificationCount: number | null;
+  /** Deck whose requested pile replacement has no priced line (can be left out). */
+  pileCoverageGapWorkAreaId: string | null;
 }> {
   const ownedProject = await assertOrgOwnsActiveProjectForRead(auth, projectId);
   if ("error" in ownedProject) {
@@ -117,6 +124,7 @@ async function getProjectWorkspaceTabContextUncached(
       namedScopeReviewBlock: null,
       scopeCoverageGapCount: null,
       unresolvedSpecificationCount: null,
+      pileCoverageGapWorkAreaId: null,
     };
   }
 
@@ -126,7 +134,7 @@ async function getProjectWorkspaceTabContextUncached(
       ? Promise.resolve(options.pricingSummary ?? null)
       : getLatestPricingSummaryWithContext(auth, projectId));
 
-  const [pricingSummary, estimateResult, missingPriceLinesResult] = await Promise.all([
+  const [pricingSummary, estimateResult, missingPriceLinesResult, estimateLineIdsResult] = await Promise.all([
     pricingSummaryPromise,
     auth.supabase
       .from("estimates")
@@ -136,12 +144,18 @@ async function getProjectWorkspaceTabContextUncached(
       .maybeSingle(),
     auth.supabase
       .from("estimate_line_items")
-      .select("project_id, rate_source, notes")
+      .select("id, project_id, rate_source, notes, work_area_id, component_key, label")
       .eq("project_id", projectId)
       .eq("org_id", auth.orgId)
       .or(
         "rate_source.eq.missing,rate_source.ilike.%pricing required%,rate_source.ilike.%rate required%"
       ),
+    // Ids only: tells whether the pricing sheet was made from this estimate.
+    auth.supabase
+      .from("estimate_line_items")
+      .select("id")
+      .eq("project_id", projectId)
+      .eq("org_id", auth.orgId),
   ]);
 
   const quantityConflictDetail = estimateResult.data?.id
@@ -161,18 +175,101 @@ async function getProjectWorkspaceTabContextUncached(
   const pricedFenceNotes = pricingSummary
     ? await auth.supabase
         .from("pricing_items")
-        .select("notes_internal")
+        .select("*")
         .eq("pricing_document_id", pricingSummary.id)
         .eq("org_id", auth.orgId)
-    : { data: [] as { notes_internal: string | null }[], error: null };
+    : {
+        data: [] as { notes_internal: string | null; source_estimate_line_item_id: string | null }[],
+        error: null,
+      };
+  // UI v5 (2026-12-02): a line deleted on the pricing sheet made from this
+  // estimate no longer needs a price (same rule as the Estimate line list).
+  // Lines remembered as deleted on this sheet (migration 127). Absent
+  // before the migration: then only the line-id rule applies.
+  const removedLinesResult = pricingSummary
+    ? await auth.supabase
+        .from("pricing_documents")
+        .select("removed_lines, needs_recalibration, recalibrated_at")
+        .eq("id", pricingSummary.id)
+        .eq("org_id", auth.orgId)
+        .maybeSingle()
+    : null;
+  const removedLines =
+    removedLinesResult && !removedLinesResult.error
+      ? parseRemovedLines((removedLinesResult.data as { removed_lines?: unknown } | null)?.removed_lines)
+      : [];
+  const sheetItems = (pricedFenceNotes.data ?? []).map((row) => ({
+    source_estimate_line_item_id: row.source_estimate_line_item_id ?? null,
+  }));
+  const sheetDeletedLineIds =
+    pricedFenceNotes.error || estimateLineIdsResult.error
+      ? new Set<string>()
+      : new Set([
+          ...deletedEstimateLineIds({
+            estimateLineIds: (estimateLineIdsResult.data ?? []).map((row) => row.id as string),
+            items: sheetItems,
+            sheetFresh: Boolean(
+              removedLinesResult &&
+                !removedLinesResult.error &&
+                !(removedLinesResult.data as { needs_recalibration?: boolean } | null)?.needs_recalibration &&
+                !(removedLinesResult.data as { recalibrated_at?: string | null } | null)?.recalibrated_at
+            ),
+          }),
+          ...[
+            ...removedEstimateLineIds(
+              (missingPriceLinesResult.data ?? []).map((row) => ({
+                id: row.id as string,
+                notes: (row.notes as string | null) ?? null,
+                work_area_id: (row.work_area_id as string | null) ?? null,
+                component_key: (row.component_key as string | null) ?? null,
+                label: (row.label as string | null) ?? "",
+              })),
+              removedLines
+            ),
+          ].filter((id) => !sheetItems.some((item) => item.source_estimate_line_item_id === id)),
+        ]);
+  // A line priced on the sheet counts as priced (owner decision 2026-12-02).
+  const pricedOnSheet = pricedFenceNotes.error
+    ? new Set<string>()
+    : sheetPricedLineIds((pricedFenceNotes.data ?? []).map((row) => mapPricingItem(row as Record<string, unknown>)));
+  const pileCoveredOnSheet = (missingPriceLinesResult.data ?? []).some(
+    (row) => isPileAllowanceTitle((row as { label?: string | null }).label) && pricedOnSheet.has(row.id as string)
+  );
+  const missingInfo = pileCoveredOnSheet
+    ? parseStringArray(estimateResult.data?.missing_info).filter(
+        (note) => note.trim() !== PILE_ALLOWANCE_COVERAGE_GAP
+      )
+    : estimateResult.data?.missing_info;
+  const missingStillOnSheet = (missingPriceLinesResult.data ?? []).filter(
+    (row) => !sheetDeletedLineIds.has(row.id as string) && !pricedOnSheet.has(row.id as string)
+  );
   const openMissingLines = pricedFenceNotes.error
-    ? (missingPriceLinesResult.data ?? [])
+    ? missingStillOnSheet
     : omitFenceScopesClearedByManualPrice(
-        missingPriceLinesResult.data ?? [],
+        missingStillOnSheet,
         (pricedFenceNotes.data ?? []).map((row) => row.notes_internal)
       );
 
+  // Requested pile replacement with no priced line: the Price page offers
+  // "Leave it out of this job" for that deck (owner decision 2026-12-02).
+  let pileCoverageGapWorkAreaId: string | null = null;
+  if (parseStringArray(estimateResult.data?.missing_info).includes(PILE_ALLOWANCE_COVERAGE_GAP)) {
+    const { data: allowanceRows } = await auth.supabase
+      .from("estimate_line_items")
+      .select("work_area_id, notes")
+      .eq("project_id", projectId)
+      .eq("org_id", auth.orgId)
+      .ilike("label", "%replacement allowance%");
+    const allowance = (allowanceRows ?? []).find(
+      (row) =>
+        row.work_area_id &&
+        parseLineItemNotes(row.notes as string | null).metadata.itemKey === PILE_REPLACEMENT_ITEM_KEY
+    );
+    pileCoverageGapWorkAreaId = (allowance?.work_area_id as string | undefined) ?? null;
+  }
+
   return {
+    pileCoverageGapWorkAreaId,
     hasEstimate: Boolean(estimateResult.data),
     estimateIsStale: estimateResult.data?.is_stale ?? false,
     quantityConflictDetail,
@@ -185,13 +282,20 @@ async function getProjectWorkspaceTabContextUncached(
       : missingRateReviewBlockFromLines(openMissingLines),
     namedScopeReviewBlock: estimateResult.error
       ? null
-      : namedUnresolvedScopeReviewBlock(estimateResult.data?.missing_info),
+      : namedUnresolvedScopeReviewBlock(missingInfo),
     scopeCoverageGapCount: estimateResult.error
       ? null
-      : scopeGapCountFromNotices(estimateResult.data?.missing_info),
+      : scopeGapCountFromNotices(
+          // 2026-12-02: the pile note and its unpriced allowance are one decision.
+          openMissingLines.some((row) => isPileAllowanceTitle((row as { label?: string | null }).label))
+            ? parseStringArray(estimateResult.data?.missing_info).filter(
+                (note) => note.trim() !== PILE_ALLOWANCE_COVERAGE_GAP
+              )
+            : missingInfo
+        ),
     unresolvedSpecificationCount: estimateResult.error
       ? null
-      : specificationCountFromNotices(estimateResult.data?.missing_info),
+      : specificationCountFromNotices(missingInfo),
   };
 }
 

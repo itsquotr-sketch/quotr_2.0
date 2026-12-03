@@ -53,14 +53,14 @@ check("A14 brief persist unchanged", capture.includes("onBriefPersist?.(event.ta
 // --- Slice B: Here's the work I found
 const plan = read("components/assistant/job-plan/JobPlanPanel.tsx");
 const card = read("components/assistant/job-plan/JobPlanWorkAreaCard.tsx");
-// UI v5 feedback: the step bar above already says the step, so the panel keeps only the counts.
-check("B1 step intro with counts", plan.includes("data-job-plan-counts") && plan.includes("items to confirm"));
-check("B2 intro hidden once confirmed or editing", plan.includes("const showIntro = !submitted && !workspaceEditing && !focusWorkAreaId;"));
+// Work list v2: one short line, only while the list can be changed.
+check("B1 one-line intro", plan.includes("Quotr prices only what is marked Yes.") && !plan.includes("data-job-plan-counts"));
+check("B2 intro hidden when read-only", plan.includes("{interactive ? (") && plan.includes("data-job-plan-intro"));
 check("B3 work cards render before preliminaries", plan.indexOf("<JobPlanWorkAreaCardView") < plan.indexOf("data-job-plan-preliminaries-after-work"));
-check("B4 continue action unchanged", plan.includes("onClick={onContinue}") && plan.includes("disabled={plan.cards.length === 0 || isSaving}"));
+check("B4 confirm waits for rows still to answer", plan.includes("onClick={onContinue}") && plan.includes("disabled={plan.cards.length === 0 || isSaving || toConfirmCount > 0}") && plan.includes("more to continue"));
 check("B5 card status tag", card.includes('data-job-plan-card-status="confirm"') && card.includes('data-job-plan-card-status="ready"'));
-check("B6 need-to-confirm shown before included", card.indexOf("data-job-plan-check\n") < card.indexOf("data-job-plan-included") || card.indexOf("data-job-plan-check\r\n") < card.indexOf("data-job-plan-included"));
-check("B7 scope toggles and remove confirm unchanged", card.includes("onToggle(\"INCLUDED\")") && card.includes("data-job-plan-remove-confirm") && card.includes("data-job-plan-overflow"));
+check("B6 one list, rows keep their place", card.includes("data-job-plan-list") && card.includes("initialOrder") && !card.includes("data-job-plan-included"));
+check("B7 Yes / No on every row, remove confirm unchanged", card.includes('data-scope-choice={value === "INCLUDED" ? "included" : "not-included"}') && card.includes("data-job-plan-remove-confirm") && card.includes("data-job-plan-overflow"));
 
 // --- Contract E: a failed save must not look selected
 const before = { q1: "Yes", q2: ["Kwila"] as string[] | string };
@@ -84,8 +84,9 @@ const conditions = read("components/assistant/ProjectConditionsBlock.tsx");
 const clarify = read("components/assistant/clarify/ClarifyPanel.tsx");
 check("C6 impact bar in every conditions view", (conditions.match(/<SiteConditionsImpact constraints=\{knownConstraints\} \/>/g) ?? []).length === 3);
 check("C7 impact reads the real G5 rules", read("lib/project-conditions/labour-impact.ts").includes("getLabourAdjustmentParts"));
-check("C8 one current question marker", clarify.includes("data-clarify-current") && (clarify.match(/current=\{currentCandidateId === candidate\.id\}/g) ?? []).length === 2);
-check("C9 save handlers unchanged", clarify.includes("onAnswerBoolean={wrapBoolean}") && clarify.includes("onAnswerValue={wrapValue}"));
+// Details cards (2026-12-02): every question goes through one render path.
+check("C8 one current question marker", clarify.includes("data-clarify-current") && (clarify.match(/current=\{currentCandidateId === candidate\.id \|\| changingId === candidate\.id\}/g) ?? []).length === 1);
+check("C9 save handlers unchanged", clarify.includes("wrapBoolean(answered, presentation);") && clarify.includes("wrapValue(answered, value);"));
 
 // --- Open site conditions warning (owner decision 2026-11-26)
 const k = (key: string, value: unknown) => ({ key, value });

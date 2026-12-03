@@ -50,6 +50,8 @@ const DECK_CLIENT_EXCLUSIONS: Record<string, string> = {
   "deck.steps_included": "Stairs",
   "deck.balustrade_required": "Balustrade",
   "deck.painting_included": "Painting",
+  // Owner decision 2026-12-02: requested pile work left out of the job.
+  "deck.pile_replacement_included": "Pile/post replacement",
 };
 
 function hasIndependentPaintingScope(
@@ -90,6 +92,14 @@ export function explicitJobExclusionLines(
     }
     const deckLabel = DECK_CLIENT_EXCLUSIONS[fact.key];
     if (deckLabel && isExplicitFalse(fact.value)) addLine(lines, deckLabel);
+    // Owner decision 2026-12-02: "Leave until inspection" is a stated exclusion.
+    if (
+      fact.key === "deck.pile_or_post_replacement_required" &&
+      typeof fact.value === "string" &&
+      fact.value.trim().toLowerCase() === "not sure"
+    ) {
+      addLine(lines, "Existing pile replacement or retention (left until inspection)");
+    }
     if (fact.key.endsWith(".coverage_note") && typeof fact.value === "string") {
       const match = fact.value.match(/Excluded trades:\s*([^.]+)/i);
       if (!match?.[1]) continue;

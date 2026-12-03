@@ -893,14 +893,14 @@ export function EstimatePanel({
                   ? postHolePrompt
                     ? liveReadiness?.emptyTitle ?? "Finish the open details before estimating."
                     : liveReadiness?.emptyTitle
-                  : "Review the work Quotr found"
+                  : "Check the work first"
               }
               nextActionLabel={
                 workAreasConfirmed
                   ? postHolePrompt
                     ? null
                     : liveReadiness?.emptyNext ?? null
-                  : "Confirm the Work Areas to continue."
+                  : "Answer each row, then select Confirm work."
               }
               actionLabel={postHolePrompt}
               onNextAction={postHolePrompt ? onFinishPostHoles : undefined}
@@ -1641,7 +1641,7 @@ export function EstimatePanel({
             : canGenerateEstimate || detailsPhase === "ready"
               ? "Ready to generate your draft estimate"
               : !workAreasConfirmed
-                ? "Review the work Quotr found"
+                ? "Check the work first"
                 : liveReadiness
                   ? postHolePrompt ?? liveReadiness.description
                   : "Finish the open details before estimating."}

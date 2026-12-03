@@ -200,6 +200,42 @@ function requirementScope(
   return scope || null;
 }
 
+/**
+ * Stable identity of a generated line when its estimate link is gone
+ * (2026-12-02). Rebuilding an estimate replaces every line id and the
+ * database clears each pricing row's link; most lines carry no scope key, so
+ * "Update pricing" matched nothing and added every line again (a doubled
+ * sheet). Work area + component + name identifies the same line again.
+ */
+export function lineIdentityKey(input: {
+  work_area_id: string | null | undefined;
+  component_key?: string | null | undefined;
+  label: string | null | undefined;
+}): string {
+  const label = (input.label ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  return `${input.work_area_id ?? ""}|${input.component_key ?? ""}|${label}`;
+}
+
+/** A row created from an estimate line (it carries the line metadata). */
+export function isGeneratedPricingRow(item: PricingItem): boolean {
+  return (item.notes_internal ?? "").includes("__quotr_meta__:");
+}
+
+export function pricingRowIdentity(item: PricingItem): string | null {
+  if (!isGeneratedPricingRow(item)) return null;
+  return lineIdentityKey({
+    work_area_id: item.work_area_id,
+    component_key: item.component_key,
+    label: item.internal_label,
+  });
+}
+
+export function estimateLineIdentities(
+  estimateLineItems: readonly EstimateLineItemRow[]
+): Set<string> {
+  return new Set(estimateLineItems.map((line) => lineIdentityKey(line)));
+}
+
 export function isManualCommercialRow(item: PricingItem): boolean {
   if (item.manually_edited) return true;
   return parseLineItemNotes(item.notes_internal).metadata.pricingSource === "user_override";
@@ -225,7 +261,13 @@ export function estimateRequirementScopes(
 export function generatedRowLostItsRequirement(
   item: PricingItem,
   estimateIds: ReadonlySet<string>,
-  estimateScopes: ReadonlySet<string>
+  estimateScopes: ReadonlySet<string>,
+  /**
+   * Identities of the estimate lines. Callers only ask about unmatched rows,
+   * and an unmatched line would have taken this row, so an unedited generated
+   * row with one of these identities is a leftover duplicate (2026-12-02).
+   */
+  estimateIdentities?: ReadonlySet<string>
 ): boolean {
   if (isManualCommercialRow(item)) return false;
   const scope = requirementScope(item.notes_internal);
@@ -233,6 +275,10 @@ export function generatedRowLostItsRequirement(
   const sourceLive = sourceId != null && estimateIds.has(sourceId);
   if (sourceLive) return false;
   if (scope && estimateScopes.has(scope)) return false;
+  if (!scope && sourceId == null && estimateIdentities) {
+    const identity = pricingRowIdentity(item);
+    if (identity && estimateIdentities.has(identity)) return true;
+  }
   return Boolean(scope) || sourceId != null;
 }
 
@@ -240,13 +286,14 @@ export function pricingRowsToRetire(
   pricingItems: readonly PricingItem[],
   matchedIds: ReadonlySet<string>,
   estimateIds: ReadonlySet<string>,
-  estimateScopes: ReadonlySet<string>
+  estimateScopes: ReadonlySet<string>,
+  estimateIdentities?: ReadonlySet<string>
 ): string[] {
   return pricingItems
     .filter(
       (item) =>
         !matchedIds.has(item.id) &&
-        generatedRowLostItsRequirement(item, estimateIds, estimateScopes)
+        generatedRowLostItsRequirement(item, estimateIds, estimateScopes, estimateIdentities)
     )
     .map((item) => item.id);
 }
@@ -255,13 +302,14 @@ export function pricingRowsNeedingReviewNote(
   pricingItems: readonly PricingItem[],
   matchedIds: ReadonlySet<string>,
   estimateIds: ReadonlySet<string>,
-  estimateScopes: ReadonlySet<string>
+  estimateScopes: ReadonlySet<string>,
+  estimateIdentities?: ReadonlySet<string>
 ): string[] {
   return pricingItems
     .filter(
       (item) =>
         !matchedIds.has(item.id) &&
-        !generatedRowLostItsRequirement(item, estimateIds, estimateScopes) &&
+        !generatedRowLostItsRequirement(item, estimateIds, estimateScopes, estimateIdentities) &&
         item.recalibration_note !== REVIEW_RETAINED_NOTE
     )
     .map((item) => item.id);
@@ -358,6 +406,7 @@ export function matchPricingToEstimateLines(
 
   const bySourceId = new Map<string, PricingItem>();
   const byScope = new Map<string, PricingItem>();
+  const byIdentity = new Map<string, PricingItem[]>();
 
   for (const item of pricingItems) {
     if (
@@ -370,6 +419,12 @@ export function matchPricingToEstimateLines(
     if (scope && !byScope.has(scope)) {
       byScope.set(scope, item);
     }
+    const liveSource =
+      item.source_estimate_line_item_id != null &&
+      estimateIds.has(item.source_estimate_line_item_id);
+    // Rows with a requirement scope bind to that requirement only, never by name.
+    const identity = liveSource || scope ? null : pricingRowIdentity(item);
+    if (identity) byIdentity.set(identity, [...(byIdentity.get(identity) ?? []), item]);
   }
 
   for (const lineItem of estimateLineItems) {
@@ -385,6 +440,13 @@ export function matchPricingToEstimateLines(
       if (scopeMatch && !usedPricingIds.has(scopeMatch.id)) {
         match = scopeMatch;
       }
+    }
+
+    // Link lost and no scope key (e.g. after the estimate was rebuilt):
+    // the same generated line by work area + component + name.
+    if (!match) {
+      const queue = byIdentity.get(lineIdentityKey(lineItem)) ?? [];
+      match = queue.find((item) => !usedPricingIds.has(item.id)) ?? null;
     }
 
     if (match) {
@@ -511,9 +573,10 @@ export function buildRecalibrationPreviewData(
   }
 
   const estimateScopes = estimateRequirementScopes(estimateLineItems);
+  const estimateIdentities = estimateLineIdentities(estimateLineItems);
   for (const item of pricingItems) {
     if (matchedPricingIds.has(item.id)) continue;
-    if (generatedRowLostItsRequirement(item, estimateIds, estimateScopes)) {
+    if (generatedRowLostItsRequirement(item, estimateIds, estimateScopes, estimateIdentities)) {
       summary.orphaned += 1;
       items.push({
         classification: "orphaned",

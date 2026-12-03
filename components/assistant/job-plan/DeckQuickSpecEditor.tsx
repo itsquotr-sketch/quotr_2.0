@@ -1,7 +1,7 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useState } from "react";
+
 import {
   jobPlanBoolean,
   jobPlanNumber,
@@ -9,7 +9,11 @@ import {
 } from "@/lib/assistant/job-plan/facts";
 import { deckStepsIncluded } from "@/lib/estimate/deck-steps-physical";
 import type { EstimateFact } from "@/lib/estimate/types";
-import type { ReactNode } from "react";
+import {
+  ChoiceField,
+  NumberField,
+  SpecSection,
+} from "@/components/assistant/job-plan/QuickSpecFields";
 
 export type QuickSpecFactWrite = (input: {
   workAreaId: string;
@@ -19,17 +23,6 @@ export type QuickSpecFactWrite = (input: {
   valueType: "number" | "select" | "text";
   nestedItemId?: string | null;
 }) => void | Promise<unknown>;
-
-function Group({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="space-y-2 rounded-lg border border-border/60 p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
-      <div className="grid gap-3">{children}</div>
-    </div>
-  );
-}
 
 export function DeckQuickSpecEditor({
   workAreaId,
@@ -83,215 +76,140 @@ export function DeckQuickSpecEditor({
     jobPlanString(facts, workAreaId, "deck.fascia_material") ?? "";
   const stepWidth = jobPlanNumber(facts, workAreaId, "deck.step_width_m");
   const stepCount = jobPlanNumber(facts, workAreaId, "deck.step_count");
+  const commonWidth = width === 90 || width === 140;
+  const [otherWidth, setOtherWidth] = useState(width != null && !commonWidth);
+
+  const save = (
+    key: string,
+    label: string,
+    value: string | number,
+    valueType: "number" | "select"
+  ) => onSpecFact?.({ workAreaId, key, label, value, valueType });
+
+  const MATERIALS = [
+    ["Treated Pine", "Treated pine"],
+    ["Hardwood", "Hardwood"],
+    ["Kwila", "Kwila"],
+    ["Composite", "Composite"],
+  ] as const;
 
   return (
-    <div className="grid gap-3">
-      <Group title="Decking">
-        <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`deck-material-${workAreaId}`}>Deck board material</Label>
-          <select
-            id={`deck-material-${workAreaId}`}
-            className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
-            value={material}
-            onChange={(event) =>
-              onSpecFact?.({
-                workAreaId,
-                key: "deck.board_material",
-                label: "Decking board material",
-                value: event.target.value,
-                valueType: "select",
-              })
+    <div className="grid gap-4" data-deck-sizes-materials>
+      <SpecSection title="Decking boards">
+        <ChoiceField
+          id={`deck-material-${workAreaId}`}
+          label="Material"
+          value={material}
+          options={MATERIALS}
+          onChoose={(value) => save("deck.board_material", "Decking board material", value, "select")}
+        />
+        <ChoiceField
+          id={`deck-width-${workAreaId}`}
+          label="Board width"
+          value={otherWidth ? "other" : width != null ? String(width) : ""}
+          options={[
+            ["90", "90 mm"],
+            ["140", "140 mm"],
+            ["other", "Other"],
+          ]}
+          onChoose={(value) => {
+            if (value === "other") {
+              setOtherWidth(true);
+              return false;
             }
-          >
-            <option value="">Not set</option>
-            <option value="Treated Pine">Treated Pine</option>
-            <option value="Hardwood">Hardwood</option>
-            <option value="Kwila">Kwila</option>
-            <option value="Composite">Composite</option>
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`deck-width-${workAreaId}`}>Board width (mm)</Label>
-          <Input className="h-11 md:h-9"
-            id={`deck-width-${workAreaId}`}
-            type="number"
-            inputMode="numeric"
-            defaultValue={width ?? ""}
-            onBlur={(event) => {
-              const next = Number(event.target.value);
-              if (!Number.isFinite(next)) return;
-              onSpecFact?.({
-                workAreaId,
-                key: "deck.board_width_mm",
-                label: "Decking board width",
-                value: next,
-                valueType: "number",
-              });
-            }}
+            setOtherWidth(false);
+            return save("deck.board_width_mm", "Decking board width", Number(value), "number");
+          }}
+        />
+        {otherWidth ? (
+          <NumberField
+            id={`deck-width-other-${workAreaId}`}
+            label="Other board width"
+            unit="mm"
+            integer
+            value={commonWidth ? null : width}
+            placeholder="e.g. 120"
+            onSave={(value) => save("deck.board_width_mm", "Decking board width", value, "number")}
           />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`deck-height-${workAreaId}`}>Height (m)</Label>
-          <Input className="h-11 md:h-9"
-            id={`deck-height-${workAreaId}`}
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            defaultValue={height ?? ""}
-            onBlur={(event) => {
-              const next = Number(event.target.value);
-              if (!Number.isFinite(next)) return;
-              onSpecFact?.({
-                workAreaId,
-                key: "deck.height_m",
-                label: "Deck height",
-                value: next,
-                valueType: "number",
-              });
-            }}
-          />
-        </div>
-      </Group>
+        ) : null}
+      </SpecSection>
+
+      <SpecSection title="Deck height" hint="From the ground to the top of the deck boards.">
+        <NumberField
+          id={`deck-height-${workAreaId}`}
+          label="Height"
+          unit="m"
+          step="0.01"
+          value={height}
+          placeholder="e.g. 0.6"
+          onSave={(value) => save("deck.height_m", "Deck height", value, "number")}
+        />
+      </SpecSection>
 
       {substructure ? (
-        <details className="rounded-lg border border-border/60 p-3" data-deck-substructure-assumptions>
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Substructure assumptions
-          </summary>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Estimating assumptions for pricing. Not a structural design.
-          </p>
-          <div className="mt-3 grid gap-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`deck-joist-${workAreaId}`}>Joists</Label>
-            <select
+        <SpecSection
+          title="Framing sizes"
+          hint="Quotr prices standard sizes. Change them only if you know the job needs bigger timber. This is for pricing, not an engineering design."
+        >
+          <div data-deck-substructure-assumptions className="grid gap-3">
+            <ChoiceField
               id={`deck-joist-${workAreaId}`}
-              className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
-              value={joist}
-              onChange={(event) =>
-                onSpecFact?.({
-                  workAreaId,
-                  key: "deck.joist_section",
-                  label: "Joist section",
-                  value: event.target.value,
-                  valueType: "select",
-                })
-              }
-            >
-              <option value="">90×45 H3.2 (estimating default)</option>
-              <option value="90x45">90×45 H3.2</option>
-              <option value="140x45">140×45 H3.2</option>
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`deck-bearer-${workAreaId}`}>Bearers</Label>
-            <select
+              label="Joists"
+              value={joist === "" ? "90x45" : joist}
+              options={[
+                ["90x45", "90×45 H3.2 (standard)"],
+                ["140x45", "140×45 H3.2"],
+              ]}
+              onChoose={(value) => save("deck.joist_section", "Joist section", value, "select")}
+            />
+            <ChoiceField
               id={`deck-bearer-${workAreaId}`}
-              className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
-              value={bearer}
-              onChange={(event) =>
-                onSpecFact?.({
-                  workAreaId,
-                  key: "deck.bearer_section",
-                  label: "Bearer section",
-                  value: event.target.value,
-                  valueType: "select",
-                })
-              }
-            >
-              <option value="">140×45 H3.2 (estimating default)</option>
-              <option value="140x45">140×45 H3.2</option>
-              <option value="190x45">190×45 H3.2</option>
-            </select>
+              label="Bearers"
+              value={bearer === "" ? "140x45" : bearer}
+              options={[
+                ["140x45", "140×45 H3.2 (standard)"],
+                ["190x45", "190×45 H3.2"],
+              ]}
+              onChoose={(value) => save("deck.bearer_section", "Bearer section", value, "select")}
+            />
+            <p className="text-xs text-muted-foreground">Post size is chosen with the post holes in Details.</p>
           </div>
-          <p className="text-sm text-foreground">
-            Post size is chosen in Post holes. Joist and bearer sizes here are estimating assumptions, not a structural selection.
-          </p>
-          </div>
-        </details>
+        </SpecSection>
       ) : null}
 
       {fascia ? (
-        <Group title="Fascia">
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`deck-fascia-${workAreaId}`}>Fascia material</Label>
-            <select
-              id={`deck-fascia-${workAreaId}`}
-              className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
-              value={fasciaMaterial}
-              onChange={(event) =>
-                onSpecFact?.({
-                  workAreaId,
-                  key: "deck.fascia_material",
-                  label: "Fascia material",
-                  value: event.target.value,
-                  valueType: "select",
-                })
-              }
-            >
-              <option value="">Inherit deck boards</option>
-              <option value="Treated Pine">Treated Pine</option>
-              <option value="Hardwood">Hardwood</option>
-              <option value="Kwila">Kwila</option>
-              <option value="Composite">Composite</option>
-            </select>
-          </div>
-        </Group>
+        <SpecSection title="Fascia boards">
+          <ChoiceField
+            id={`deck-fascia-${workAreaId}`}
+            label="Material"
+            value={fasciaMaterial}
+            options={[["", "Same as decking"], ...MATERIALS]}
+            onChoose={(value) => save("deck.fascia_material", "Fascia material", value, "select")}
+          />
+        </SpecSection>
       ) : null}
 
       {steps ? (
-        <Group title="Steps">
-          <p className="text-xs text-muted-foreground">
-            Quotr assumes evenly spaced steps based on the deck height.
-          </p>
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`deck-step-count-${workAreaId}`}>Number of steps</Label>
-            <Input className="h-11 md:h-9"
-              id={`deck-step-count-${workAreaId}`}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              defaultValue={stepCount != null && stepCount > 0 ? stepCount : ""}
-              placeholder="Auto from height"
-              onBlur={(event) => {
-                const raw = event.target.value.trim();
-                if (!raw) return;
-                const next = Number(raw);
-                if (!Number.isFinite(next) || next <= 0) return;
-                onSpecFact?.({
-                  workAreaId,
-                  key: "deck.step_count",
-                  label: "Number of steps",
-                  value: next,
-                  valueType: "number",
-                });
-              }}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`deck-step-width-${workAreaId}`}>Step width (m)</Label>
-            <Input className="h-11 md:h-9"
-              id={`deck-step-width-${workAreaId}`}
-              type="number"
-              inputMode="decimal"
-              step="0.01"
-              min="0.1"
-              defaultValue={stepWidth ?? ""}
-              placeholder="1.0 if unknown"
-              onBlur={(event) => {
-                const next = Number(event.target.value);
-                if (!Number.isFinite(next) || next <= 0) return;
-                onSpecFact?.({
-                  workAreaId,
-                  key: "deck.step_width_m",
-                  label: "Step width",
-                  value: next,
-                  valueType: "number",
-                });
-              }}
-            />
-          </div>
-        </Group>
+        <SpecSection title="Steps" hint="Leave the number empty and Quotr works it out from the deck height.">
+          <NumberField
+            id={`deck-step-count-${workAreaId}`}
+            label="Number of steps"
+            unit="steps"
+            integer
+            value={stepCount != null && stepCount > 0 ? stepCount : null}
+            placeholder="Auto"
+            onSave={(value) => save("deck.step_count", "Number of steps", value, "number")}
+          />
+          <NumberField
+            id={`deck-step-width-${workAreaId}`}
+            label="Step width"
+            unit="m"
+            step="0.01"
+            value={stepWidth}
+            placeholder="1.0"
+            onSave={(value) => save("deck.step_width_m", "Step width", value, "number")}
+          />
+        </SpecSection>
       ) : null}
     </div>
   );

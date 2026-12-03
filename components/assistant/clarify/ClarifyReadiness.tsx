@@ -1,7 +1,11 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
+import {
+  CLARIFY_DOCK_CLASS,
+  trackClarifyDock,
+} from "@/components/assistant/clarify/create-estimate-dock";
 import { ActionFooter } from "@/components/ui/action-footer";
 import { Button } from "@/components/ui/button";
 import { createWallTypeId } from "@/lib/estimate/internal-walls-wall-types";
@@ -16,9 +20,7 @@ import { createEstimateActionLabel } from "@/lib/assistant/clarify/interaction";
 import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-labels";
 import { PREMIUM } from "@/lib/ui/premium";
 import {
-  mobileActionDockClass,
   mobileActionFlowClass,
-  mobileActionInnerClass,
   mobileNavBottomClass,
 } from "@/components/layout/mobile-nav-metrics";
 import { cn } from "@/lib/utils";
@@ -594,15 +596,30 @@ export function ClarifyReadinessCard({
       ) : null}
 
       {onEstimateNow ? (
+      // UI v5 (2026-12-02): the same docked bar as the Details questions, so
+      // "ready" looks and sits the same. As a sticky bar here it covered the
+      // Known list on phones.
       <div
-        className={cn(
-          "sticky z-30 border-t border-border bg-background px-3",
-          mobileActionDockClass,
-          mobileActionInnerClass,
-          "md:bottom-0"
-        )}
+        className={CLARIFY_DOCK_CLASS}
         data-clarify-cta-bar=""
+        data-clarify-cta-docked=""
+        ref={trackClarifyDock}
       >
+        {!readiness.blocksEstimate && !isGenerating ? (
+          <p
+            className="mb-2 flex items-center gap-2 text-sm font-medium text-emerald-800 dark:text-emerald-300"
+            data-clarify-cta-status="done"
+            role="status"
+          >
+            <span
+              aria-hidden
+              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+            >
+              <Check className="size-3" strokeWidth={3} />
+            </span>
+            All set. Ready to create.
+          </p>
+        ) : null}
         <Button
           type="button"
           className="min-h-11 w-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"

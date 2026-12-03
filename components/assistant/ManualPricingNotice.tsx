@@ -31,6 +31,8 @@ type ManualPricingScopeFormProps = {
   error?: string | null;
   submitLabel?: string;
   submitHint?: string | null;
+  /** The surrounding dialog already explains manual pricing. */
+  hideNotice?: boolean;
   onContinue: (input: {
     name: string;
     scopeDescription: string;
@@ -45,6 +47,7 @@ export function ManualPricingScopeForm({
   error = null,
   submitLabel = "Continue with manual pricing",
   submitHint = null,
+  hideNotice = false,
   onContinue,
 }: ManualPricingScopeFormProps) {
   const [name, setName] = useState(initialName);
@@ -70,7 +73,7 @@ export function ManualPricingScopeForm({
 
   return (
     <div className="space-y-3" data-manual-pricing-form="true">
-      <ManualPricingNotice />
+      {hideNotice ? null : <ManualPricingNotice />}
       <div className="space-y-1.5">
         <Label htmlFor="manual-work-name">Work name</Label>
         <Input

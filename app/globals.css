@@ -476,3 +476,57 @@ html[data-rfq-nav="new"] .rfq-nav-hide-new {
     padding-right: 3.25rem;
   }
 }
+/* iPhone keyboard: while typing on a phone, give the box the room above the
+   keyboard. The bottom menu and the Details action bar come back on blur. */
+@media (max-width: 767.98px) {
+  html[data-keyboard="open"] [data-mobile-nav],
+  html[data-keyboard="open"] [data-clarify-cta-bar] {
+    display: none !important;
+  }
+  html[data-keyboard="open"] [data-mobile-nav-pad] {
+    padding-bottom: 0 !important;
+  }
+}
+
+/* UI v5: the stacked Estimate card is hidden on phones and tablets while planning. */
+@media (max-width: 1023.98px) {
+  [data-quick-estimate-anchor][data-hide-below-lg] {
+    display: none;
+  }
+}
+
+/* UI v5: while Create estimate is docked on a phone, the page keeps room for it. */
+@media (max-width: 767.98px) {
+  html[data-clarify-dock] [data-workspace-scroll] > * {
+    padding-bottom: calc(var(--clarify-dock-h, 7rem) + 1rem);
+  }
+  html[data-clarify-dock][data-keyboard="open"] [data-workspace-scroll] > * {
+    padding-bottom: 1.5rem;
+  }
+}
+
+/* UI v5: honest working sweep (no percentage) and the current-step ring. */
+.quotr-working-sweep {
+  animation: quotr-working-sweep 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+@keyframes quotr-working-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+.quotr-step-spin {
+  animation: quotr-ring-turn 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quotr-working-sweep {
+    animation: quotr-working-pulse 1.6s ease-in-out infinite;
+    width: 100%;
+    transform: none;
+  }
+  .quotr-step-spin {
+    animation: none;
+    border-color: var(--brand-orange);
+  }
+}
+@keyframes quotr-working-pulse {
+  50% { opacity: 0.4; }
+}

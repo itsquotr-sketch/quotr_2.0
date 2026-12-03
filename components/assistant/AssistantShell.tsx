@@ -33,6 +33,8 @@ import { WorkAreaDescriptionPopup } from "@/components/work-areas/WorkAreaDescri
 import { EstimateSiteConditions } from "@/components/assistant/mode/EstimateSiteConditions";
 import {
   applyPricingToBoard,
+  sheetDeletedLineIds as sheetDeletedLineIdsFor,
+  sheetPricedLineIds as sheetPricedLineIdsFor,
   boardPricing,
   buildEstimateBoard,
   type BoardLineMoney,
@@ -321,6 +323,13 @@ import type {
   JobPlanEditFocus,
 } from "@/lib/assistant/mode/estimate-edit-target";
 import { jobPlanEditFocusFromTarget } from "@/lib/assistant/mode/estimate-edit-target";
+import { LeavePileReplacementOut } from "@/components/assistant/LeavePileReplacementOut";
+import { openBoardLine } from "@/components/assistant/mode/EstimateBoard";
+import {
+  isPileAllowanceTitle,
+  PILE_ALLOWANCE_COVERAGE_GAP,
+  PILE_REPLACEMENT_ITEM_KEY,
+} from "@/lib/estimate/deck-scope-2c";
 
 type AssistantShellProps = {
   initialState: AssistantState;
@@ -3825,8 +3834,46 @@ export function AssistantShell({
     />
   );
 
+  // Estimate lines deleted on the pricing sheet (UI v5, 2026-12-02). The
+  // estimate keeps its generated lines; the sheet is the job's price. These
+  // show struck through as "Deleted" and leave the review list.
+  const sheetDeletedLineIds = sheetDeletedLineIdsFor({
+    estimateLines: (estimate?.lineItems ?? []).map((item) => ({
+      id: item.id,
+      notes: item.notes ?? null,
+      work_area_id: item.workAreaId ?? null,
+      component_key: item.componentKey ?? null,
+      label: item.label,
+    })),
+    items: pricingSheet.data?.items ?? [],
+    removedLines: pricingSheet.data?.document.removed_lines ?? null,
+    sheetEstimateId: pricingSheet.data?.document.estimate_id ?? null,
+    estimateId: generationProjection?.estimateId ?? null,
+    sheetFresh: Boolean(
+      pricingSheet.data &&
+        !pricingSheet.data.document.needs_recalibration &&
+        !pricingSheet.data.document.recalibrated_at
+    ),
+  });
+  // Requested pile replacement with no priced line (owner decision
+  // 2026-12-02): offer "Add a price" and "Leave it out of this job".
+  const pileGapLine = estimate?.missingInfo?.includes(PILE_ALLOWANCE_COVERAGE_GAP)
+    ? (estimate.lineItems ?? []).find((item) => item.itemKey === PILE_REPLACEMENT_ITEM_KEY && item.workAreaId)
+    : undefined;
+  const pricedOnSheet = sheetPricedLineIdsFor(pricingSheet.data?.items ?? []);
+  const pileCoveredOnSheet = Boolean(pileGapLine && pricedOnSheet.has(pileGapLine.id));
+  const pileCoverageGap = pileGapLine?.workAreaId && !pileCoveredOnSheet
+    ? {
+        workAreaId: pileGapLine.workAreaId,
+        lineId: pileGapLine.id,
+        lineOnSheet: !sheetDeletedLineIds.has(pileGapLine.id),
+      }
+    : null;
   const estimateOverview = projectEstimateOverview({
         hasEstimate: Boolean(estimate),
+        deletedLineIds: sheetDeletedLineIds,
+        sheetPricedLineIds: pricedOnSheet,
+        pileCoveredOnSheet,
         isStale: displayEstimateStale,
         detailsOutstanding:
           !estimate &&
@@ -3932,7 +3979,8 @@ export function AssistantShell({
       ? applyPricingToBoard(
           estimateBoardAreas,
           pricingSheet.data.items,
-          (item) => pricingItemViewModel(item).pricingRequired
+          (item) => pricingItemViewModel(item).pricingRequired,
+          sheetDeletedLineIds
         )
       : estimateBoardAreas;
   const estimateBoardTargetMargin =
@@ -4299,6 +4347,49 @@ export function AssistantShell({
                     productivityProgress={productivityProgress}
                     targetMarginPercent={estimate?.targetMarginPercent ?? initialState.defaultMarginPercent ?? null}
                     siteNote={openSiteNote}
+                    pricingItemExtra={
+                      canRunEstimates && pileCoverageGap
+                        ? (item) =>
+                            isPileAllowanceTitle(item.title) ? (
+                              <div className="mt-2 space-y-2" data-pile-allowance-extra>
+                                <p className="text-sm leading-6 text-foreground/75">
+                                  Pile/post replacement was asked for. Price it, or leave it out of this job.
+                                </p>
+                                <LeavePileReplacementOut
+                                  projectId={project.id}
+                                  workAreaId={pileCoverageGap.workAreaId}
+                                />
+                              </div>
+                            ) : null
+                        : undefined
+                    }
+                    scopeGapAction={
+                      canRunEstimates && pileCoverageGap ? (
+                        <div className="mt-2 space-y-2" data-pile-gap-actions>
+                          <p className="text-sm leading-6 text-foreground/75">
+                            Pile/post replacement was asked for but has no price. Price it, or leave it out of this job.
+                          </p>
+                          <div className="flex flex-wrap items-start gap-2">
+                            {pileCoverageGap.lineOnSheet ? (
+                              <Button
+                                type="button"
+                                className="min-h-11"
+                                onClick={() => {
+                                  openWorkArea(pileCoverageGap.workAreaId);
+                                  openBoardLine({ lineId: pileCoverageGap.lineId, needsPrice: true });
+                                }}
+                              >
+                                Add a price
+                              </Button>
+                            ) : null}
+                            <LeavePileReplacementOut
+                              projectId={project.id}
+                              workAreaId={pileCoverageGap.workAreaId}
+                            />
+                          </div>
+                        </div>
+                      ) : null
+                    }
                     onCompleteDetails={
                       canRunEstimates && estimateOverview.primary === "complete_details"
                         ? openDeckDetails
@@ -4762,7 +4853,7 @@ export function AssistantShell({
           {/* 2. Job Plan — primary Work Area + user-facing scope confirmation */}
           {briefSubmitted ? (
             <CollapsibleStageCard
-              title="Here's the work I found"
+              title="Check the work"
               foundHeading
               subtitle={undefined}
               statusLabel={
@@ -5329,6 +5420,10 @@ export function AssistantShell({
           className="order-3 min-w-0 lg:order-none lg:self-start"
           data-quick-estimate-anchor
           data-estimate-guidance="after-active-task"
+          // UI v5 (2026-12-02): on phones and tablets the Estimate card sat
+          // under the Details card and repeated "Ready / View estimate". It
+          // stays in the desktop sidebar; below lg it is hidden while planning.
+          data-hide-below-lg={assistantMode === "planning" ? "" : undefined}
         >
           <EstimatePanel
             projectId={initialState.project.id}

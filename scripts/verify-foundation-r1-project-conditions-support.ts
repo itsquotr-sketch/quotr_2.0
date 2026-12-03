@@ -632,8 +632,9 @@ function main(): void {
     !read("lib/scopes/catalogue.ts").includes('return "Estimate-ready"')
   );
   check(
-    "Add Work Area uses capability labels",
-    read("components/assistant/AddWorkAreaDialog.tsx").includes("getWorkAreaCapabilityLabel")
+    "Add Work Area marks work the builder prices themselves",
+    read("components/assistant/AddWorkAreaDialog.tsx").includes("workAreaTypeHasDetailedCalculator") &&
+      read("components/assistant/AddWorkAreaDialog.tsx").includes("You price it")
   );
   check(
     "no customer Estimate-ready capability label",

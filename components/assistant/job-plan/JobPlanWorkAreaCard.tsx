@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, CircleHelp, Minus, MoreHorizontal } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Info,
+  ListChecks,
+  Minus,
+  MoreHorizontal,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,9 +33,6 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { ASSISTANT_ACTION_LABELS } from "@/lib/assistant/presentation/action-labels";
 import { workAreaTypeHasDetailedCalculator } from "@/lib/estimate/calculator-availability";
 import { MANUAL_AREA_PRICE_LABEL } from "@/lib/work-areas/manual-pricing-route";
-import { PREMIUM } from "@/lib/ui/premium";
-
-const INCLUDED_PREVIEW_LIMIT = 6;
 
 type JobPlanWorkAreaCardViewProps = {
   card: JobPlanWorkAreaCard;
@@ -50,153 +55,170 @@ type JobPlanWorkAreaCardViewProps = {
   scopeFocusItemId?: string | null;
 };
 
-function ScopeRow({
+type ScopeChoice = "INCLUDED" | "NOT_INCLUDED";
+
+function rowLabels(item: JobPlanScopeItem): { include: string; exclude: string } {
+  return item.choiceLabels ?? { include: "Yes", exclude: "No" };
+}
+
+function committedChoice(item: JobPlanScopeItem): ScopeChoice | null {
+  if (item.presentation === "INCLUDED") return "INCLUDED";
+  if (item.presentation === "NOT_INCLUDED") return "NOT_INCLUDED";
+  return null;
+}
+
+/** True when the builder must answer this row before confirming the work. */
+export function jobPlanRowNeedsAnswer(item: JobPlanScopeItem): boolean {
+  return item.presentation === "NOT_CONFIRMED" && item.togglable && item.write != null;
+}
+
+/**
+ * One row of the work list: the item and a Yes / No choice.
+ * Rows that cannot be switched off, and read-only rows, show their state as text.
+ */
+function WorkRow({
   item,
-  showActions,
-  tone,
+  interactive,
   onToggle,
 }: {
   item: JobPlanScopeItem;
-  showActions: boolean;
-  tone: "included" | "check" | "excluded" | "available";
-  onToggle?: (presentation: "INCLUDED" | "NOT_INCLUDED") => void;
+  interactive: boolean;
+  onToggle?: (presentation: ScopeChoice) => void;
 }) {
-  const stackOnMobile = showActions && Boolean(onToggle);
-  const [optimistic, setOptimistic] = useState<
-    "INCLUDED" | "NOT_INCLUDED" | null
-  >(null);
-  const committed =
-    tone === "included"
-      ? "INCLUDED"
-      : tone === "excluded"
-        ? "NOT_INCLUDED"
-        : null;
-  useEffect(() => {
-    if (optimistic != null && committed === optimistic) {
-      setOptimistic(null);
-    }
-  }, [committed, optimistic]);
-  const selectedPresentation = optimistic ?? committed;
-  const includedSelected = selectedPresentation === "INCLUDED";
-  const excludedSelected = selectedPresentation === "NOT_INCLUDED";
+  // The saved answer drives the selection. A tap is applied to the plan at
+  // once, and a failed save puts the old answer back, so a failed save never
+  // looks selected.
+  const selected = committedChoice(item);
+  const labels = rowLabels(item);
+  const canToggle = Boolean(interactive && item.togglable && item.write && onToggle);
+  const needsAnswer = canToggle && selected == null;
+  const choices: [ScopeChoice, string][] = [
+    ["INCLUDED", labels.include],
+    ["NOT_INCLUDED", labels.exclude],
+  ];
+  if (item.choiceLabels?.excludeFirst) choices.reverse();
+  const stateText =
+    selected === "INCLUDED"
+      ? item.choiceLabels ? labels.include : "Included"
+      : selected === "NOT_INCLUDED"
+        ? item.choiceLabels ? labels.exclude : "Not included"
+        : "Checked in Details";
 
   return (
     <li
       className={cn(
-        stackOnMobile
-          ? "flex flex-col gap-1.5 py-1.5 sm:min-h-11 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:py-0.5"
-          : showActions
-            ? "flex min-h-11 items-center justify-between gap-2 py-0.5"
-            : "flex min-h-8 items-center justify-between gap-2 py-1",
-        tone === "excluded" && "text-muted-foreground"
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-border/60 py-2.5 first:border-t-0",
+        !canToggle && selected === "NOT_INCLUDED" && "text-muted-foreground"
       )}
       data-job-plan-item={item.id}
       data-job-plan-state={item.presentation}
-      data-job-plan-check-row={tone === "check" ? "true" : undefined}
+      data-job-plan-needs-answer={needsAnswer ? "true" : undefined}
     >
-      <span className="flex min-w-0 items-start gap-2 text-sm">
-        {tone === "included" ? (
-          <Check
-            className="mt-0.5 size-3.5 shrink-0 text-foreground"
-            aria-hidden
-          />
+      <span className="flex min-w-0 items-start gap-2 text-sm font-medium leading-snug">
+        {needsAnswer ? (
+          <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-orange" />
         ) : null}
-        {tone === "check" ? (
-          <CircleHelp
-            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
-          />
-        ) : null}
-        {tone === "excluded" ? (
-          <Minus
-            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
-          />
-        ) : null}
-        {tone === "available" ? (
-          <CircleHelp
-            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-            aria-hidden
-          />
-        ) : null}
-        <span className="min-w-0">
-          <span
-            className={cn("block", tone === "included" && "font-medium")}
-            data-job-plan-item-title=""
-          >
-            {item.label}
-          </span>
-          {tone === "check" ? (
-            <span className="sr-only" data-job-plan-check-status="">
-              Need to confirm
+        <span className="min-w-0 [overflow-wrap:anywhere]" data-job-plan-item-title="">
+          {item.label}
+          {needsAnswer ? (
+            <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
+              Choose one
             </span>
           ) : null}
-          {tone === "available" ? (
-            <span className="mt-0.5 block text-[11px] font-medium text-muted-foreground">
-              Optional
-            </span>
-          ) : null}
-        </span>
-        <span className="sr-only">
-          {tone === "included"
-            ? ", included"
-            : tone === "check"
-              ? ", need to confirm"
-              : tone === "available"
-                ? ", optional"
-                : ", not included"}
         </span>
       </span>
-      {showActions && onToggle ? (
+      {canToggle ? (
         <span
-          className="grid w-full grid-cols-2 gap-1 rounded-xl bg-background/70 p-1 ring-1 ring-border/60 sm:flex sm:w-auto sm:shrink-0"
-          data-job-plan-check-actions={tone === "check" ? "true" : undefined}
+          role="group"
+          aria-label={item.label}
+          className="inline-flex shrink-0 gap-0.5 rounded-xl bg-background p-1 ring-1 ring-border"
         >
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            className={cn(
-              "min-h-10 flex-1 border-0 px-3 shadow-none sm:h-8 sm:min-h-8 sm:flex-none sm:gap-1",
-              includedSelected
-                ? "bg-foreground font-semibold text-background hover:bg-foreground/90"
-                : "bg-transparent hover:bg-muted/60"
-            )}
-            aria-label={`Include ${item.label}`}
-            aria-pressed={includedSelected}
-            data-scope-choice="included"
-            data-scope-choice-selected={includedSelected ? "true" : "false"}
-            onClick={() => {
-              setOptimistic("INCLUDED");
-              onToggle("INCLUDED");
-            }}
-          >
-            Include
-          </Button>
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            className={cn(
-              "min-h-10 flex-1 border-0 px-3 shadow-none sm:h-8 sm:min-h-8 sm:flex-none sm:gap-1",
-              excludedSelected
-                ? "bg-muted font-semibold text-foreground"
-                : "bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            )}
-            aria-label={`Mark ${item.label} as not included`}
-            aria-pressed={excludedSelected}
-            data-scope-choice="not-included"
-            data-scope-choice-selected={excludedSelected ? "true" : "false"}
-            onClick={() => {
-              setOptimistic("NOT_INCLUDED");
-              onToggle("NOT_INCLUDED");
-            }}
-          >
-            Not included
-          </Button>
+          {choices.map(([value, text]) => {
+            const on = selected === value;
+            const strong = Boolean(item.choiceLabels) || value === "INCLUDED";
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={on}
+                data-scope-choice={value === "INCLUDED" ? "included" : "not-included"}
+                data-scope-choice-selected={on ? "true" : "false"}
+                onClick={() => {
+                  if (on) return;
+                  onToggle?.(value);
+                }}
+                className={cn(
+                  "min-h-10 min-w-[3.25rem] rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  on
+                    ? strong
+                      ? "bg-foreground text-background"
+                      : "bg-card text-foreground shadow-sm ring-1 ring-border"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {text}
+              </button>
+            );
+          })}
         </span>
-      ) : null}
+      ) : (
+        <span
+          className="shrink-0 text-xs font-medium text-muted-foreground"
+          data-job-plan-state-text=""
+        >
+          {stateText}
+        </span>
+      )}
     </li>
+  );
+}
+
+function summaryText(item: JobPlanScopeItem): string {
+  if (!item.choiceLabels) return item.label;
+  const choice = committedChoice(item);
+  if (choice == null) return item.label;
+  const labels = rowLabels(item);
+  return `${item.label}: ${choice === "INCLUDED" ? labels.include : labels.exclude}`;
+}
+
+/** One column of the confirmed summary: a short checklist. */
+function SummaryList({
+  title,
+  items,
+  tone,
+}: {
+  title: string;
+  items: readonly JobPlanScopeItem[];
+  tone: "in" | "out";
+}) {
+  if (items.length === 0) return null;
+  return (
+    <div data-job-plan-summary-group={tone} className="min-w-0">
+      <p className="text-xs font-medium text-muted-foreground">
+        {title}
+        <span className="ml-1 tabular-nums">{items.length}</span>
+      </p>
+      <ul className="mt-1.5 space-y-1.5" aria-label={title}>
+        {items.map((item) => (
+          <li
+            key={item.id}
+            data-job-plan-item={item.id}
+            data-job-plan-state={item.presentation}
+            className={cn(
+              "flex items-start gap-2 text-sm leading-snug [overflow-wrap:anywhere]",
+              tone === "in" ? "text-foreground" : "text-muted-foreground"
+            )}
+          >
+            {tone === "in" ? (
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" strokeWidth={2.5} />
+            ) : (
+              <Minus aria-hidden className="mt-0.5 size-4 shrink-0" />
+            )}
+            <span className="min-w-0">{summaryText(item)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -212,17 +234,14 @@ export function JobPlanWorkAreaCardView({
   scopeFocusItemId = null,
 }: JobPlanWorkAreaCardViewProps) {
   const [editOpen, setEditOpen] = useState(() => Boolean(autoEditOpen));
-  const [showAllIncluded, setShowAllIncluded] = useState(false);
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const headingId = `job-plan-${card.workAreaId}-title`;
   const rootRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!editOpen) return;
-
     // Focus the requested material/spec control for supported editors.
-    if (specFocusKey && specFocusKey !== "deck.post_holes") {
+    if (editOpen && specFocusKey && specFocusKey !== "deck.post_holes") {
       const id =
         specFocusKey === "deck.board_material"
           ? `deck-material-${card.workAreaId}`
@@ -269,11 +288,55 @@ export function JobPlanWorkAreaCardView({
     }
   }, [editOpen, specFocusKey, scopeFocusItemId, card.workAreaId]);
 
-  const visibleIncluded =
-    editOpen || showAllIncluded || card.included.length <= INCLUDED_PREVIEW_LIMIT
-      ? card.included
-      : card.included.slice(0, INCLUDED_PREVIEW_LIMIT);
-  const hiddenIncludedCount = card.included.length - visibleIncluded.length;
+  const interactive = Boolean(!readOnly && onToggleScope);
+  // Rows keep the position they had when the card opened, so answering a row
+  // never moves it. Rows that appear later go to the end.
+  const [initialOrder] = useState(() =>
+    [...card.notConfirmed, ...card.included, ...card.notIncluded].map((item) => item.id)
+  );
+  const rank = (id: string) => {
+    const index = initialOrder.indexOf(id);
+    return index === -1 ? initialOrder.length : index;
+  };
+  const rows = [...card.notConfirmed, ...card.included, ...card.notIncluded]
+    .filter((item) => !item.listHidden)
+    .map((item, position) => ({ item, position }))
+    .sort((a, b) => rank(a.item.id) - rank(b.item.id) || a.position - b.position)
+    .map(({ item }) => item);
+  const optional = interactive ? (card.editAvailable ?? []).filter((item) => item.togglable && item.write) : [];
+  const openCount = rows.filter(jobPlanRowNeedsAnswer).length;
+  // Once every row is answered the card folds to a short summary. It opens as
+  // the full Yes / No list while rows still need an answer, or on Change.
+  const [listOpen, setListOpen] = useState(
+    () =>
+      card.notConfirmed.some(jobPlanRowNeedsAnswer) || Boolean(scopeFocusItemId)
+  );
+  const showList = interactive && (listOpen || openCount > 0);
+  // Opened because rows needed answers: fold away by itself a moment after the
+  // last answer, so the builder sees the tap land first. Opened with "Change":
+  // stays open until Done.
+  const autoFoldRef = useRef(card.notConfirmed.some(jobPlanRowNeedsAnswer));
+  const lastOpenCountRef = useRef(openCount);
+  useEffect(() => {
+    const before = lastOpenCountRef.current;
+    lastOpenCountRef.current = openCount;
+    if (!(before > 0 && openCount === 0 && autoFoldRef.current)) return;
+    const timer = window.setTimeout(() => {
+      autoFoldRef.current = false;
+      setListOpen(false);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [openCount]);
+  const canChangeRows = interactive && rows.some((item) => item.togglable && item.write);
+  const summaryIn = rows.filter(
+    (item) => item.choiceLabels != null || item.presentation === "INCLUDED"
+  );
+  const summaryOut = rows.filter(
+    (item) => item.choiceLabels == null && item.presentation === "NOT_INCLUDED"
+  );
+  const summaryLater = rows.filter(
+    (item) => item.choiceLabels == null && item.presentation === "NOT_CONFIRMED"
+  );
 
   return (
     <article
@@ -295,10 +358,17 @@ export function JobPlanWorkAreaCardView({
                 <span data-price-in-pricing="true">{MANUAL_AREA_PRICE_LABEL}</span>
               </StatusPill>
             )}
-            {readOnly ? null : card.notConfirmed.length > 0 ? (
+          </div>
+          {/* Status first, then the size and spec facts, on one wrapping row. */}
+          <div
+            data-job-plan-spec
+            data-job-plan-section="spec"
+            className="flex flex-wrap gap-1.5"
+          >
+            {readOnly ? null : openCount > 0 ? (
               <StatusPill tone="warning" className="shrink-0">
                 <span data-job-plan-card-status="confirm">
-                  {card.notConfirmed.length} to confirm
+                  {openCount} to check
                 </span>
               </StatusPill>
             ) : (
@@ -306,36 +376,20 @@ export function JobPlanWorkAreaCardView({
                 <span data-job-plan-card-status="ready">Ready</span>
               </StatusPill>
             )}
-          </div>
-          {card.summary ? (
-            <div
-              data-job-plan-spec
-              data-job-plan-section="spec"
-              className="flex flex-wrap gap-1.5"
-            >
-              {card.summary.split(" · ").filter(Boolean).map((chip) => (
+            {card.summary
+              .split(" · ")
+              .filter(Boolean)
+              .filter((chip) => chip.toLowerCase() !== card.name.toLowerCase())
+              // Assumed sizes are answered in Details, not here.
+              .filter((chip) => !/assumed/i.test(chip))
+              .map((chip) => (
                 <StatusPill key={chip} tone="neutral">
                   {chip}
                 </StatusPill>
               ))}
-            </div>
-          ) : null}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-        {readOnly ? null : (
-          <Button
-            type="button"
-            size="touch"
-            variant={editOpen ? "default" : "outline"}
-            className="h-9 min-h-9 px-3"
-            data-job-plan-edit
-            aria-expanded={editOpen}
-            aria-label="Edit scope and specification"
-            onClick={() => setEditOpen((open) => !open)}
-          >
-            {editOpen ? "Done" : "Edit"}
-          </Button>
-        )}
         {readOnly || !onRemove ? null : (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -440,148 +494,136 @@ export function JobPlanWorkAreaCardView({
         </Dialog>
       ) : null}
 
-      {card.notConfirmed.length > 0 ? (
-        <section
-          className="mt-3 rounded-lg bg-warning-soft/70 px-3 py-2"
-          data-job-plan-check
-          data-job-plan-section="check"
+      {rows.length > 0 && showList ? (
+        <ul className="mt-2" aria-label={`Work in ${card.name}`} data-job-plan-list="">
+          {rows.map((item) => (
+            <WorkRow
+              key={item.id}
+              item={item}
+              interactive={interactive}
+              onToggle={
+                onToggleScope ? (next) => onToggleScope(item, next) : undefined
+              }
+            />
+          ))}
+        </ul>
+      ) : null}
+
+      {rows.length > 0 && !showList ? (
+        <div
+          className="mt-3 animate-in fade-in-0 duration-300 motion-reduce:animate-none"
+          data-job-plan-summary=""
         >
-          <h4 className={PREMIUM.eyebrow}>
-            Need to confirm
-          </h4>
-          <ul className="mt-0.5" aria-label="Items to confirm">
-            {card.notConfirmed.map((item) => (
-              <ScopeRow
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            <SummaryList title="Included" items={summaryIn} tone="in" />
+            <SummaryList title="Not included" items={summaryOut} tone="out" />
+          </div>
+          {summaryLater.length > 0 ? (
+            <p
+              className="mt-3 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs leading-snug text-muted-foreground"
+              data-job-plan-summary-group="later"
+            >
+              <Info aria-hidden className="mt-px size-3.5 shrink-0" />
+              <span>
+                {summaryLater.map((item) => item.label).join(" · ")}. You answer this in Details.
+              </span>
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {showList && optional.length > 0 ? (
+        <section className="mt-2 border-t border-dashed border-border pt-2" data-job-plan-available>
+          <p className="text-xs font-medium text-muted-foreground">Add if needed</p>
+          <ul aria-label="Optional work">
+            {optional.map((item) => (
+              <li
                 key={item.id}
-                item={item}
-                showActions={Boolean(!readOnly && item.togglable && onToggleScope)}
-                tone="check"
-                onToggle={
-                  onToggleScope
-                    ? (next) => onToggleScope(item, next)
-                    : undefined
-                }
-              />
+                className="flex min-h-11 items-center justify-between gap-3 py-1"
+                data-job-plan-item={item.id}
+                data-job-plan-state="AVAILABLE"
+              >
+                <span className="min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">{item.label}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-10 shrink-0"
+                  aria-label={`Add ${item.label}`}
+                  onClick={() => onToggleScope?.(item, "INCLUDED")}
+                >
+                  Add
+                </Button>
+              </li>
             ))}
           </ul>
         </section>
       ) : null}
 
-      <div className={cn("mt-3 grid gap-x-6 gap-y-3", !editOpen && card.notIncluded.length > 0 && "sm:grid-cols-2")}>
-      {card.included.length > 0 ? (
-        <section
-          data-job-plan-included
-          data-job-plan-section="included"
+      {interactive && (canChangeRows || specEditor) ? (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-1 border-t border-border/60 pt-2"
+          data-job-plan-card-actions=""
         >
-          <h4 className={PREMIUM.eyebrow}>
-            Included
-          </h4>
-          <ul className="mt-0.5" aria-label="Included scope">
-            {visibleIncluded.map((item) => (
-              <ScopeRow
-                key={item.id}
-                item={item}
-                showActions={
-                  Boolean(
-                    !readOnly &&
-                      editOpen &&
-                      item.togglable &&
-                      onToggleScope
-                  )
-                }
-                tone="included"
-                onToggle={
-                  onToggleScope
-                    ? (next) => onToggleScope(item, next)
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-          {hiddenIncludedCount > 0 ? (
+          {showList ? (
+            openCount === 0 && rows.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-10 gap-1.5 px-2.5"
+                data-job-plan-list-done=""
+                onClick={() => {
+                  autoFoldRef.current = false;
+                  setListOpen(false);
+                }}
+              >
+                <Check aria-hidden className="size-4" />
+                Done
+              </Button>
+            ) : null
+          ) : canChangeRows ? (
             <Button
               type="button"
-              size="touch"
               variant="ghost"
-              className="mt-1 sm:h-8 sm:min-h-8"
-              onClick={() => setShowAllIncluded(true)}
+              className="min-h-10 gap-1.5 px-2.5"
+              data-job-plan-change-list=""
+              onClick={() => setListOpen(true)}
             >
-              View all {card.included.length} items
+              <ListChecks aria-hidden className="size-4" />
+              Change what’s included
             </Button>
           ) : null}
-        </section>
-      ) : null}
-
-      {editOpen && (card.editAvailable?.length ?? 0) > 0 ? (
-        <section
-          className="mt-3"
-          data-job-plan-available
-          data-job-plan-section="available"
-        >
-          <h4 className={PREMIUM.eyebrow}>
-            Optional
-          </h4>
-          <ul className="mt-0.5" aria-label="Optional supported scope">
-            {card.editAvailable!.map((item) => (
-              <ScopeRow
-                key={item.id}
-                item={item}
-                showActions={
-                  Boolean(!readOnly && item.togglable && onToggleScope)
-                }
-                tone="available"
-                onToggle={
-                  onToggleScope
-                    ? (next) => onToggleScope(item, next)
-                    : undefined
-                }
+          {specEditor ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="min-h-10 gap-1.5 px-2.5"
+              data-job-plan-edit
+              aria-expanded={editOpen}
+              onClick={() => setEditOpen((open) => !open)}
+            >
+              <SlidersHorizontal aria-hidden className="size-4" />
+              Sizes and materials
+              <ChevronDown
+                aria-hidden
+                className={cn("size-4 transition-transform", editOpen && "rotate-180")}
               />
-            ))}
-          </ul>
-        </section>
+            </Button>
+          ) : null}
+        </div>
       ) : null}
-
-      {card.notIncluded.length > 0 ? (
-        <section
-          data-job-plan-excluded
-          data-job-plan-section="excluded"
-        >
-          <h4 className={PREMIUM.eyebrow}>
-            Not included
-          </h4>
-          <ul className="mt-0.5" aria-label="Explicitly not included">
-            {card.notIncluded.map((item) => (
-              <ScopeRow
-                key={item.id}
-                item={item}
-                showActions={
-                  Boolean(
-                    !readOnly &&
-                      editOpen &&
-                      item.togglable &&
-                      onToggleScope
-                  )
-                }
-                tone="excluded"
-                onToggle={
-                  onToggleScope
-                    ? (next) => onToggleScope(item, next)
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      </div>
 
       {editOpen && specEditor ? (
-        <div className="mt-3 border-t border-border pt-3">
-          <h4 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            Edit specification
-          </h4>
+        <div className="mt-3 rounded-xl border border-border bg-background p-3" data-job-plan-sizes-panel="">
           {specEditor}
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4 min-h-10 w-full sm:w-auto"
+            data-job-plan-sizes-done=""
+            onClick={() => setEditOpen(false)}
+          >
+            Done
+          </Button>
         </div>
       ) : null}
 

@@ -28,6 +28,7 @@ import {
   priceCompletenessNextAction,
   type EstimateIssueModel,
 } from "@/lib/assistant/presentation/estimate-issues";
+import { PILE_ALLOWANCE_COVERAGE_GAP, isPileAllowanceTitle } from "@/lib/estimate/deck-scope-2c";
 
 /** Visible estimate boundary. This is not a client document. */
 export const ESTIMATE_OVERVIEW_BOUNDARY_COPY =
@@ -199,6 +200,19 @@ export type EstimateOverviewMoney = {
 
 export type ProjectEstimateOverviewInput = {
   readonly hasEstimate: boolean;
+  /**
+   * Estimate lines deleted from this estimate's pricing sheet. They no longer
+   * need a price, so they leave the review list and counts.
+   */
+  readonly deletedLineIds?: ReadonlySet<string>;
+  /**
+   * Estimate lines priced on the pricing sheet (owner decision 2026-12-02).
+   * They no longer need a price; a priced pile/post replacement allowance
+   * also covers its coverage note.
+   */
+  readonly sheetPricedLineIds?: ReadonlySet<string>;
+  /** The pile/post replacement allowance is priced on the sheet. */
+  readonly pileCoveredOnSheet?: boolean;
   readonly isStale: boolean;
   /** Existing Details / hard-minimum readiness still outstanding. */
   readonly detailsOutstanding: boolean;
@@ -332,7 +346,10 @@ function overviewLineNeedsPrice(line: OverviewLine): boolean {
   return /pricing required|rate required/i.test(line.rateLabel ?? "");
 }
 
-function collectMissingRateLabels(review: EstimateOverviewReview): string[] {
+function collectMissingRateLabels(
+  review: EstimateOverviewReview,
+  deleted: ReadonlySet<string> = new Set()
+): string[] {
   if (!review) return [];
   const labels: string[] = [];
   for (const area of review.workAreas) {
@@ -343,6 +360,7 @@ function collectMissingRateLabels(review: EstimateOverviewReview): string[] {
     ];
     for (const group of groups) {
       for (const child of group.children) {
+        if (deleted.has(child.id)) continue;
         if (!group.pricingRequired && !overviewLineNeedsPrice(child)) continue;
         const label = missingRateLabel(child.itemKey);
         if (label) labels.push(label);
@@ -353,7 +371,8 @@ function collectMissingRateLabels(review: EstimateOverviewReview): string[] {
 }
 
 function collectPricingRequired(
-  review: EstimateOverviewReview
+  review: EstimateOverviewReview,
+  deleted: ReadonlySet<string> = new Set()
 ): EstimateOverviewAction[] {
   if (!review) return [];
   const items: EstimateOverviewAction[] = [];
@@ -393,8 +412,16 @@ function collectPricingRequired(
       const children = group.children.filter(
         (child) =>
           !countedChildren.has(child.id) &&
+          !deleted.has(child.id) &&
           (group.pricingRequired || overviewLineNeedsPrice(child))
       );
+      // Every line of the group was deleted from the sheet: nothing to price.
+      if (
+        group.children.length > 0 &&
+        group.children.every((child) => deleted.has(child.id))
+      ) {
+        continue;
+      }
       if (children.length > 0) {
         for (const child of children) {
           countedChildren.add(child.id);
@@ -421,7 +448,7 @@ function collectPricingRequired(
     for (const category of area.categories) {
       if (category.id !== "PRICING_REQUIRED") continue;
       for (const line of category.lines) {
-        if (countedChildren.has(line.id)) continue;
+        if (countedChildren.has(line.id) || deleted.has(line.id)) continue;
         push(
           `pricing:${line.id}`,
           line.label ?? "",
@@ -636,8 +663,12 @@ function sellPresentation(input: {
 export function projectEstimateOverview(
   input: ProjectEstimateOverviewInput
 ): EstimateOverviewModel {
-  const pricingRequired = collectPricingRequired(input.review);
-  const missingRateLabels = collectMissingRateLabels(input.review);
+  const deletedLineIds = new Set<string>([
+    ...(input.deletedLineIds ?? []),
+    ...(input.sheetPricedLineIds ?? []),
+  ]);
+  const pricingRequired = collectPricingRequired(input.review, deletedLineIds);
+  const missingRateLabels = collectMissingRateLabels(input.review, deletedLineIds);
   if (
     input.specialistPricingNotice &&
     input.hasEstimate &&
@@ -779,13 +810,21 @@ export function projectEstimateOverview(
 
   let scopeCoverageGapCount = 0;
   let unresolvedSpecificationCount = 0;
+  // 2026-12-02: while the pile/post replacement allowance is listed as
+  // needing a price, its coverage note is the same decision. Count it once.
+  const pileAllowanceListed = pricingRequired.some((item) => isPileAllowanceTitle(item.title));
+  const samePileDecision = (label: string) =>
+    (pileAllowanceListed || input.pileCoveredOnSheet === true) &&
+    label.trim() === PILE_ALLOWANCE_COVERAGE_GAP;
   for (const check of input.review?.checks ?? []) {
     if (flooringScopeDecisionOpen(check.label)) continue;
+    if (samePileDecision(check.label)) continue;
     const kind = classifyReviewNotice(check.label);
     if (kind === "scope_gap") scopeCoverageGapCount += 1;
     else if (kind === "specification") unresolvedSpecificationCount += 1;
   }
   for (const assumption of input.review?.assumptions ?? []) {
+    if (samePileDecision(assumption.label)) continue;
     if (classifyReviewNotice(assumption.label) === "scope_gap") {
       scopeCoverageGapCount += 1;
     }

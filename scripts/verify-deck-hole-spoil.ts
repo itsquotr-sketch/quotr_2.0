@@ -1027,8 +1027,10 @@ check(
   "post-hole labels name the count once and a saved setup cannot be replaced silently",
   postHolesUi.includes("Number of post holes") &&
     postHolesUi.includes("Suggested from") &&
-    postHolesUi.includes("Use typical setup") &&
-    postHolesUi.includes("Edit dimensions") &&
+    // UI v5 (2026-12-02): one size question. "Use standard holes" replaces
+    // "Use typical setup"; "Different size or post" replaces "Edit dimensions".
+    postHolesUi.includes("Use standard holes") &&
+    postHolesUi.includes("Different size or post") &&
     !postHolesUi.includes("Hours to set each post") &&
     !postHolesUi.includes("Change Deck scope") &&
     !postHolesUi.includes("This spoil does not fit") &&

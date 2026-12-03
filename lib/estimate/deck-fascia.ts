@@ -160,7 +160,7 @@ export function fasciaLengthDetailCandidates(params: {
       factKey: DECK_FASCIA_LENGTH_KEY,
       label: "Fascia length",
       question:
-        "How much fascia length is exposed? A partial edge is enough. Leaving this blank does not price the full perimeter.",
+        "How many metres of deck edge get fascia boards? Part of an edge is fine.",
       inputType: "number",
       unit: "lm",
       blocksEstimate: false,
@@ -170,7 +170,7 @@ export function fasciaLengthDetailCandidates(params: {
     candidates.push({
       factKey: DECK_FASCIA_LENGTH_BASIS_KEY,
       label: "Fascia length basis",
-      question: "Or use the full perimeter of this rectangle?",
+      question: "Put fascia on every edge of the deck?",
       inputType: "select",
       options: [DECK_FASCIA_RECTANGULAR_PERIMETER_LABEL],
       blocksEstimate: false,

@@ -124,31 +124,29 @@ check(
   1,
   "Check title is on its own readable line",
   jobPlanCard.includes('data-job-plan-item-title=""') &&
-    jobPlanCard.includes('className={cn("block"') &&
-    jobPlanCard.includes("flex-col") &&
-    jobPlanCard.includes("sm:flex-row")
+    jobPlanCard.includes("grid-cols-[minmax(0,1fr)_auto]") &&
+    jobPlanCard.includes("[overflow-wrap:anywhere]")
 );
 
 check(
   2,
   "Check status remains visually secondary",
-  jobPlanCard.includes('data-job-plan-check-status=""') &&
-    jobPlanCard.includes("Check") &&
-    jobPlanCard.includes("text-[11px] font-medium text-muted-foreground")
+  jobPlanCard.includes("Choose one") &&
+    jobPlanCard.includes("text-xs font-normal text-muted-foreground")
 );
 
 check(
   3,
   "Include available on Check rows",
-  jobPlanCard.includes("Include") &&
-    jobPlanCard.includes("aria-label={`Include ${item.label}`}")
+  jobPlanCard.includes('["INCLUDED", labels.include]') &&
+    jobPlanCard.includes("aria-label={item.label}")
 );
 
 check(
   4,
   "Not included available on Check rows",
-  jobPlanCard.includes("Not included") &&
-    jobPlanCard.includes('data-job-plan-check-actions={tone === "check" ? "true"')
+  jobPlanCard.includes('["NOT_INCLUDED", labels.exclude]') &&
+    jobPlanCard.includes('return item.choiceLabels ?? { include: "Yes", exclude: "No" };')
 );
 
 const one = projectActiveCanonicalWorkAreas([

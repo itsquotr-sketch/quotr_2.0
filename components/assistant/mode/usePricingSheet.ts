@@ -13,6 +13,7 @@ import {
   deletePricingItem,
   duplicatePricingItem,
   getPricingWorkspaceData,
+  restoreRemovedPricingLine,
 } from "@/lib/pricing/actions";
 import { isPendingPricingItemId } from "@/lib/pricing/manual-requirement-promotion";
 import { savePricingItemEdit } from "@/lib/pricing/save-item-client";
@@ -33,6 +34,8 @@ export type PricingSheet = {
   duplicate: (itemId: string) => Promise<PricingActionState>;
   remove: (itemId: string) => Promise<PricingActionState>;
   add: (workAreaId: string | null) => Promise<PricingActionState>;
+  /** Puts a deleted estimate line back on the sheet. */
+  restore: (estimateLineItemId: string) => Promise<PricingActionState>;
   reload: () => void;
 };
 
@@ -57,6 +60,25 @@ export function usePricingSheet(input: {
   const [error, setError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const activeId = pricingId ?? input.pricingId;
+
+  // UI v5 (2026-12-02): the page can come back from the browser's cache with
+  // an older sheet (back button, switching tabs). Refresh quietly once it is
+  // on screen and whenever the tab is shown again, so a deleted or replaced
+  // line never reappears and is never saved against.
+  useEffect(() => {
+    if (!input.enabled || !activeId) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") setNonce((n) => n + 1);
+    };
+    const first = window.setTimeout(refresh, 400);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    return () => {
+      window.clearTimeout(first);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+    };
+  }, [activeId, input.enabled]);
 
   useEffect(() => {
     if (!input.enabled || !activeId) return;
@@ -83,6 +105,12 @@ export function usePricingSheet(input: {
   }, [activeId, initialDocId, input.enabled, input.projectId, nonce]);
 
   const applyResult = useCallback((result: PricingActionState) => {
+    // The line was deleted or replaced elsewhere: reload the sheet.
+    if (result.error && /pricing item not found/i.test(result.error)) {
+      setNonce((n) => n + 1);
+      result.error = "This line changed or was removed elsewhere. The latest lines are now showing.";
+      return;
+    }
     if (result.error || !result.document) return;
     setData((current) => (current ? { ...current, document: result.document! } : current));
   }, []);
@@ -169,6 +197,23 @@ export function usePricingSheet(input: {
     [applyResult, create, data, input.projectId]
   );
 
+  const restore = useCallback(
+    async (estimateLineItemId: string) => {
+      if (!activeId) return { error: "Pricing is still loading." };
+      const result = await restoreRemovedPricingLine({
+        pricingDocumentId: activeId,
+        projectId: input.projectId,
+        estimateLineItemId,
+      });
+      if (!result.error && result.item) {
+        setData((current) => (current ? { ...current, items: [...current.items, result.item!] } : current));
+      }
+      applyResult(result);
+      return result;
+    },
+    [activeId, applyResult, input.projectId]
+  );
+
   return {
     data,
     pricingId: activeId,
@@ -179,6 +224,7 @@ export function usePricingSheet(input: {
     duplicate,
     remove,
     add,
+    restore,
     reload: () => setNonce((n) => n + 1),
   };
 }

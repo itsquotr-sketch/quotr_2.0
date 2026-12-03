@@ -1,6 +1,5 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { QuickSpecFactWrite } from "@/components/assistant/job-plan/DeckQuickSpecEditor";
 import {
@@ -17,6 +16,7 @@ import {
 } from "@/lib/estimate/retaining-wall-family-coverage";
 import { classifyRetainingWallSystem } from "@/lib/estimate/retaining-wall-systems";
 import type { EstimateFact } from "@/lib/estimate/types";
+import { SpecSelect, SpecInput } from "@/components/assistant/job-plan/QuickSpecFields";
 
 function Group({
   title,
@@ -26,12 +26,10 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-border/60 p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </p>
+    <section className="space-y-3 border-t border-border/60 pt-3 first:border-t-0 first:pt-0">
+      <h5 className="text-sm font-semibold text-foreground">{title}</h5>
       <div className="grid gap-3">{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -136,8 +134,8 @@ export function RetainingWallQuickSpecEditor({
     <div className="grid gap-3" data-rw-quick-spec>
       <Group title="Wall">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-material-${workAreaId}`}>Wall type</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`rw-material-${workAreaId}`}>Wall type</Label>
+          <SpecSelect
             id={`rw-material-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={material}
@@ -155,11 +153,11 @@ export function RetainingWallQuickSpecEditor({
             <option value="Timber">Timber</option>
             <option value="Concrete sleeper">Concrete sleeper</option>
             <option value="Masonry">Masonry</option>
-          </select>
+          </SpecSelect>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-length-${workAreaId}`}>Length (m)</Label>
-          <Input className="h-11 md:h-9"
+          <Label className="text-sm font-medium" htmlFor={`rw-length-${workAreaId}`}>Length (m)</Label>
+          <SpecInput className="h-11 md:h-9"
             id={`rw-length-${workAreaId}`}
             type="number"
             inputMode="decimal"
@@ -181,8 +179,8 @@ export function RetainingWallQuickSpecEditor({
         {raking ? (
           <>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`rw-high-${workAreaId}`}>High-end height (m)</Label>
-              <Input className="h-11 md:h-9"
+              <Label className="text-sm font-medium" htmlFor={`rw-high-${workAreaId}`}>High-end height (m)</Label>
+              <SpecInput className="h-11 md:h-9"
                 id={`rw-high-${workAreaId}`}
                 type="number"
                 inputMode="decimal"
@@ -202,8 +200,8 @@ export function RetainingWallQuickSpecEditor({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`rw-low-${workAreaId}`}>Low-end height (m)</Label>
-              <Input className="h-11 md:h-9"
+              <Label className="text-sm font-medium" htmlFor={`rw-low-${workAreaId}`}>Low-end height (m)</Label>
+              <SpecInput className="h-11 md:h-9"
                 id={`rw-low-${workAreaId}`}
                 type="number"
                 inputMode="decimal"
@@ -225,8 +223,8 @@ export function RetainingWallQuickSpecEditor({
           </>
         ) : (
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-height-${workAreaId}`}>Height (m)</Label>
-            <Input className="h-11 md:h-9"
+            <Label className="text-sm font-medium" htmlFor={`rw-height-${workAreaId}`}>Height (m)</Label>
+            <SpecInput className="h-11 md:h-9"
               id={`rw-height-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -251,8 +249,8 @@ export function RetainingWallQuickSpecEditor({
       {system === "TIMBER_RETAINING_WALL" ? (
         <Group title="Timber">
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-boards-${workAreaId}`}>Face boards</Label>
-            <select
+            <Label className="text-sm font-medium" htmlFor={`rw-boards-${workAreaId}`}>Face boards</Label>
+            <SpecSelect
               id={`rw-boards-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={faceBoard}
@@ -269,11 +267,11 @@ export function RetainingWallQuickSpecEditor({
               <option value="">150×50 H4 (estimating default)</option>
               <option value="150×50 H4">150×50 H4</option>
               <option value="200×50 H4">200×50 H4</option>
-            </select>
+            </SpecSelect>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-pile-material-${workAreaId}`}>Post / pile material</Label>
-            <select
+            <Label className="text-sm font-medium" htmlFor={`rw-pile-material-${workAreaId}`}>Post / pile material</Label>
+            <SpecSelect
               id={`rw-pile-material-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={pileMaterial || RW_PILE_MATERIAL_H5_SED}
@@ -291,7 +289,7 @@ export function RetainingWallQuickSpecEditor({
               <option value={RW_PILE_MATERIAL_HOUSE_PILE_125}>
                 125×125 H5 house pile
               </option>
-            </select>
+            </SpecSelect>
           </div>
           <p className="text-xs text-muted-foreground">
             Physical post count and length stay the same — only procurement identity
@@ -303,10 +301,10 @@ export function RetainingWallQuickSpecEditor({
       {system === "CONCRETE_SLEEPER_WALL" ? (
         <Group title="Concrete sleeper">
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-sleeper-length-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-sleeper-length-${workAreaId}`}>
               Sleeper length (m)
             </Label>
-            <Input className="h-11 md:h-9"
+            <SpecInput className="h-11 md:h-9"
               id={`rw-sleeper-length-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -327,10 +325,10 @@ export function RetainingWallQuickSpecEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-sleeper-face-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-sleeper-face-${workAreaId}`}>
               Sleeper face height (m)
             </Label>
-            <Input className="h-11 md:h-9"
+            <SpecInput className="h-11 md:h-9"
               id={`rw-sleeper-face-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -361,8 +359,8 @@ export function RetainingWallQuickSpecEditor({
       {system === "CONCRETE_MASONRY_WALL" ? (
         <Group title="Concrete masonry / Besser">
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-block-series-${workAreaId}`}>Block type</Label>
-            <select
+            <Label className="text-sm font-medium" htmlFor={`rw-block-series-${workAreaId}`}>Block type</Label>
+            <SpecSelect
               id={`rw-block-series-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={
@@ -382,13 +380,13 @@ export function RetainingWallQuickSpecEditor({
               <option value="">200 mm concrete masonry (default)</option>
               <option value="200-series">200 mm concrete masonry</option>
               <option value="150-series">150 mm concrete masonry</option>
-            </select>
+            </SpecSelect>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-block-method-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-block-method-${workAreaId}`}>
               Blockwork delivery
             </Label>
-            <select
+            <SpecSelect
               id={`rw-block-method-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={
@@ -411,7 +409,7 @@ export function RetainingWallQuickSpecEditor({
               <option value="">Self-perform (company default)</option>
               <option value="Self-perform">Self-perform</option>
               <option value="Subcontract">Subcontract</option>
-            </select>
+            </SpecSelect>
           </div>
           {jobPlanString(
             facts,
@@ -421,10 +419,10 @@ export function RetainingWallQuickSpecEditor({
             ?.toLowerCase()
             .includes("subcontract") ? (
             <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor={`rw-block-sub-scope-${workAreaId}`}>
+              <Label className="text-sm font-medium" htmlFor={`rw-block-sub-scope-${workAreaId}`}>
                 Subcontractor provides
               </Label>
-              <select
+              <SpecSelect
                 id={`rw-block-sub-scope-${workAreaId}`}
                 className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
                 value={
@@ -449,14 +447,14 @@ export function RetainingWallQuickSpecEditor({
                 <option value="Labour + blocks & laying materials">
                   Labour + blocks & laying materials
                 </option>
-              </select>
+              </SpecSelect>
             </div>
           ) : null}
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-footing-w-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-footing-w-${workAreaId}`}>
               Footing width (m)
             </Label>
-            <Input className="h-11 md:h-9"
+            <SpecInput className="h-11 md:h-9"
               id={`rw-footing-w-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -480,10 +478,10 @@ export function RetainingWallQuickSpecEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-footing-d-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-footing-d-${workAreaId}`}>
               Footing depth (m)
             </Label>
-            <Input className="h-11 md:h-9"
+            <SpecInput className="h-11 md:h-9"
               id={`rw-footing-d-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -507,10 +505,10 @@ export function RetainingWallQuickSpecEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-wp-req-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-wp-req-${workAreaId}`}>
               Retaining-side waterproofing
             </Label>
-            <select
+            <SpecSelect
               id={`rw-wp-req-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={yesNo(
@@ -533,13 +531,13 @@ export function RetainingWallQuickSpecEditor({
               <option value="">Not set</option>
               <option value="Yes">Yes</option>
               <option value="No">No</option>
-            </select>
+            </SpecSelect>
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-wp-method-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-wp-method-${workAreaId}`}>
               Waterproofing method
             </Label>
-            <select
+            <SpecSelect
               id={`rw-wp-method-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={
@@ -562,7 +560,7 @@ export function RetainingWallQuickSpecEditor({
               <option value="">Self-perform (company default)</option>
               <option value="Self-perform">Self-perform</option>
               <option value="Subcontract">Subcontract</option>
-            </select>
+            </SpecSelect>
           </div>
           <p className="text-xs text-muted-foreground">
             Footing 400×250 mm and 100 mm sub-base are estimating assumptions,
@@ -574,8 +572,8 @@ export function RetainingWallQuickSpecEditor({
 
       <Group title="Drainage / excavation">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-drainage-${workAreaId}`}>Drainage / novacoil</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`rw-drainage-${workAreaId}`}>Drainage / novacoil</Label>
+          <SpecSelect
             id={`rw-drainage-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={yesNo(drainage)}
@@ -592,14 +590,14 @@ export function RetainingWallQuickSpecEditor({
             <option value="">Standard on timber/sleeper</option>
             <option value="Yes">Yes</option>
             <option value="No">No</option>
-          </select>
+          </SpecSelect>
         </div>
         {drainage === true ? (
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-drainage-sock-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-drainage-sock-${workAreaId}`}>
               Drain coil sock required?
             </Label>
-            <select
+            <SpecSelect
               id={`rw-drainage-sock-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={drainageSock}
@@ -617,12 +615,12 @@ export function RetainingWallQuickSpecEditor({
               <option value="Yes">Yes</option>
               <option value="No">No</option>
               <option value="Not sure">Not sure</option>
-            </select>
+            </SpecSelect>
           </div>
         ) : null}
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-backfill-${workAreaId}`}>Backfill</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`rw-backfill-${workAreaId}`}>Backfill</Label>
+          <SpecSelect
             id={`rw-backfill-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={yesNo(backfill)}
@@ -639,11 +637,11 @@ export function RetainingWallQuickSpecEditor({
             <option value="">Standard drainage aggregate</option>
             <option value="Yes">Yes</option>
             <option value="No">No</option>
-          </select>
+          </SpecSelect>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-excavation-${workAreaId}`}>Excavation</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`rw-excavation-${workAreaId}`}>Excavation</Label>
+          <SpecSelect
             id={`rw-excavation-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={yesNo(excavation)}
@@ -660,14 +658,14 @@ export function RetainingWallQuickSpecEditor({
             <option value="">Not set</option>
             <option value="Yes">Yes</option>
             <option value="No">No</option>
-          </select>
+          </SpecSelect>
         </div>
         {excavation === true ? (
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-digger-access-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-digger-access-${workAreaId}`}>
               Can a mini excavator / digger access the work area?
             </Label>
-            <select
+            <SpecSelect
               id={`rw-digger-access-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={diggerAccess}
@@ -685,15 +683,15 @@ export function RetainingWallQuickSpecEditor({
               <option value="Yes">Yes</option>
               <option value="No">No</option>
               <option value="Not sure">Not sure</option>
-            </select>
+            </SpecSelect>
           </div>
         ) : null}
         {excavation === true ? (
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-spoil-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-spoil-${workAreaId}`}>
               Will excavated spoil need to be removed from site?
             </Label>
-            <select
+            <SpecSelect
               id={`rw-spoil-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={
@@ -716,15 +714,15 @@ export function RetainingWallQuickSpecEditor({
               <option value="">Not sure</option>
               <option value="No">No — spoil will remain or be reused on site</option>
               <option value="Yes">Yes — some or all will be removed</option>
-            </select>
+            </SpecSelect>
           </div>
         ) : null}
         {excavation === true && spoilRemoval === true && excavationVolume != null ? (
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-spoil-portion-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-spoil-portion-${workAreaId}`}>
               How much of the excavated material needs to leave site?
             </Label>
-            <select
+            <SpecSelect
               id={`rw-spoil-portion-${workAreaId}`}
               className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
               value={
@@ -750,17 +748,17 @@ export function RetainingWallQuickSpecEditor({
               <option value="All">All — {excavationVolume.toFixed(1)}m³</option>
               <option value="Some">Some — enter quantity</option>
               <option value="None">None</option>
-            </select>
+            </SpecSelect>
           </div>
         ) : null}
         {excavation === true &&
         spoilRemoval === true &&
         (excavationVolume == null || /^some/i.test(spoilPortion)) ? (
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-spoil-volume-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-spoil-volume-${workAreaId}`}>
               Estimated spoil removal volume (m³)
             </Label>
-            <Input className="h-11 md:h-9"
+            <SpecInput className="h-11 md:h-9"
               id={`rw-spoil-volume-${workAreaId}`}
               type="number"
               inputMode="decimal"
@@ -797,8 +795,8 @@ export function RetainingWallQuickSpecEditor({
 
       <Group title="Site conditions">
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-access-${workAreaId}`}>Access</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`rw-access-${workAreaId}`}>Access</Label>
+          <SpecSelect
             id={`rw-access-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={siteAccess}
@@ -816,11 +814,11 @@ export function RetainingWallQuickSpecEditor({
             <option value="Moderate">Moderate</option>
             <option value="Difficult">Difficult</option>
             <option value="Very poor">Very poor</option>
-          </select>
+          </SpecSelect>
         </div>
         <div className="space-y-1.5">
-          <Label className="text-xs" htmlFor={`rw-carry-${workAreaId}`}>Carry distance</Label>
-          <select
+          <Label className="text-sm font-medium" htmlFor={`rw-carry-${workAreaId}`}>Carry distance</Label>
+          <SpecSelect
             id={`rw-carry-${workAreaId}`}
             className="h-11 min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 md:h-9 md:text-sm"
             value={carryDistance}
@@ -837,7 +835,7 @@ export function RetainingWallQuickSpecEditor({
             <option value="< 10m">&lt; 10m</option>
             <option value="10–30m">10–30m</option>
             <option value="> 30m">&gt; 30m</option>
-          </select>
+          </SpecSelect>
         </div>
         <p className="text-xs text-muted-foreground">
           These are the same Project Conditions values — not a retaining-wall
@@ -845,18 +843,18 @@ export function RetainingWallQuickSpecEditor({
         </p>
       </Group>
 
-      <details className="rounded-lg border border-border/60 p-3">
-        <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Refinement
+      <details className="border-t border-border/60 pt-3">
+        <summary className="min-h-10 cursor-pointer text-sm font-semibold text-foreground">
+          More options
         </summary>
         <div className="mt-3 grid gap-3">
           {system === "TIMBER_RETAINING_WALL" ? (
             <>
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`rw-spacing-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`rw-spacing-${workAreaId}`}>
                   Target pile spacing (m)
                 </Label>
-                <Input className="h-11 md:h-9"
+                <SpecInput className="h-11 md:h-9"
                   id={`rw-spacing-${workAreaId}`}
                   type="number"
                   inputMode="decimal"
@@ -877,10 +875,10 @@ export function RetainingWallQuickSpecEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`rw-embedment-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`rw-embedment-${workAreaId}`}>
                   Pile embedment (m)
                 </Label>
-                <Input className="h-11 md:h-9"
+                <SpecInput className="h-11 md:h-9"
                   id={`rw-embedment-${workAreaId}`}
                   type="number"
                   inputMode="decimal"
@@ -901,10 +899,10 @@ export function RetainingWallQuickSpecEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`rw-hole-dia-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`rw-hole-dia-${workAreaId}`}>
                   Post-hole diameter (mm)
                 </Label>
-                <Input className="h-11 md:h-9"
+                <SpecInput className="h-11 md:h-9"
                   id={`rw-hole-dia-${workAreaId}`}
                   type="number"
                   inputMode="decimal"
@@ -940,10 +938,10 @@ export function RetainingWallQuickSpecEditor({
           {system === "CONCRETE_SLEEPER_WALL" ? (
             <>
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`rw-sleeper-spacing-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`rw-sleeper-spacing-${workAreaId}`}>
                   Target post spacing (m)
                 </Label>
-                <Input className="h-11 md:h-9"
+                <SpecInput className="h-11 md:h-9"
                   id={`rw-sleeper-spacing-${workAreaId}`}
                   type="number"
                   inputMode="decimal"
@@ -964,10 +962,10 @@ export function RetainingWallQuickSpecEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`rw-sleeper-embedment-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`rw-sleeper-embedment-${workAreaId}`}>
                   Post embedment (m)
                 </Label>
-                <Input className="h-11 md:h-9"
+                <SpecInput className="h-11 md:h-9"
                   id={`rw-sleeper-embedment-${workAreaId}`}
                   type="number"
                   inputMode="decimal"
@@ -988,10 +986,10 @@ export function RetainingWallQuickSpecEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs" htmlFor={`rw-sleeper-hole-dia-${workAreaId}`}>
+                <Label className="text-sm font-medium" htmlFor={`rw-sleeper-hole-dia-${workAreaId}`}>
                   Post-hole diameter (mm)
                 </Label>
-                <Input className="h-11 md:h-9"
+                <SpecInput className="h-11 md:h-9"
                   id={`rw-sleeper-hole-dia-${workAreaId}`}
                   type="number"
                   inputMode="decimal"
@@ -1025,10 +1023,10 @@ export function RetainingWallQuickSpecEditor({
             </>
           ) : null}
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor={`rw-excavation-volume-${workAreaId}`}>
+            <Label className="text-sm font-medium" htmlFor={`rw-excavation-volume-${workAreaId}`}>
               Bulk excavation volume (m³)
             </Label>
-            <Input className="h-11 md:h-9"
+            <SpecInput className="h-11 md:h-9"
               id={`rw-excavation-volume-${workAreaId}`}
               type="number"
               inputMode="decimal"

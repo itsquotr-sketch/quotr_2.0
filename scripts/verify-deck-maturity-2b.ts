@@ -706,7 +706,7 @@ check(
 check("57 only active scopes shown", !kwilaDeck.lineItems.some((item) => /balustrade/i.test(item.label)));
 check(
   "58 mobile readable groups",
-  read("components/assistant/job-plan/DeckQuickSpecEditor.tsx").includes("Substructure")
+  read("components/assistant/job-plan/DeckQuickSpecEditor.tsx").includes("Framing sizes")
 );
 
 check(

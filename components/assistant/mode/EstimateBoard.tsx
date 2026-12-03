@@ -43,6 +43,45 @@ function hoursLabel(value: number): string {
   return `${value.toFixed(1)} h`;
 }
 
+/**
+ * "Take me to it" from a review item (UI v5, 2026-12-02). The overview and
+ * the board are siblings, so the review button sends this event and the
+ * board opens the matching line's panel (price and edit) and highlights it.
+ */
+export const OPEN_BOARD_LINE_EVENT = "quotr:open-board-line";
+export type OpenBoardLineDetail = {
+  readonly lineId?: string | null;
+  readonly areaId?: string | null;
+  /** Line name from a review item, matched without case or spacing. */
+  readonly name?: string | null;
+  /** Pick the first line that still needs a price. */
+  readonly needsPrice?: boolean;
+};
+export function openBoardLine(detail: OpenBoardLineDetail) {
+  window.dispatchEvent(new CustomEvent<OpenBoardLineDetail>(OPEN_BOARD_LINE_EVENT, { detail }));
+}
+
+function findBoardLine(areas: readonly BoardArea[], detail: OpenBoardLineDetail): BoardLine | null {
+  const lines = areas.flatMap((area) => area.lines);
+  if (detail.lineId) {
+    const exact = lines.find((line) => line.id === detail.lineId);
+    if (exact) return exact;
+  }
+  const scoped = detail.areaId ? lines.filter((line) => line.areaId === detail.areaId) : lines;
+  const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (detail.name) {
+    const want = norm(detail.name);
+    const named =
+      scoped.find((line) => norm(line.name) === want) ??
+      scoped.find((line) => norm(line.name).includes(want) || want.includes(norm(line.name)));
+    if (named) return named;
+  }
+  if (detail.needsPrice) {
+    return scoped.find((line) => line.needsPrice) ?? lines.find((line) => line.needsPrice) ?? null;
+  }
+  return null;
+}
+
 export type EstimateBoardProps = {
   areas: readonly BoardArea[];
   initialFilter?: BoardFilter;
@@ -73,6 +112,61 @@ export function EstimateBoard({
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   const [openLineId, setOpenLineId] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const [flashLineId, setFlashLineId] = useState<string | null>(null);
+  const areasRef = useRef(areas);
+  useEffect(() => {
+    areasRef.current = areas;
+  }, [areas]);
+
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<OpenBoardLineDetail>).detail ?? {};
+      const line = findBoardLine(areasRef.current, detail);
+      const areaTarget = line?.areaId ?? detail.areaId ?? null;
+      // Clear anything that could hide the line, and open its work area.
+      setFilter("all");
+      setAreaId("");
+      setQuery("");
+      if (areaTarget) {
+        setClosed((current) => {
+          if (!current.has(areaTarget)) return current;
+          const next = new Set(current);
+          next.delete(areaTarget);
+          return next;
+        });
+      }
+      window.requestAnimationFrame(() => {
+        const node = line
+          ? rootRef.current?.querySelector<HTMLElement>(`[data-board-line="${CSS.escape(line.id)}"]`)
+          : areaTarget
+            ? rootRef.current?.querySelector<HTMLElement>(`[data-board-area="${CSS.escape(areaTarget)}"]`)
+            : null;
+        node?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      if (line) {
+        setFlashLineId(line.id);
+        // Let the scroll land first so the builder sees where the line lives.
+        window.setTimeout(() => setOpenLineId(line.id), 350);
+        if (line.needsPrice) {
+          // The fix is the cost: put the cursor there, ready to type.
+          window.setTimeout(() => {
+            const panel = document.querySelector("[data-board-line-panel]");
+            const label = [...(panel?.querySelectorAll("label") ?? [])].find((node) =>
+              /^cost rate/i.test(node.textContent?.trim() ?? "")
+            );
+            const field = label?.htmlFor ? document.getElementById(label.htmlFor) : label?.querySelector("input");
+            if (field instanceof HTMLInputElement) {
+              field.focus({ preventScroll: true });
+              field.select();
+            }
+          }, 800);
+        }
+        window.setTimeout(() => setFlashLineId((current) => (current === line.id ? null : current)), 2400);
+      }
+    };
+    window.addEventListener(OPEN_BOARD_LINE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_BOARD_LINE_EVENT, onOpen);
+  }, []);
 
   const visible = useMemo(() => filterBoard(areas, filter, areaId, query), [areas, filter, areaId, query]);
   const openLine = useMemo(
@@ -231,7 +325,11 @@ export function EstimateBoard({
                   <ul className="divide-y divide-border/70 border-t border-border/70">
                     {area.lines.map((line) => (
                       <li key={line.id}>
-                        <BoardLineRow line={line} onOpen={() => setOpenLineId(line.id)} />
+                        <BoardLineRow
+                          line={line}
+                          flash={flashLineId === line.id}
+                          onOpen={() => setOpenLineId(line.id)}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -292,6 +390,13 @@ export function EstimateBoard({
 
 function LineTag({ line }: { line: BoardLine }) {
   const pricing = boardPricing(line);
+  if (line.removed) {
+    return (
+      <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive" data-board-line-deleted>
+        Deleted
+      </span>
+    );
+  }
   if (line.needsPrice) {
     return <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">Needs a price</span>;
   }
@@ -308,7 +413,7 @@ function LineTag({ line }: { line: BoardLine }) {
   return null;
 }
 
-function BoardLineRow({ line, onOpen }: { line: BoardLine; onOpen: () => void }) {
+function BoardLineRow({ line, flash = false, onOpen }: { line: BoardLine; flash?: boolean; onOpen: () => void }) {
   const margin = pct(line.marginPercent);
   return (
     <button
@@ -316,7 +421,10 @@ function BoardLineRow({ line, onOpen }: { line: BoardLine; onOpen: () => void })
       onClick={onOpen}
       className={cn(
         "grid w-full grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-x-3 px-4 py-3 text-left hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 md:grid-cols-[minmax(0,1fr)_7.5rem_9rem_1.5rem]",
-        line.needsPrice && "bg-warning-soft/30"
+        line.needsPrice && "bg-warning-soft/30",
+        line.removed && "opacity-70",
+        // Reached from a review item: a short orange pulse marks the line.
+        flash && "ring-2 ring-inset ring-brand-orange bg-brand-orange/10 transition-colors duration-700"
       )}
       data-board-line={line.id}
       data-board-line-kind={line.kind}
@@ -324,7 +432,12 @@ function BoardLineRow({ line, onOpen }: { line: BoardLine; onOpen: () => void })
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-2 text-sm font-semibold leading-5">
-          <span className={cn("break-words [overflow-wrap:anywhere]", boardPricing(line).excluded && "line-through text-foreground/60")}>
+          <span
+            className={cn(
+              "break-words [overflow-wrap:anywhere]",
+              (boardPricing(line).excluded || line.removed) && "line-through text-foreground/60"
+            )}
+          >
             {line.name}
           </span>
           <LineTag line={line} />
@@ -334,7 +447,7 @@ function BoardLineRow({ line, onOpen }: { line: BoardLine; onOpen: () => void })
         </span>
         {/* Phone: cost left, price + margin right, as in the mock. */}
         <span className="mt-1.5 flex items-baseline justify-between gap-3 text-sm tabular-nums md:hidden">
-          <span className="text-foreground/70">Cost {money(line.cost)}</span>
+          <span className="text-foreground/70">{line.removed ? "Not in the price" : `Cost ${money(line.cost)}`}</span>
           <span>
             <span className="font-semibold">{money(line.price)}</span>
             {margin ? <span className="ml-1.5 text-xs text-foreground/70">{margin}</span> : null}
@@ -373,7 +486,7 @@ function LinePricedSummary({ line }: { line: BoardLine }) {
             Cost to you
             <span className="rounded bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background">Internal</span>
           </dt>
-          <dd className="font-semibold tabular-nums">{line.needsPrice ? "Needs a price" : money(line.cost)}</dd>
+          <dd className="font-semibold tabular-nums">{line.removed ? "Deleted" : line.needsPrice ? "Needs a price" : money(line.cost)}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 py-2">
           <dt className="font-semibold">Client price ex GST</dt>
