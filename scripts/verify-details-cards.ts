@@ -99,7 +99,7 @@ check("bar stays in view while required answers are open", panel.includes("const
 check("page, not the card, keeps room for the bar", !panel.includes("max-md:pb-36") && readFileSync("app/globals.css", "utf8").includes("html[data-clarify-dock] [data-workspace-scroll] > *") && dockSrc.includes("--clarify-dock-h"));
 const keyboardSrc = readFileSync("components/layout/keyboard-inset-watcher.tsx", "utf8");
 check("keyboard state resets when the typed-in box goes away", keyboardSrc.includes("if (!isTextEntry(document.activeElement)) {") && keyboardSrc.includes('addEventListener("click", recheck, true)'));
-check("server functions run in Sydney, next to the database", JSON.parse(readFileSync("vercel.json", "utf8")).regions?.join() === "syd1");
+check("server functions run in Tokyo, next to the Production database", JSON.parse(readFileSync("vercel.json", "utf8")).regions?.join() === "hnd1");
 const cssSrc = readFileSync("app/globals.css", "utf8");
 const shellSrc = readFileSync("components/assistant/AssistantShell.tsx", "utf8");
 check("Estimate card hidden below lg while planning", shellSrc.includes('data-hide-below-lg={assistantMode === "planning" ? "" : undefined}') && cssSrc.includes("[data-quick-estimate-anchor][data-hide-below-lg]"));
