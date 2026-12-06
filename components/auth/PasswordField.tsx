@@ -11,6 +11,10 @@ type PasswordFieldProps = {
   minLength?: number;
   placeholder?: string;
   disabled?: boolean;
+  /** id of a hint that describes the field. */
+  describedBy?: string;
+  /** Reports the typed length only; the value stays in the form. */
+  onValueChange?: (length: number) => void;
 };
 
 export function PasswordField({
@@ -21,6 +25,8 @@ export function PasswordField({
   minLength,
   placeholder,
   disabled,
+  describedBy,
+  onValueChange,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
@@ -35,6 +41,10 @@ export function PasswordField({
         minLength={minLength}
         placeholder={placeholder}
         disabled={disabled}
+        aria-describedby={describedBy}
+        onChange={
+          onValueChange ? (event) => onValueChange(event.target.value.length) : undefined
+        }
         className="h-11"
       />
       <button

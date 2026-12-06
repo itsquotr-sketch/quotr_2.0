@@ -415,7 +415,7 @@ function main() {
   const ratesNav = read("components/rates/RatesPageContent.tsx");
   assert(
     "ready screen creates a project only after the form and offers the dashboard",
-    ready.includes("Create your first project") &&
+    ready.includes("Price your first job") &&
       ready.includes("completeRequiredOnboarding") &&
       ready.includes("Go to Dashboard") &&
       ready.includes('router.replace') &&
