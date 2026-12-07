@@ -117,24 +117,40 @@ export function SiteAddressField({
       if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
       const margin = 8;
+      // iPhone: the keyboard covers the page without shrinking it, so measure
+      // against the visible area above the keyboard, not the full screen.
+      const vv = window.visualViewport;
+      const visibleTop = vv ? vv.offsetTop : 0;
+      const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
       const width = Math.min(rect.width, window.innerWidth - margin * 2);
       let left = rect.left;
       if (left + width > window.innerWidth - margin) {
         left = Math.max(margin, window.innerWidth - margin - width);
       }
-      const spaceBelow = window.innerHeight - rect.bottom - margin;
-      const spaceAbove = rect.top - margin;
+      const spaceBelow = visibleBottom - rect.bottom - margin;
+      const spaceAbove = rect.top - visibleTop - margin;
       const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
       const maxHeight = Math.max(44, Math.min(240, openUp ? spaceAbove : spaceBelow));
       const top = openUp ? rect.top - 4 - maxHeight : rect.bottom + 4;
       setPosition({ top, left, width, maxHeight });
     }
+    // Phone: bring the box up so the list shows above the keyboard.
+    const anchor = anchorRef.current;
+    const vv = window.visualViewport;
+    if (anchor && vv && window.matchMedia("(max-width: 767.98px)").matches) {
+      const rect = anchor.getBoundingClientRect();
+      if (rect.bottom + 200 > vv.offsetTop + vv.height) anchor.scrollIntoView({ block: "start" });
+    }
     update();
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, true);
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
     return () => {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
     };
   }, [listOpen, suggestions.length]);
 
@@ -318,7 +334,7 @@ export function SiteAddressField({
       : null;
 
   return (
-    <div ref={anchorRef} className="min-w-0" data-site-address-field>
+    <div ref={anchorRef} className="min-w-0 scroll-mt-3" data-site-address-field data-keyboard-scroll="start">
       <Input
         id={id}
         value={value}
