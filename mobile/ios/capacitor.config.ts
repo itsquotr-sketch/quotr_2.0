@@ -39,7 +39,7 @@ const config: CapacitorConfig = {
       overlaysWebView: false,
     },
     Keyboard: {
-      resize: "native",
+      resize: "none",
     },
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],

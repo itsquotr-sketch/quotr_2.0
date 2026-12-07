@@ -863,7 +863,7 @@ export function RfqComposer({
         </section>
       ) : null}
 
-      <div className="z-30 flex flex-wrap items-center gap-2 border-border bg-background max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:border-t max-md:px-4 max-md:py-3 sm:max-md:px-6" data-dialog-actions>
+      <div className="z-30 flex flex-wrap items-center gap-2 border-border bg-background max-md:fixed max-md:inset-x-0 max-md:flex-nowrap max-md:bottom-[var(--mnav-h)] max-md:border-t max-md:px-4 max-md:py-3 sm:max-md:px-6" data-dialog-actions>
         {step > 0 ? (
           <Button type="button" variant="outline" className="h-11 min-h-11" onClick={() => setStep((current) => current - 1)}>Back</Button>
         ) : null}
@@ -883,7 +883,7 @@ export function RfqComposer({
           <Button type="button" variant="ghost" className="h-11 min-h-11" disabled={pending != null} onClick={() => void onSave()}>
             {pending === "save" ? "Saving draft…" : "Save draft"}
           </Button>
-          <Button type="button" variant="ghost" className="h-11 min-h-11" render={<Link href={`/app/projects/${projectId}/requests`} />}>
+          <Button type="button" variant="ghost" className="h-11 min-h-11 max-md:hidden" render={<Link href={`/app/projects/${projectId}/requests`} />}>
             Cancel
           </Button>
         </span>

@@ -20,14 +20,14 @@
 export const MOBILE_NAV_CLEARANCE = "5.75rem";
 
 export const mobileNavPaddingClass =
-  "pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-0";
+  "pb-[calc(var(--mnav-h)+1.25rem)] md:pb-0";
 
 export const mobileNavBottomClass =
-  "max-md:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]";
+  "max-md:bottom-[calc(var(--mnav-h)+1.25rem)]";
 
 /** Fixed workflow surfaces sit on the visual top of the mobile navigation. */
 export const mobileActionDockClass =
-  "max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]";
+  "max-md:bottom-[var(--mnav-h)]";
 
 /** Clears the raised New control. Safe area stays on the dock offset and the nav. */
 export const mobileActionInnerClass = "pt-3 pb-[1.25rem]";

@@ -15,7 +15,7 @@ import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { cn } from "@/lib/utils";
 
 const itemClass =
-  "flex h-[4.5rem] w-full min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-medium leading-none whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-orange)] min-[360px]:text-xs";
+  "flex h-[var(--mnav-row)] w-full min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-medium leading-none whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-orange)] min-[360px]:text-xs";
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -28,7 +28,7 @@ export function MobileNav() {
       aria-label="Main navigation"
       data-mobile-nav="five"
     >
-      <div className="grid w-full min-w-0 grid-cols-5 items-stretch pb-[env(safe-area-inset-bottom)]">
+      <div className="grid w-full min-w-0 grid-cols-5 items-stretch pb-[var(--mnav-pad)]">
         <NavLink
           href="/app/dashboard"
           label="Today"
@@ -41,7 +41,7 @@ export function MobileNav() {
           icon={Briefcase}
           active={isProjectsRoute(pathname)}
         />
-        <div className="relative flex h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 px-0.5">
+        <div className="relative flex h-[var(--mnav-row)] min-w-0 flex-col items-center justify-center gap-1 px-0.5">
           <div className="relative h-[22px] w-full shrink-0">
             {canCreateProject ? (
               <NewProjectDialog
