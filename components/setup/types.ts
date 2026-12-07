@@ -87,6 +87,18 @@ export type SetupState = {
    * Null when no choice has been stored.
    */
   marketingConsent?: boolean | null;
+  /**
+   * Read-only sign-up details used to prefill setup so nothing is asked
+   * twice. Loaded for the basics and ready screens only.
+   */
+  account?: SetupAccountPrefill | null;
+};
+
+export type SetupAccountPrefill = {
+  fullName: string | null;
+  email: string | null;
+  phoneDisplay: string | null;
+  phoneCountry: "NZ" | "AU" | null;
 };
 
 /** Minimum first-run company basics (Stage 3.1C.3 / ONBOARDING-01). */

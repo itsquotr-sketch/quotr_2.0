@@ -35,6 +35,7 @@ import {
 } from "@/lib/auth/signup-choices";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PASSWORD_MIN_LENGTH } from "@/lib/auth/password";
 
 const initialState: AuthActionState = {};
 const resendInitial: RecoveryActionState = {};
@@ -42,6 +43,96 @@ const resendInitial: RecoveryActionState = {};
 function FieldError({ messages }: { messages?: string[] }) {
   if (!messages?.length) return null;
   return <p className="text-sm text-destructive" role="alert">{messages[0]}</p>;
+}
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+/** Account → Confirm email → Setup. Shown on the owner sign-up path. */
+function SignupProgress({ step }: { step: 1 | 2 }) {
+  const steps = ["Account", "Confirm email", "2-min setup"];
+  return (
+    <ol aria-label="Sign-up steps" className="grid grid-cols-3 gap-1.5">
+      {steps.map((name, index) => {
+        const number = index + 1;
+        const active = number === step;
+        const done = number < step;
+        return (
+          <li key={name} className="flex min-w-0 flex-col gap-1.5">
+            <span
+              aria-hidden="true"
+              className={
+                active
+                  ? "h-1 rounded-full bg-[var(--brand-orange)]"
+                  : done
+                    ? "h-1 rounded-full bg-foreground"
+                    : "h-1 rounded-full bg-neutral-200"
+              }
+            />
+            <span
+              className={
+                active
+                  ? "truncate text-xs font-semibold text-foreground"
+                  : "truncate text-xs text-muted-foreground"
+              }
+              aria-current={active ? "step" : undefined}
+            >
+              {number} · {name}
+              {done ? <span className="sr-only">, done</span> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function SignupGroupHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="pt-1 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+/** Shows progress toward the one real rule (8 characters). No invented strength score. */
+function PasswordLengthMeter({ id, length }: { id: string; length: number }) {
+  const met = length >= PASSWORD_MIN_LENGTH;
+  const filled = Math.min(4, Math.ceil((Math.min(length, PASSWORD_MIN_LENGTH) / PASSWORD_MIN_LENGTH) * 4));
+  return (
+    <div className="space-y-1">
+      <div aria-hidden="true" className="grid grid-cols-4 gap-1">
+        {[0, 1, 2, 3].map((index) => (
+          <span
+            key={index}
+            className={
+              index < filled
+                ? met
+                  ? "h-1 rounded-full bg-emerald-700"
+                  : "h-1 rounded-full bg-[var(--brand-orange)]"
+                : "h-1 rounded-full bg-neutral-200"
+            }
+          />
+        ))}
+      </div>
+      <p id={id} className={met ? "text-xs text-emerald-800" : "text-xs text-muted-foreground"}>
+        {length === 0
+          ? `At least ${PASSWORD_MIN_LENGTH} characters.`
+          : met
+            ? "Long enough. Longer is stronger."
+            : `${PASSWORD_MIN_LENGTH - length} more character${PASSWORD_MIN_LENGTH - length === 1 ? "" : "s"}.`}
+      </p>
+    </div>
+  );
+}
+
+function signupChoiceTileClass(selected: boolean) {
+  return [
+    "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-sm",
+    "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--brand-orange)] has-[:focus-visible]:ring-offset-2",
+    selected
+      ? "border-2 border-[var(--brand-orange)] bg-[var(--brand-orange-muted)] font-medium"
+      : "border border-border bg-background",
+  ].join(" ");
 }
 
 function emailHref(path: string, email: string | undefined): string {
@@ -71,6 +162,22 @@ function ConfirmationEmail({
     if (!resendPending) resendLock.current = false;
   }, [resendPending]);
 
+  // A fresh email was just sent: hold resend for a minute so people open
+  // the email they have instead of sending more.
+  const [cooldown, setCooldown] = useState(
+    mode === "pending" && retained ? RESEND_COOLDOWN_SECONDS : 0
+  );
+  const [seenResend, setSeenResend] = useState(resendState);
+  if (seenResend !== resendState) {
+    setSeenResend(resendState);
+    if (resendState.success) setCooldown(RESEND_COOLDOWN_SECONDS);
+  }
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
   const title =
     mode === "pending"
       ? "Check your email"
@@ -94,12 +201,14 @@ function ConfirmationEmail({
         {retained ? (
           <>
             {" "}
-            to <span className="font-medium text-foreground">{retained}</span>
+            to
+            <span className="mt-1 block break-all text-base font-semibold text-foreground">
+              {retained}
+            </span>
           </>
         ) : (
-          " to your email address"
+          " to your email address."
         )}
-        . Open the link to finish creating your Quotr account.
       </>
     ) : (
       confirmationHelpMessage(reason)
@@ -107,8 +216,21 @@ function ConfirmationEmail({
 
   return (
     <AuthCard>
+      {mode === "pending" ? (
+        <div className="px-(--card-spacing)">
+          <SignupProgress step={2} />
+        </div>
+      ) : null}
       <AuthCardHeader title={title} description={description} />
       <AuthCardContent>
+        {mode === "pending" && retained ? (
+          <Link
+            href="/signup"
+            className={`${authTextLinkClass} -mt-2 inline-flex min-h-11 items-center text-sm`}
+          >
+            Wrong email? Change it
+          </Link>
+        ) : null}
         {mode === "unknown" ? (
           <div className="flex flex-col gap-2">
             <Button
@@ -130,10 +252,46 @@ function ConfirmationEmail({
           <p className="text-sm text-foreground">{retained}</p>
         ) : null}
         {mode === "pending" ? (
-          <p className="text-sm text-muted-foreground">
-            After you confirm, you&apos;ll be signed in. If you were invited to a
-            company, we&apos;ll take you back to the invitation.
-          </p>
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href="https://mail.google.com/mail/u/0/#inbox"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border text-sm font-semibold hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+              >
+                Open Gmail <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                href="https://outlook.live.com/mail/0/inbox"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border text-sm font-semibold hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-orange)]"
+              >
+                Open Outlook <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <ol className="space-y-2.5 text-sm leading-snug">
+              {[
+                "Open our email and tap the confirmation link.",
+                "The link signs you in. If you were invited to a company, it takes you back to the invitation.",
+                "Setup takes about 2 minutes. Then you can price your first job.",
+              ].map((line, index) => (
+                <li key={line} className="flex gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold"
+                  >
+                    {index + 1}
+                  </span>
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+              Nothing after a few minutes? Check spam or promotions, then resend.
+            </p>
+          </>
         ) : null}
         {resendState.error ? (
           <p
@@ -191,11 +349,17 @@ function ConfirmationEmail({
               {resendPending ? "Sending…" : "Resend confirmation email"}
             </Button>
           ) : (
-            <AuthSubmitButton
-              pending={resendPending}
-              idle="Resend confirmation email"
-              pendingLabel="Sending…"
-            />
+            cooldown > 0 ? (
+              <Button type="button" variant="outline" className="h-11 w-full" disabled>
+                Resend email in {Math.floor(cooldown / 60)}:{String(cooldown % 60).padStart(2, "0")}
+              </Button>
+            ) : (
+              <AuthSubmitButton
+                pending={resendPending}
+                idle="Resend confirmation email"
+                pendingLabel="Sending…"
+              />
+            )
           )}
         </form>
         <div className="flex flex-col gap-2">
@@ -239,6 +403,7 @@ export function SignupForm(props: {
   const [productUpdates, setProductUpdates] = useState<boolean | null>(null);
   const [choiceErrors, setChoiceErrors] = useState<Record<string, string[]>>({});
   const [useDifferentEmail, setUseDifferentEmail] = useState(false);
+  const [passwordLength, setPasswordLength] = useState(0);
   const preserved = useRef<Record<string, string>>({});
   const retainedEmail =
     state.confirmationEmail || invitedEmail || props.pendingEmail || undefined;
@@ -333,6 +498,11 @@ export function SignupForm(props: {
 
   return (
     <AuthCard>
+      {inviteToken ? null : (
+        <div className="px-(--card-spacing)">
+          <SignupProgress step={1} />
+        </div>
+      )}
       <AuthCardHeader
         title={
           inviteToken ? "Join this Quotr company" : "Create your Quotr account"
@@ -378,8 +548,9 @@ export function SignupForm(props: {
             </p>
           ) : null}
 
+          {inviteToken ? null : <SignupGroupHeading>You</SignupGroupHeading>}
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor="full_name">Full name</Label>
+            <Label htmlFor="full_name">Full name</Label>
             <Input
               id="full_name"
               name="full_name"
@@ -392,24 +563,8 @@ export function SignupForm(props: {
             <FieldError messages={state.fieldErrors?.full_name} />
           </div>
 
-          {inviteToken ? null : (
-            <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor="organisation_name">Company name</Label>
-              <Input
-                id="organisation_name"
-                name="organisation_name"
-                autoComplete="organization"
-                placeholder="Smith Building Co."
-                required
-                defaultValue={preserved.current.organisation_name || undefined}
-                className="h-11"
-              />
-              <FieldError messages={state.fieldErrors?.organisation_name} />
-            </div>
-          )}
-
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor="email">Email</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               name="email"
@@ -427,7 +582,11 @@ export function SignupForm(props: {
               <p className="text-sm text-muted-foreground">
                 This invitation was sent to this email address.
               </p>
-            ) : null}
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                We send a link here to confirm it&apos;s you.
+              </p>
+            )}
             <FieldError messages={state.fieldErrors?.email} />
           </div>
 
@@ -458,8 +617,31 @@ export function SignupForm(props: {
             </p>
           ) : null}
 
+          {inviteToken ? null : (
+            <>
+              <SignupGroupHeading>Your business</SignupGroupHeading>
+              <div className="space-y-1.5">
+                <Label htmlFor="organisation_name">Company name</Label>
+                <Input
+                  id="organisation_name"
+                  name="organisation_name"
+                  autoComplete="organization"
+                  placeholder="Smith Building Co."
+                  required
+                  defaultValue={preserved.current.organisation_name || undefined}
+                  className="h-11"
+                  aria-describedby="organisation_name-hint"
+                />
+                <p id="organisation_name-hint" className="text-xs text-muted-foreground">
+                  The name your clients see on quotes. You can change it in setup.
+                </p>
+                <FieldError messages={state.fieldErrors?.organisation_name} />
+              </div>
+            </>
+          )}
+
           <div className="space-y-1.5">
-            <Label className="text-xs" htmlFor="password">Password</Label>
+            <Label htmlFor="password">Password</Label>
             <PasswordField
               key={state.phoneAlreadyLinked ? "password-after-phone" : "password"}
               id="password"
@@ -468,7 +650,10 @@ export function SignupForm(props: {
               placeholder="At least 8 characters"
               minLength={8}
               required
+              describedBy="password-length"
+              onValueChange={setPasswordLength}
             />
+            <PasswordLengthMeter id="password-length" length={passwordLength} />
             <FieldError messages={state.fieldErrors?.password} />
           </div>
 
@@ -542,7 +727,8 @@ export function SignupForm(props: {
                 </p>
               </HelpPopover>
             </legend>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
+            <div className="grid grid-cols-2 gap-2">
+            <label className={signupChoiceTileClass(productUpdates === true)}>
               <input
                 type="radio"
                 name="product_updates"
@@ -559,7 +745,7 @@ export function SignupForm(props: {
               />
               Yes, send me updates
             </label>
-            <label className="flex min-h-11 items-center gap-3 text-sm">
+            <label className={signupChoiceTileClass(productUpdates === false)}>
               <input
                 type="radio"
                 name="product_updates"
@@ -576,6 +762,7 @@ export function SignupForm(props: {
               />
               No thanks
             </label>
+            </div>
             <FieldError
               messages={
                 choiceErrors.marketing_consent ??

@@ -16,7 +16,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { LogoutForm } from "@/components/auth/LogoutForm";
-import { FeedbackLink } from "@/components/layout/feedback-link";
 import { HelpLink } from "@/components/layout/help-link";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { SidebarAccount } from "@/components/layout/sidebar-account";
@@ -164,10 +163,6 @@ export function MobileMenuSheet({ triggerClassName }: MobileMenuSheetProps) {
               <NotificationBell variant="header" />
             </div>
             <HelpLink variant="menu" onNavigate={close} />
-            <FeedbackLink
-              variant="menu"
-              className="min-h-11 rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted"
-            />
             <LogoutForm>
               {(pending) => (
                 <button

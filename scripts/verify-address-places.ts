@@ -302,7 +302,7 @@ function main(): void {
     issued === "12 Quay Street, Level 2, Auckland, Auckland, 1010"
   );
 
-  const onboarding = read("components/setup/BusinessAddressStep.tsx");
+  const onboarding = read("components/setup/AddressGstStep.tsx");
   const company = read("components/settings/CompanySettingsContent.tsx");
   const create = read("components/projects/NewProjectDialog.tsx");
   const edit = read("components/projects/EditProjectDialog.tsx");

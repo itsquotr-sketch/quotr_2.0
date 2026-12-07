@@ -331,7 +331,7 @@ function main() {
   );
   const basics = read("components/setup/CompanyBasicsStep.tsx");
   assert("basics asks GST registered", /Are you GST registered/.test(basics));
-  const gstStep = read("components/setup/GstRegistrationStep.tsx");
+  const gstStep = read("components/setup/AddressGstStep.tsx");
   const gstActions = read("lib/setup/actions.ts");
   const gstMigration = read("supabase/migrations/081_unified_onboarding_authority.sql");
   const gstSave = gstActions.slice(gstActions.indexOf("export async function saveGstRegistration"));
@@ -440,11 +440,11 @@ function main() {
   section("COMPLETION + DASHBOARD");
   const dashboard = read("app/(protected)/app/dashboard/page.tsx");
   const ready = read("components/setup/FirstRunReady.tsx");
-  assert("completion copy", /Create your first project/.test(ready));
+  assert("completion copy", /Price your first job/.test(ready));
   assert(
     "completion hands the first job to the dashboard",
     /params\.set\("newProject", "1"\)/.test(ready) &&
-      /Create your first project/.test(ready) &&
+      /Price your first job/.test(ready) &&
       !/NewProjectDialog/.test(ready) &&
       !/Start first job/.test(ready) &&
       /intent="first-job"/.test(read("components/projects/DashboardOnboardingHandoff.tsx"))

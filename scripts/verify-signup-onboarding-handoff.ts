@@ -350,7 +350,7 @@ function main() {
   const setupShell = read("components/setup/SetupShell.tsx");
   assert(
     "ready screen offers create project and dashboard",
-    ready.includes("Create your first project") &&
+    ready.includes("Price your first job") &&
       ready.includes("Go to Dashboard") &&
       ready.includes("completeRequiredOnboarding") &&
       ready.includes('router.replace') &&

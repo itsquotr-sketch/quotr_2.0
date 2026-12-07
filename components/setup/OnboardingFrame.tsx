@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LogoutFailureNotice } from "@/components/auth/LogoutForm";
 import { AppUserProvider } from "@/components/layout/app-user-context";
+import { HelpPanelProvider } from "@/components/help/help-panel";
 import { HelpLink } from "@/components/layout/help-link";
 import { QuotrLogo } from "@/components/layout/quotr-logo";
 
@@ -37,6 +38,7 @@ export function OnboardingFrame({
         deploymentLabel,
       }}
     >
+      <HelpPanelProvider>
       <div
         className="flex h-dvh flex-col overflow-y-auto bg-[#f6f5f2]"
         style={{
@@ -57,6 +59,7 @@ export function OnboardingFrame({
           {children}
         </div>
       </div>
+      </HelpPanelProvider>
     </AppUserProvider>
   );
 }

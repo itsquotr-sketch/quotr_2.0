@@ -21,6 +21,12 @@ function normalize(value: string): string {
     .trim();
 }
 
+/** Everyday words that should not stop a match. */
+const STOP_WORDS = new Set([
+  "a", "an", "and", "the", "to", "of", "in", "on", "for", "my", "me", "is",
+  "it", "do", "does", "how", "can", "what", "why", "where", "when", "with", "add",
+]);
+
 function collapse(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
@@ -28,6 +34,7 @@ function collapse(value: string): string {
 function blockExcerpt(block: HelpBlock): string {
   switch (block.type) {
     case "p":
+    case "note":
       return helpVisibleText(block.text);
     case "steps":
     case "list":
@@ -95,20 +102,43 @@ export function searchHelp(
 ): HelpSearchHit[] {
   const tokens = normalize(query)
     .split(" ")
-    .filter((token) => token.length >= 2);
+    .filter((token) => token.length >= 2 && !STOP_WORDS.has(token));
   if (tokens.length === 0) return [];
 
-  const hits: HelpSearchHit[] = [];
-  for (const article of articles) {
+  const phrase = tokens.join(" ");
+  const scored: { hit: HelpSearchHit; score: number; order: number }[] = [];
+  articles.forEach((article, order) => {
     const fields = fieldsFor(article);
     const corpus = corpusFor(article, fields);
     const padded = ` ${corpus} `;
-    if (!tokens.every((token) => padded.includes(` ${token} `))) continue;
-    hits.push({
-      slug: article.slug,
-      title: article.title,
-      excerpt: excerptFor(fields, tokens),
+    if (!tokens.every((token) => padded.includes(` ${token} `))) return;
+    scored.push({
+      hit: {
+        slug: article.slug,
+        title: article.title,
+        excerpt: excerptFor(fields, tokens),
+      },
+      score: relevance(article, tokens, phrase),
+      order,
     });
+  });
+  return scored
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map((entry) => entry.hit);
+}
+
+/** Title and keyword matches rank above a word buried in the body. */
+function relevance(article: HelpArticle, tokens: readonly string[], phrase: string): number {
+  const title = ` ${normalize(article.title)} `;
+  const summary = ` ${normalize(article.summary)} `;
+  const keywords = article.keywords.map(normalize);
+  const keywordWords = ` ${keywords.join(" ")} `;
+  let score = 0;
+  for (const token of tokens) {
+    if (title.includes(` ${token} `)) score += 4;
+    if (keywordWords.includes(` ${token} `)) score += 3;
+    if (summary.includes(` ${token} `)) score += 2;
   }
-  return hits;
+  if (keywords.includes(phrase) || title.includes(` ${phrase} `)) score += 6;
+  return score;
 }

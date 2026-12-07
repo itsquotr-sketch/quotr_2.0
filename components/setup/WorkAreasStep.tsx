@@ -23,6 +23,32 @@ import {
   FIRST_RUN_TAX_PATH,
 } from "@/lib/setup/first-run-stage";
 import { ScopeSelectionCard } from "./ScopeSelectionCard";
+import {
+  Bath,
+  BrickWall,
+  Columns3,
+  CookingPot,
+  Fence,
+  Hammer,
+  LayoutGrid,
+  PaintRoller,
+  PanelsTopLeft,
+  Rows3,
+  type LucideIcon,
+} from "lucide-react";
+
+const WORK_AREA_ICONS: Record<string, LucideIcon> = {
+  deck: Rows3,
+  fence: Fence,
+  retaining_wall: BrickWall,
+  bathroom: Bath,
+  kitchen: CookingPot,
+  pergola: Columns3,
+  internal_walls: PanelsTopLeft,
+  flooring: LayoutGrid,
+  painting: PaintRoller,
+  demolition: Hammer,
+};
 import { OnboardingActions, OnboardingSurface } from "./OnboardingSurface";
 import type { SetupState } from "./types";
 
@@ -138,8 +164,8 @@ export function WorkAreasStep({
     return (
       <OnboardingSurface
         mode="work"
-        title="Work you price"
-        description="Choose the work you price most often. You can still use every supported work type later."
+        title="What do you price most?"
+        description="Tap all that fit. Quotr asks sharper questions for these. You can still price any supported work later."
       >
         <form data-onboarding-form onSubmit={handleSubmit}>
           {error ? (
@@ -151,46 +177,48 @@ export function WorkAreasStep({
               {error}
             </p>
           ) : null}
-          <div className="space-y-4" role="group" aria-label="Work you price">
-            {scopesByCategory.map(({ category, scopes }) => (
-              <section key={category} className="space-y-1.5">
-                <h2 className="text-sm font-medium text-foreground">{category}</h2>
-                <div className="space-y-1.5">
-                  {scopes.map((scope) => {
-                    const selected = selections[scope.type] ?? false;
-                    return (
-                      <label
-                        key={scope.type}
-                        className={[
-                          "flex min-h-[3.25rem] cursor-pointer items-center gap-3 rounded-lg border px-3 py-2",
-                          "focus-within:ring-2 focus-within:ring-ring",
-                          selected
-                            ? "border-foreground bg-neutral-100 font-medium"
-                            : "border-border bg-white",
-                        ].join(" ")}
-                      >
-                        <input
-                          type="checkbox"
-                          className="size-4 shrink-0"
-                          checked={selected}
-                          onChange={(event) =>
-                            setSelections((prev) => ({
-                              ...prev,
-                              [scope.type]: event.target.checked,
-                            }))
-                          }
-                        />
-                        <span className="min-w-0 break-words text-sm leading-snug">
-                          {scope.label}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Work you price">
+            {catalogue.map((scope) => {
+              const selected = selections[scope.type] ?? false;
+              const Icon = WORK_AREA_ICONS[scope.type] ?? LayoutGrid;
+              return (
+                <label
+                  key={scope.type}
+                  data-work-area-tile={scope.type}
+                  className={[
+                    "relative flex min-h-[5.75rem] cursor-pointer flex-col justify-between gap-2.5 rounded-2xl p-3 text-[15px] leading-snug transition-colors",
+                    "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--brand-orange)] has-[:focus-visible]:ring-offset-2",
+                    selected
+                      ? "border-2 border-[var(--brand-orange)] bg-[var(--brand-orange-muted)] font-semibold"
+                      : "border border-border bg-white font-medium hover:bg-neutral-50",
+                  ].join(" ")}
+                >
+                  <input
+                    type="checkbox"
+                    className="absolute top-2.5 right-2.5 size-5 accent-foreground"
+                    checked={selected}
+                    onChange={(event) =>
+                      setSelections((prev) => ({
+                        ...prev,
+                        [scope.type]: event.target.checked,
+                      }))
+                    }
+                  />
+                  <Icon
+                    aria-hidden="true"
+                    className={selected ? "size-6 text-foreground" : "size-6 text-muted-foreground"}
+                    strokeWidth={1.7}
+                  />
+                  <span className="min-w-0 break-words pr-1">{scope.label}</span>
+                </label>
+              );
+            })}
           </div>
-          <OnboardingActions backHref={FIRST_RUN_TAX_PATH} pending={saving} />
+          <OnboardingActions
+            backHref={FIRST_RUN_TAX_PATH}
+            pending={saving}
+            note={selectedCount > 0 ? `${selectedCount} chosen` : "Choose at least one"}
+          />
         </form>
       </OnboardingSurface>
     );

@@ -6,7 +6,6 @@ import { BarChart3, BookUser, Briefcase, Building2, DollarSign, LayoutDashboard,
 import { useAppUser } from "@/components/layout/app-user-context";
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { Button } from "@/components/ui/button";
-import { FeedbackLink } from "@/components/layout/feedback-link";
 import { HelpLink } from "@/components/layout/help-link";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { QuotrLogo } from "@/components/layout/quotr-logo";
@@ -162,7 +161,6 @@ export function AppSidebarNav({
           <NotificationBell variant="sidebar" />
         </div>
         <HelpLink variant="sidebar-footer" />
-        <FeedbackLink variant="sidebar-footer" className="min-h-11" />
         <SidebarAccount variant="sidebar" />
       </div>
     </aside>

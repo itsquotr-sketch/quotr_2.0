@@ -59,8 +59,8 @@ function main(): void {
 
   const shell = read("components/setup/SetupShell.tsx");
   const business = read("components/setup/BusinessIdentityStep.tsx");
-  const address = read("components/setup/BusinessAddressStep.tsx");
-  const gst = read("components/setup/GstRegistrationStep.tsx");
+  const address = read("components/setup/AddressGstStep.tsx");
+  const gst = address;
   const work = read("components/setup/WorkAreasStep.tsx");
   const labour = read("components/setup/LabourCostsStep.tsx");
   const ready = read("components/setup/FirstRunReady.tsx");
@@ -73,13 +73,16 @@ function main(): void {
   const signup = read("app/(auth)/actions.ts");
 
   assert(
-    "business, address, and GST are separate screens",
+    "business is its own screen; address and GST share one screen that saves each answer separately",
     shell.includes("BusinessIdentityStep") &&
-      shell.includes("BusinessAddressStep") &&
-      shell.includes("GstRegistrationStep") &&
+      shell.includes("AddressGstStep") &&
+      shell.includes('mode === "address" || mode === "tax"') &&
       !shell.includes("RequiredCompanyProfileStep") &&
       !business.includes("gst_registered") &&
-      !address.includes("gst_registered") &&
+      address.includes("saveBusinessAddress({") &&
+      address.includes("saveGstRegistration({ registered, taxIdentifier })") &&
+      address.indexOf("saveBusinessAddress({") < address.indexOf("saveGstRegistration({") &&
+      address.includes("if (address.error || address.fieldErrors) return address;") &&
       address.includes("Postcode") &&
       setupShellMode("address", "address") === "address" &&
       setupShellMode("tax", "tax") === "tax"
@@ -88,7 +91,11 @@ function main(): void {
     "signup company name is the trading-name prefill",
     business.includes("organisationName") &&
       business.includes("trading_name") &&
-      business.includes("Your trading name is the name clients normally see.")
+      business.includes("Clients see these details on every quote.") &&
+      business.includes("account?.email") &&
+      business.includes("account?.phoneDisplay") &&
+      business.includes("account?.phoneCountry") &&
+      actions.includes('.from("account_phone_numbers")')
   );
   assert(
     "ordinary signup still provisions from metadata without a second name form",
@@ -116,8 +123,9 @@ function main(): void {
     "GST null stays unanswered",
     gst.includes('gst_registered === false ? "no"') &&
       !gst.includes("default_gst_rate") &&
-      gst.includes("Yes, registered") &&
-      gst.includes("No, not registered")
+      gst.includes("Are you registered for GST?") &&
+      gst.includes('value="yes"') &&
+      gst.includes('value="no"')
   );
 
   const cleared = gstRegistrationPersistence({
@@ -146,10 +154,10 @@ function main(): void {
       gst.includes("This identifier can appear on client documents.")
   );
   assert(
-    "work types are compact selectable rows and require one choice",
-    work.includes("min-h-[3.25rem]") &&
+    "work types are selectable tiles and require one choice",
+    work.includes("data-work-area-tile") &&
       work.includes('type="checkbox"') &&
-      work.includes("You can still use every supported work type later.") &&
+      work.includes("You can still price any supported work later.") &&
       work.includes("Choose at least one kind of work") &&
       actions.includes("Choose at least one kind of work you usually price.")
   );
@@ -173,10 +181,11 @@ function main(): void {
     "carpenter and labourer choices are separate",
     labour.includes('name="carpenterChoice"') &&
       labour.includes('name="labourerChoice"') &&
-      labour.includes("Use my company cost") &&
-      labour.includes("Use the Quotr benchmark") &&
-      labour.includes("quotrLabourBenchmarkLabel") &&
-      labour.includes("not a client charge-out rate") &&
+      labour.includes("My own cost") &&
+      labour.includes("Quotr benchmark") &&
+      labour.includes("quotrLabourBenchmarkDollars") &&
+      labour.includes("storedChoice(state.settings?.carpenter_onboarding_choice)") &&
+      labour.includes("It is not the client charge-out rate.") &&
       read("lib/setup/labour-benchmark-label.ts").includes("per person-hour") &&
       quotrLabourBenchmarkLabel("carpenter") === "$60 per person-hour" &&
       quotrLabourBenchmarkLabel("labourer") === "$35 per person-hour"
@@ -222,7 +231,7 @@ function main(): void {
       ready.includes("pendingRef") &&
       ready.includes('router.replace') &&
       ready.includes('params.set("newProject", "1")') &&
-      ready.includes("Create your first project") &&
+      ready.includes("Price your first job") &&
       ready.includes("Go to Dashboard") &&
       !ready.includes("NewProjectDialog") &&
       !ready.includes("createProject")
@@ -341,7 +350,8 @@ function main(): void {
   );
   assert(
     "focused setup has no application navigation",
-    surface.includes("Step {index + 1} of 6") &&
+    surface.includes("Step {index + 1} of {STEPS.length}") &&
+      surface.includes('modes: ["address", "tax"]') &&
       !frame.includes("AccountMenu") &&
       !frame.includes("MobileNav") &&
       !frame.includes("AppSidebarNav") &&

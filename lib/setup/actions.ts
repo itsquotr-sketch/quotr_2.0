@@ -27,6 +27,7 @@ import type {
   ActionResult,
   CompanyBasicsInput,
   CompanyDefaultsInput,
+  SetupAccountPrefill,
   SetupState,
   StarterRateInput,
   WorkAreaSelection,
@@ -721,10 +722,11 @@ export async function getSetupState(
   const cachedSettings = await loadOrganisationSettingsRow(orgId);
   const settingsRow = cachedSettings ?? (await ensureDefaultSettings(supabase, orgId));
   const loadWork = focus === "full" || focus === "work" || focus === "ready";
-  const loadRates = focus === "full" || focus === "labour";
+  const loadRates = focus === "full" || focus === "labour" || focus === "ready";
   const loadConsent = focus === "full" || focus === "ready";
+  const loadAccount = focus === "full" || focus === "basics";
 
-  const [{ data: workAreas }, { data: rates }, { data: profile }] = await Promise.all([
+  const [{ data: workAreas }, { data: rates }, { data: profile }, account] = await Promise.all([
     loadWork
       ? supabase
           .from("organisation_work_areas")
@@ -735,7 +737,7 @@ export async function getSetupState(
           .order("sort_order")
       : Promise.resolve({ data: [] }),
     loadRates
-      ? focus === "labour"
+      ? focus !== "full"
         ? supabase
             .from("rates")
             .select(
@@ -759,6 +761,9 @@ export async function getSetupState(
           .eq("id", context.user.id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    loadAccount
+      ? loadSetupAccountPrefill(supabase, context.user)
+      : Promise.resolve(null),
   ]);
   const consentSource = profile?.marketing_consent_source;
   const marketingConsent =
@@ -780,6 +785,40 @@ export async function getSetupState(
         rate.markup_percent != null ? Number(rate.markup_percent) : null,
     })),
     marketingConsent,
+    account,
+  };
+}
+
+/**
+ * Sign-up details for prefilling the business step. Read-only, and each
+ * read is optional: a missing row only means an empty field.
+ */
+async function loadSetupAccountPrefill(
+  supabase: SetupAuthContext["supabase"],
+  user: SetupAuthContext["user"]
+): Promise<SetupAccountPrefill> {
+  const [{ data: profileRow }, { data: phoneRow }] = await Promise.all([
+    supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("account_phone_numbers")
+      .select("country_code, phone_display")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
+  const fullName =
+    typeof profileRow?.full_name === "string" && profileRow.full_name.trim()
+      ? profileRow.full_name.trim()
+      : null;
+  const phoneDisplay =
+    typeof phoneRow?.phone_display === "string" && phoneRow.phone_display.trim()
+      ? phoneRow.phone_display.trim()
+      : null;
+  const code = phoneRow?.country_code;
+  return {
+    fullName,
+    email: user.email?.trim() || null,
+    phoneDisplay,
+    phoneCountry: code === "AU" ? "AU" : code === "NZ" ? "NZ" : null,
   };
 }
 
