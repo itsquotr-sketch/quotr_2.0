@@ -483,7 +483,7 @@ check(
     panel.includes("min-h-11") &&
     panel.includes("mobileNavBottomClass") &&
     read("components/layout/mobile-nav-metrics.ts").includes(
-      "bottom-[calc(var(--mnav-h)+1.25rem)]"
+      "bottom-[var(--mnav-h)]"
     ) &&
     !panel.includes("<table")
 );

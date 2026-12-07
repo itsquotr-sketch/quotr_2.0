@@ -11,7 +11,7 @@ import { mobileActionDockClass } from "@/components/layout/mobile-nav-metrics";
  */
 export const CLARIFY_DOCK_CLASS = [
   "z-30 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur print:hidden",
-  "max-md:fixed max-md:inset-x-0 max-md:flex max-md:items-center max-md:gap-3 max-md:pb-5 max-md:shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.18)]",
+  "max-md:fixed max-md:inset-x-0 max-md:flex max-md:items-center max-md:gap-3 max-md:py-2.5 max-md:shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.18)]",
   mobileActionDockClass,
   "md:sticky md:bottom-0 md:-mx-5 md:rounded-b-2xl md:px-5",
 ].join(" ");

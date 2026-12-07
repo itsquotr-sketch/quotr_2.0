@@ -455,7 +455,7 @@ check(
   "safe-area spacing",
   pricingBar.includes("mobileNavBottomClass") &&
     read("components/layout/mobile-nav-metrics.ts").includes(
-      "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
+      "bottom-[var(--mnav-h)]"
     ) &&
     pricingWorkspace.includes("mobileWorkflowContentPadClass") &&
     read("components/layout/mobile-nav-metrics.ts").includes("pb-[11rem] md:pb-0")
@@ -465,7 +465,7 @@ check(
   "pricing mobile bar clears AppShell MobileNav",
   pricingBar.includes("mobileNavBottomClass") &&
     read("components/layout/mobile-nav-metrics.ts").includes(
-      "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
+      "bottom-[var(--mnav-h)]"
     ) &&
     !pricingBar.includes("fixed inset-x-0 bottom-0") &&
     pricingBar.includes('data-pricing-mobile-mark-reviewed="true"') &&

@@ -152,7 +152,7 @@ export function DeckProductivityReviewDialog({
     >
       <DialogContent
         showCloseButton
-        className="flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 max-sm:top-3 max-sm:bottom-[calc(var(--mnav-h)+1.25rem)] max-sm:h-auto max-sm:max-h-none max-sm:translate-y-0 sm:max-w-lg"
+        className="flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 max-sm:top-3 max-sm:bottom-[var(--mnav-h)] max-sm:h-auto max-sm:max-h-none max-sm:translate-y-0 sm:max-w-lg"
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
           <DialogHeader className="pr-12">

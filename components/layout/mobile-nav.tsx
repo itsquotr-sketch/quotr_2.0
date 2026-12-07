@@ -15,7 +15,7 @@ import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { cn } from "@/lib/utils";
 
 const itemClass =
-  "flex h-[var(--mnav-row)] w-full min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-medium leading-none whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-orange)] min-[360px]:text-xs";
+  "flex h-[var(--mnav-row)] w-full min-h-11 min-w-0 flex-col items-center justify-center gap-1 px-0.5 [&>svg]:my-1.5 text-[11px] font-medium leading-none whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--brand-orange)] min-[360px]:text-xs";
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -42,7 +42,7 @@ export function MobileNav() {
           active={isProjectsRoute(pathname)}
         />
         <div className="relative flex h-[var(--mnav-row)] min-w-0 flex-col items-center justify-center gap-1 px-0.5">
-          <div className="relative h-[22px] w-full shrink-0">
+          <div className="flex h-[34px] w-full shrink-0 items-center justify-center">
             {canCreateProject ? (
               <NewProjectDialog
                 trigger={
@@ -52,11 +52,11 @@ export function MobileNav() {
                     aria-current={newCurrent ? "page" : undefined}
                     data-mobile-new-project
                     className={cn(
-                      "absolute bottom-0 left-1/2 z-10 inline-flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[var(--on-brand)] shadow-md outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                      "inline-flex size-[34px] items-center justify-center rounded-full bg-[var(--brand-orange)] text-[var(--on-brand)] shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                       newCurrent && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
                     )}
                   >
-                    <Plus className="size-7" strokeWidth={2.5} aria-hidden />
+                    <Plus className="size-5" strokeWidth={2.75} aria-hidden />
                   </button>
                 }
               />

@@ -53,7 +53,7 @@ export function useClearDialogStyle(): CSSProperties | undefined {
         top: "0.75rem",
         translate: "none",
         transform: "translateX(-50%)",
-        maxHeight: `calc(100dvh - 5.75rem - env(safe-area-inset-bottom) - 0.75rem - ${Math.round(covered)}px)`,
+        maxHeight: `calc(100dvh - var(--mnav-h) - 0.75rem - ${Math.round(covered)}px)`,
       });
     };
     update();

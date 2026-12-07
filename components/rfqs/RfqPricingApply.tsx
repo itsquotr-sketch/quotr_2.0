@@ -1159,7 +1159,7 @@ function SellAndReview(props: {
               </span>
             </label>
             {props.reviewed ? <p className="text-sm">Saving returns reviewed Pricing to draft.</p> : null}
-            <div className="scroll-mb-[calc(var(--mnav-h)+1.25rem)]" aria-live="polite">
+            <div className="scroll-mb-[var(--mnav-h)]" aria-live="polite">
               <Button type="button" className="h-11 min-h-11 w-full sm:w-fit" disabled={!props.canApply || props.saving} onClick={props.onApply}>
                 {props.saving ? "Saving draft Pricing…" : props.actionLabel}
               </Button>
