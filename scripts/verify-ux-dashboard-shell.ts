@@ -88,7 +88,7 @@ check(
     mobileNav.includes("NewProjectDialog") &&
     mobileNav.includes("grid-cols-5") &&
     mobileNav.includes("min-w-0") &&
-    mobileNav.includes("h-[4.5rem]") &&
+    mobileNav.includes("h-[var(--mnav-row)]") &&
     mobileNav.includes("justify-center") &&
     mobileNav.includes("gap-1") &&
     mobileNav.includes("size-[22px]") &&

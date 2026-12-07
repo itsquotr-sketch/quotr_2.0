@@ -126,7 +126,7 @@ export function WorkAreaDescriptionPopup({
             placeholder="e.g. Supply and install kwila decking, framing and fixings, including all labour."
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button type="button" variant="ghost" className="h-10 px-2" disabled={busy != null} onClick={() => void suggest()}>
+            <Button type="button" variant="outline" className="h-10 px-3" disabled={busy != null} onClick={() => void suggest()}>
               {busy === "suggest" ? "Writing a suggestion…" : "Use suggested"}
             </Button>
             {saveNote ? <p className="text-xs text-muted-foreground">{saveNote}</p> : null}

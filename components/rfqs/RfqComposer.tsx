@@ -37,7 +37,7 @@ const fieldClass =
   "h-11 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-base text-foreground md:text-sm";
 const textareaClass =
   "w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base leading-6 text-foreground md:text-sm";
-const cardClass = "grid gap-4 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5";
+const cardClass = "grid min-w-0 gap-4 [&>*]:min-w-0 rounded-2xl bg-card p-4 shadow-(--shadow-lift) sm:p-5";
 const STEPS = ["What to price", "Subbies", "Site and files", "Review and send"] as const;
 
 export function RfqComposer({
@@ -932,30 +932,30 @@ function BusinessRow({
 }) {
   const noContact = business.contacts.length === 0;
   return (
-    <li className={cn("rounded-xl border p-3", selected ? "border-foreground bg-background" : "border-border")}>
+    <li className={cn("min-w-0 overflow-hidden rounded-xl border p-3", selected ? "border-foreground bg-background" : "border-border")}>
       <label className={cn("flex min-h-11 items-center gap-3 text-sm", noContact ? "cursor-not-allowed" : "cursor-pointer")}>
         <input type="checkbox" className="size-5 accent-[var(--brand-orange)]" checked={Boolean(selected)} disabled={noContact} onChange={onToggle} />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{business.tradingName}</span>
+          <span className="block font-semibold [overflow-wrap:anywhere]">{business.tradingName}</span>
           {noContact ? (
             <span className="block text-xs text-foreground/70">Add an email contact on the business profile first.</span>
           ) : !selected ? (
             <span className="block truncate text-xs text-foreground/70">{business.contacts[0].name} · {business.contacts[0].email}</span>
           ) : null}
         </span>
-        {reason ? <span className="shrink-0 rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{reason}</span> : null}
+        {reason ? <span className="max-w-[45%] truncate rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{reason}</span> : null}
       </label>
       {selected && business.contacts.length > 1 ? (
-        <label className="mt-2 grid gap-1 pl-8 text-xs font-medium">
+        <label className="mt-2 grid min-w-0 gap-1 pl-8 text-xs font-medium">
           Email contact
-          <select className={fieldClass} value={selected.contactId} onChange={(event) => onContact(event.target.value)}>
+          <select className={cn(fieldClass, "w-full min-w-0 max-w-full truncate")} value={selected.contactId} onChange={(event) => onContact(event.target.value)}>
             {business.contacts.map((contact) => (
               <option key={contact.id} value={contact.id}>{contact.name} · {contact.email}</option>
             ))}
           </select>
         </label>
       ) : selected ? (
-        <p className="mt-1 pl-8 text-xs text-foreground/70">{business.contacts[0].name} · {business.contacts[0].email}</p>
+        <p className="mt-1 pl-8 text-xs text-foreground/70 [overflow-wrap:anywhere]">{business.contacts[0].name} · {business.contacts[0].email}</p>
       ) : null}
     </li>
   );

@@ -95,7 +95,7 @@ const dockSrc = readFileSync("components/assistant/clarify/create-estimate-dock.
 const readyCard = readFileSync("components/assistant/clarify/ClarifyReadiness.tsx", "utf8");
 check("Create estimate docks above the phone menu", dockSrc.includes("max-md:fixed max-md:inset-x-0") && dockSrc.includes("mobileActionDockClass") && panel.includes("className={CLARIFY_DOCK_CLASS}") && panel.includes("All details answered. Ready to create."));
 check("ready screen uses the same docked bar", readyCard.includes("className={CLARIFY_DOCK_CLASS}") && readyCard.includes("ref={trackClarifyDock}") && readyCard.includes("All set. Ready to create."));
-check("bar stays in view while required answers are open", panel.includes("const showBlockedDock =") && panel.includes("required before the estimate") && panel.includes("data-clarify-cta-blocked"));
+check("bar stays in view while required answers are open", panel.includes("const showBlockedDock =") && panel.includes("{requiredLeft} required") && panel.includes(" before the estimate") && panel.includes("data-clarify-cta-blocked"));
 check("page, not the card, keeps room for the bar", !panel.includes("max-md:pb-36") && readFileSync("app/globals.css", "utf8").includes("html[data-clarify-dock] [data-workspace-scroll] > *") && dockSrc.includes("--clarify-dock-h"));
 const keyboardSrc = readFileSync("components/layout/keyboard-inset-watcher.tsx", "utf8");
 check("keyboard state resets when the typed-in box goes away", keyboardSrc.includes("if (!isTextEntry(document.activeElement)) {") && keyboardSrc.includes('addEventListener("click", recheck, true)'));
