@@ -284,6 +284,23 @@ export function NewProjectDialog({
               ) : null}
             </div>
 
+            {/* Site sits under the job name so it stays above the iPhone keyboard. */}
+            <div className="space-y-1.5">
+              <Label className="text-xs" htmlFor="site-address">Site</Label>
+              <SiteAddressField
+                id="site-address"
+                value={siteAddress}
+                onChange={setSiteAddress}
+                placeholder="e.g. 12 Example Rd, Auckland"
+                maxLength={300}
+                autoComplete="street-address"
+                className="min-h-11"
+              />
+              {fieldErrors.site_address?.[0] ? (
+                <p className="text-sm text-destructive" role="alert">{fieldErrors.site_address[0]}</p>
+              ) : null}
+            </div>
+
             <fieldset className="space-y-1.5" data-customer-choice>
               <legend className="text-sm font-medium">Customer</legend>
               <div className="grid gap-2">
@@ -382,22 +399,6 @@ export function NewProjectDialog({
                 </div>
               ) : null}
             </fieldset>
-
-            <div className="space-y-1.5">
-              <Label className="text-xs" htmlFor="site-address">Site</Label>
-              <SiteAddressField
-                id="site-address"
-                value={siteAddress}
-                onChange={setSiteAddress}
-                placeholder="e.g. 12 Example Rd, Auckland"
-                maxLength={300}
-                autoComplete="street-address"
-                className="min-h-11"
-              />
-              {fieldErrors.site_address?.[0] ? (
-                <p className="text-sm text-destructive" role="alert">{fieldErrors.site_address[0]}</p>
-              ) : null}
-            </div>
 
             <DialogFooter>
               <Button

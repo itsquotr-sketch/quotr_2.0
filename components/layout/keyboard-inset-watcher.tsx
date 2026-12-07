@@ -41,6 +41,18 @@ function isTextEntry(node: EventTarget | null): node is HTMLElement {
   return node.isContentEditable;
 }
 
+/**
+ * Bottom of the area above the keyboard, in page pixels. In the iPhone app the
+ * keyboard covers the page without shrinking it, so this reads the height the
+ * watcher worked out (--app-vvh) before falling back to the visual viewport.
+ */
+export function visibleAreaBottom(): number {
+  const set = parseFloat(document.documentElement.style.getPropertyValue("--app-vvh"));
+  if (Number.isFinite(set) && set > 0) return set;
+  const vv = window.visualViewport;
+  return vv ? vv.offsetTop + vv.height : window.innerHeight;
+}
+
 export function KeyboardInsetWatcher() {
   useEffect(() => {
     const phone = window.matchMedia("(max-width: 767.98px)");
@@ -48,6 +60,9 @@ export function KeyboardInsetWatcher() {
     const viewport = window.visualViewport;
     let closeTimer: number | undefined;
     let settleTimer: number | undefined;
+    // iPhone app: the keyboard plugin reports its height (the web view does
+    // not shrink with Keyboard resize "none", so the visual viewport may not).
+    let nativeKeyboard = 0;
 
     const keepFocusedInView = () => {
       const active = document.activeElement;
@@ -68,13 +83,19 @@ export function KeyboardInsetWatcher() {
         root.style.removeProperty("--app-vvh");
         return;
       }
-      if (root.dataset.keyboard !== "open" || !viewport) {
+      if (root.dataset.keyboard !== "open") {
         root.style.removeProperty("--app-vvh");
         return;
       }
+      const visible =
+        nativeKeyboard > 0
+          ? window.innerHeight - nativeKeyboard
+          : viewport
+            ? viewport.height
+            : window.innerHeight;
       // Only shrink when the keyboard really takes space.
-      if (viewport.height < window.innerHeight - 80) {
-        root.style.setProperty("--app-vvh", `${Math.round(viewport.height)}px`);
+      if (visible < window.innerHeight - 80) {
+        root.style.setProperty("--app-vvh", `${Math.round(visible)}px`);
       } else {
         root.style.removeProperty("--app-vvh");
       }
@@ -108,11 +129,28 @@ export function KeyboardInsetWatcher() {
       }, 400);
     };
 
+    const nativeShow = (event: Event) => {
+      const height = Number((event as Event & { keyboardHeight?: number }).keyboardHeight);
+      nativeKeyboard = Number.isFinite(height) && height > 0 ? height : 0;
+      syncHeight();
+    };
+    const nativeHide = () => {
+      nativeKeyboard = 0;
+      syncHeight();
+    };
+    window.addEventListener("keyboardWillShow", nativeShow);
+    window.addEventListener("keyboardDidShow", nativeShow);
+    window.addEventListener("keyboardWillHide", nativeHide);
+    window.addEventListener("keyboardDidHide", nativeHide);
     document.addEventListener("focusin", open);
     document.addEventListener("focusout", close);
     document.addEventListener("click", recheck, true);
     viewport?.addEventListener("resize", syncHeight);
     return () => {
+      window.removeEventListener("keyboardWillShow", nativeShow);
+      window.removeEventListener("keyboardDidShow", nativeShow);
+      window.removeEventListener("keyboardWillHide", nativeHide);
+      window.removeEventListener("keyboardDidHide", nativeHide);
       document.removeEventListener("focusin", open);
       document.removeEventListener("focusout", close);
       document.removeEventListener("click", recheck, true);
