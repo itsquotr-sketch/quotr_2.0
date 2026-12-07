@@ -13,6 +13,7 @@ export const CLARIFY_DOCK_CLASS = [
   "z-30 border-t border-border/70 bg-card/95 px-4 py-3 backdrop-blur print:hidden",
   "max-md:fixed max-md:inset-x-0 max-md:flex max-md:items-center max-md:gap-3 max-md:py-2.5 max-md:shadow-[0_-6px_18px_-8px_rgba(0,0,0,0.18)]",
   mobileActionDockClass,
+  "max-md:after:pointer-events-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-full max-md:after:h-8 max-md:after:bg-card",
   "md:sticky md:bottom-0 md:-mx-5 md:rounded-b-2xl md:px-5",
 ].join(" ");
 
