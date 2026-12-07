@@ -22,9 +22,15 @@ import {
   HELP_POPULAR_SEARCHES,
   HELP_QUICK_ANSWERS,
   helpContextForPath,
+  helpQuickAnswer,
 } from "../lib/help/context";
 import { helpInlineParts } from "../lib/help/inline";
 import { searchHelp } from "../lib/help/search";
+import {
+  helpArticleForSurface,
+  helpArticlesForSurface,
+  helpQuickAnswerForSurface,
+} from "../lib/help/surface";
 import {
   buildSupportEmail,
   describeBrowser,
@@ -356,6 +362,37 @@ assert(
   form.includes("Include where I was") &&
     form.includes("We never attach prices, client details or quote contents.") &&
     form.includes("We&rsquo;ll reply to")
+);
+
+// Inside the iPhone and Android apps help never quotes plan prices or purchase steps.
+const PURCHASE_WORDS = /\$65|\$79|\$35 \+ GST|billing portal|Manage billing|checkout|choose \*\*Quotr Builder\*\* or|upgrade/i;
+for (const kind of ["ios", "android"] as const) {
+  const appText = helpArticlesForSurface(kind)
+    .filter((a) => a.slug === "plans-and-billing" || a.slug === "team-and-roles")
+    .map((a) => [a.summary, ...a.sections.flatMap((sec) => [sec.heading, ...sec.blocks.map((b) => JSON.stringify(b))])].join(" "))
+    .join(" ");
+  assert(`${kind} app help has no plan prices or purchase steps`, !PURCHASE_WORDS.test(appText));
+  const trial = helpQuickAnswer("trial-ends");
+  assert(
+    `${kind} app trial quick answer has no purchase step`,
+    trial != null && !PURCHASE_WORDS.test(helpQuickAnswerForSurface(trial, kind).answer)
+  );
+  assert(
+    `${kind} app search finds no plan price`,
+    searchHelp("65 a month", helpArticlesForSurface(kind)).every((hit) => !/\$65/.test(hit.excerpt))
+  );
+}
+const billing = getHelpArticle("plans-and-billing")!;
+assert(
+  "website keeps full plans and billing guide",
+  helpArticleForSurface(billing, null) === billing && /\$65/.test(JSON.stringify(billing.sections))
+);
+assert(
+  "help pages and panel apply the app version",
+  read("app/help/[slug]/page.tsx").includes("helpArticleForSurface(article, surface)") &&
+    read("app/help/page.tsx").includes("surface={surface}") &&
+    read("components/help/help-panel.tsx").includes("helpArticleForSurface(found, surface)") &&
+    read("components/help/help-search.tsx").includes("helpArticlesForSurface(surface)")
 );
 
 if (failed > 0) {

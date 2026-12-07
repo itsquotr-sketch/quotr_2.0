@@ -13,6 +13,8 @@ import { HelpSearch } from "@/components/help/help-search";
 import { useAppUser } from "@/components/layout/app-user-context";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { getHelpArticle, type HelpArticle } from "@/lib/help/content";
+import { helpArticleForSurface, helpQuickAnswerForSurface } from "@/lib/help/surface";
+import { useAppStoreSurface } from "@/components/app-store/AppStoreSurfaceProvider";
 import {
   HELP_DEFAULT_SLUGS,
   helpContextForPath,
@@ -106,7 +108,9 @@ function HelpPanelBody({
   const guides = (context?.slugs ?? HELP_DEFAULT_SLUGS)
     .map((slug) => getHelpArticle(slug))
     .filter((article): article is HelpArticle => article != null);
-  const answer = helpQuickAnswer(context?.answerId);
+  const surface = useAppStoreSurface();
+  const rawAnswer = helpQuickAnswer(context?.answerId);
+  const answer = rawAnswer ? helpQuickAnswerForSurface(rawAnswer, surface) : rawAnswer;
   const centreHref = context ? `/help?from=${context.id}` : "/help";
 
   const go = (next: HelpView) => {
@@ -269,8 +273,10 @@ function HelpPanelBody({
 }
 
 function PanelArticle({ slug, onContact }: { slug: string; onContact: () => void }) {
-  const article = getHelpArticle(slug);
-  if (!article) return null;
+  const surface = useAppStoreSurface();
+  const found = getHelpArticle(slug);
+  if (!found) return null;
+  const article = helpArticleForSurface(found, surface);
   return (
     <article data-help-panel-article={article.slug}>
       <h2 className="text-[22px] font-semibold leading-tight tracking-tight">{article.title}</h2>
