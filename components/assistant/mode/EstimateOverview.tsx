@@ -12,7 +12,7 @@ import type {
   EstimateOverviewAction,
   EstimateOverviewModel,
 } from "@/lib/assistant/presentation/estimate-overview";
-import { mobileActionDockClass } from "@/components/layout/mobile-nav-metrics";
+import { mobileActionDockClass, mobileDockFillClass } from "@/components/layout/mobile-nav-metrics";
 import { MoneyBarTotal } from "@/components/jobs/MoneyBar";
 import { JobLedger, LedgerMarginBar, LedgerRow, LedgerWarning } from "@/components/jobs/JobLedger";
 import { estimateOverviewLedgerView, type LedgerView } from "@/lib/jobs/ledger";
@@ -670,7 +670,8 @@ export function EstimateOverview({
             "max-md:flex-row max-md:items-center max-md:gap-3 max-md:[&>:not([data-estimate-mobile-total])]:w-auto max-md:[&>:not([data-estimate-mobile-total])]:max-w-[58%] max-md:[&>:not([data-estimate-mobile-total])]:shrink-0",
           (showPrimaryAction || productivityProgress) &&
             "max-md:fixed max-md:inset-x-0 max-md:z-30 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-3",
-          (showPrimaryAction || productivityProgress) && mobileActionDockClass
+          (showPrimaryAction || productivityProgress) && mobileActionDockClass,
+          (showPrimaryAction || productivityProgress) && mobileDockFillClass
         )}
         data-estimate-primary-actions={
           productivityProgress ? "progress" : showPrimaryAction ? "pinned" : "flow"

@@ -33,8 +33,15 @@ export const mobileActionInnerClass = "py-2.5";
 /** Keeps a sticky action after its card instead of covering that card. */
 export const mobileActionFlowClass = "max-md:bottom-0";
 
+/**
+ * A docked bar's background continues behind the navigation, so page content
+ * can never show in a sliver between the bar and the menu.
+ */
+export const mobileDockFillClass =
+  "max-md:after:pointer-events-none max-md:after:absolute max-md:after:inset-x-0 max-md:after:top-full max-md:after:h-8 max-md:after:bg-background";
+
 export const mobileActionSurfaceClass =
-  "fixed inset-x-0 z-30 border-t border-border bg-background print:hidden";
+  "fixed inset-x-0 z-30 border-t border-border bg-background print:hidden " + mobileDockFillClass;
 
 /**
  * Extra padding for the tallest fixed pricing bar (total plus two actions),
