@@ -669,7 +669,7 @@ export function EstimateOverview({
             showPrimaryAction &&
             "max-md:flex-row max-md:items-center max-md:gap-3 max-md:[&>:not([data-estimate-mobile-total])]:w-auto max-md:[&>:not([data-estimate-mobile-total])]:max-w-[58%] max-md:[&>:not([data-estimate-mobile-total])]:shrink-0",
           (showPrimaryAction || productivityProgress) &&
-            "max-md:fixed max-md:inset-x-0 max-md:z-30 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+            "max-md:fixed max-md:inset-x-0 max-md:z-30 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-3",
           (showPrimaryAction || productivityProgress) && mobileActionDockClass
         )}
         data-estimate-primary-actions={

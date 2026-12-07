@@ -1369,15 +1369,15 @@ export function ClarifyPanel({
         ) : null}
         {showBlockedDock ? (
           <p
-            className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground"
+            className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground max-md:mb-0 max-md:min-w-0 max-md:flex-1"
             data-clarify-cta-status="required"
             role="status"
           >
             <span aria-hidden className="size-2 shrink-0 rounded-full bg-brand-orange" />
             <span className="min-w-0">
               {answeredCount} of {questionTotal} answered
-              <span className="font-normal text-muted-foreground">
-                {" "}· {requiredLeft} required before the estimate
+              <span className="font-normal text-muted-foreground max-md:block">
+                <span className="max-md:hidden">{" "}·</span> {requiredLeft} required<span className="max-md:hidden"> before the estimate</span>
               </span>
             </span>
           </p>
@@ -1386,7 +1386,7 @@ export function ClarifyPanel({
           <p
             key={detailsLeft > 0 ? "open" : "done"}
             className={cn(
-              "mb-2 flex items-center gap-2 text-sm font-medium animate-in fade-in-0 duration-300 motion-reduce:animate-none",
+              "mb-2 flex items-center gap-2 text-sm font-medium max-md:mb-0 max-md:min-w-0 max-md:flex-1 animate-in fade-in-0 duration-300 motion-reduce:animate-none",
               detailsLeft > 0 ? "text-foreground" : "text-emerald-800 dark:text-emerald-300"
             )}
             data-clarify-cta-status={detailsLeft > 0 ? "open" : "done"}
@@ -1397,7 +1397,7 @@ export function ClarifyPanel({
                 <span aria-hidden className="size-2 shrink-0 rounded-full bg-brand-orange" />
                 <span className="min-w-0">
                   {questionTotal > 0 ? `${answeredCount} of ${questionTotal} answered` : `${detailsLeft} left`}
-                  <span className="font-normal text-muted-foreground">
+                  <span className="font-normal text-muted-foreground max-md:hidden">
                     {" "}· you can create it now
                   </span>
                 </span>
@@ -1410,12 +1410,13 @@ export function ClarifyPanel({
                 >
                   <Check className="size-3" strokeWidth={3} />
                 </span>
-                All details answered. Ready to create.
+                <span className="max-md:hidden">All details answered. Ready to create.</span>
+                <span className="md:hidden">All answered</span>
               </>
             )}
           </p>
         ) : null}
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center max-md:min-w-0 max-md:flex-1">
           {showCreateEstimate ? (
             <Button
               type="button"

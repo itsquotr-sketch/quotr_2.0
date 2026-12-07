@@ -162,9 +162,9 @@ export function WorkAreaQuoteDescriptionEditor({
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="h-7 px-2 text-xs"
+                    className="h-8 px-2.5 text-xs"
                     disabled={isGenerating}
                     onClick={() => void handleGenerateDraft()}
                   >

@@ -106,7 +106,7 @@ function staticMain() {
   assert("section edit names the section", profile.includes("Edit {title}"));
   assert("reviewed manual save sends confirmation flags", ratesUi.includes("confirmScope: true") && ratesUi.includes("confirmValidity: true"));
   const dialog = read("components/subcontractors/clear-dialog.tsx");
-  assert("dialogs stay above the mobile navigation", dialog.includes("5.75rem") && dialog.includes("translateX(-50%)") && ratesUi.includes("useClearDialogStyle") && profile.includes("useClearDialogStyle") && ratesUi.includes("data-dialog-actions"));
+  assert("dialogs stay above the mobile navigation", dialog.includes("var(--mnav-h)") && dialog.includes("translateX(-50%)") && ratesUi.includes("useClearDialogStyle") && profile.includes("useClearDialogStyle") && ratesUi.includes("data-dialog-actions"));
   assert("AUD is not stored as NZD", rateBookCurrencyGate({ countryCode: "AU", preferredCurrency: "AUD" }).needsNzdConfirmation && rateBookCurrencyGate({ countryCode: "AU", preferredCurrency: "AUD" }).notice?.includes("not converted"));
   assert("NZD needs no extra confirmation", !rateBookCurrencyGate({ countryCode: "NZ", preferredCurrency: "NZD" }).needsNzdConfirmation);
 
