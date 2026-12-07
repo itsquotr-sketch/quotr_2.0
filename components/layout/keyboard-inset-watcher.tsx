@@ -53,7 +53,10 @@ export function KeyboardInsetWatcher() {
       const active = document.activeElement;
       if (!isTextEntry(active)) return;
       if (window.scrollY !== 0) window.scrollTo(0, 0);
-      active.scrollIntoView({ block: "center", inline: "nearest" });
+      // Address search lists suggestions under the box: put it near the top so
+      // the list has room above the keyboard.
+      const block = active.closest("[data-keyboard-scroll=\"start\"]") ? "start" : "center";
+      active.scrollIntoView({ block, inline: "nearest" });
     };
 
     const syncHeight = () => {

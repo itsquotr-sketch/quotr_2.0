@@ -669,7 +669,9 @@ export function EstimateOverview({
             showPrimaryAction &&
             "max-md:flex-row max-md:items-center max-md:gap-3 max-md:[&>:not([data-estimate-mobile-total])]:w-auto max-md:[&>:not([data-estimate-mobile-total])]:max-w-[58%] max-md:[&>:not([data-estimate-mobile-total])]:shrink-0",
           (showPrimaryAction || productivityProgress) &&
-            "max-md:fixed max-md:inset-x-0 max-md:z-30 max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:pt-3 max-md:pb-3",
+            // Same height and place as the Pricing bar: mobileActionInnerClass padding, and no margin from the
+            // parent space-y-3 (a bottom margin lifts a fixed bar off the menu).
+            "max-md:fixed max-md:inset-x-0 max-md:z-30 max-md:mb-0! max-md:border-t max-md:border-border max-md:bg-background max-md:px-4 max-md:py-2.5",
           (showPrimaryAction || productivityProgress) && mobileActionDockClass,
           (showPrimaryAction || productivityProgress) && mobileDockFillClass
         )}
