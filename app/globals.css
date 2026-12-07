@@ -489,8 +489,10 @@ html[data-rfq-nav="new"] .rfq-nav-hide-new {
   /* A centred dialog (New job) sat half under the keyboard: fit it to the
      space above the keyboard so its fields can scroll into view. */
   html[data-keyboard="open"] [data-slot="dialog-content"] {
-    top: calc(var(--app-vvh, 100dvh) / 2) !important;
-    max-height: calc(var(--app-vvh, 100dvh) - env(safe-area-inset-top) - 1rem) !important;
+    top: calc(env(safe-area-inset-top) + 0.5rem) !important;
+    translate: -50% 0 !important;
+    /* 55dvh if the keyboard height is not known yet. */
+    max-height: calc(var(--app-vvh, 55dvh) - env(safe-area-inset-top) - 1rem) !important;
   }
 }
 

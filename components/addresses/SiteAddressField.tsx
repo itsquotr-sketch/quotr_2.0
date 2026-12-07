@@ -22,6 +22,7 @@ import {
   type PlacesSuggestion,
 } from "@/lib/addresses/places-loader";
 import { cn } from "@/lib/utils";
+import { visibleAreaBottom } from "@/components/layout/keyboard-inset-watcher";
 
 type SiteAddressFieldProps = {
   id: string;
@@ -121,7 +122,7 @@ export function SiteAddressField({
       // against the visible area above the keyboard, not the full screen.
       const vv = window.visualViewport;
       const visibleTop = vv ? vv.offsetTop : 0;
-      const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+      const visibleBottom = visibleAreaBottom();
       const width = Math.min(rect.width, window.innerWidth - margin * 2);
       let left = rect.left;
       if (left + width > window.innerWidth - margin) {
@@ -137,9 +138,9 @@ export function SiteAddressField({
     // Phone: bring the box up so the list shows above the keyboard.
     const anchor = anchorRef.current;
     const vv = window.visualViewport;
-    if (anchor && vv && window.matchMedia("(max-width: 767.98px)").matches) {
+    if (anchor && window.matchMedia("(max-width: 767.98px)").matches) {
       const rect = anchor.getBoundingClientRect();
-      if (rect.bottom + 200 > vv.offsetTop + vv.height) anchor.scrollIntoView({ block: "start" });
+      if (rect.bottom + 200 > visibleAreaBottom()) anchor.scrollIntoView({ block: "start" });
     }
     update();
     window.addEventListener("resize", update);
