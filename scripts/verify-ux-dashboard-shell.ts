@@ -128,7 +128,7 @@ check(
     menu.includes('"/app/profile"') &&
     menu.includes("Sign out") &&
     menu.includes("Notifications") &&
-    menu.includes("FeedbackLink") &&
+    menu.includes("<HelpLink") &&
     menu.includes("setupIncomplete ? null") &&
     menu.includes("showTeamNav")
 );
@@ -166,7 +166,7 @@ check(
     sidebar.includes("whitespace-nowrap") &&
     sidebar.includes('variant="wordmark"') &&
     sidebar.includes("Notifications") &&
-    sidebar.includes("FeedbackLink") &&
+    sidebar.includes("<HelpLink") &&
     sidebar.includes("SidebarAccount")
 );
 check(

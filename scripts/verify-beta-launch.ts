@@ -361,7 +361,7 @@ function main() {
   assert("feedback subject is beta feedback", feedback.includes("Quotr beta feedback"));
   assert("feedback uses NEXT_PUBLIC_FEEDBACK_EMAIL", feedback.includes("NEXT_PUBLIC_FEEDBACK_EMAIL"));
   const sidebar = read("components/app-sidebar.tsx");
-  assert("sidebar has FeedbackLink", sidebar.includes("FeedbackLink"));
+  assert("sidebar has Help and support (contact replaces the old mailto)", sidebar.includes("<HelpLink"));
   const forgot = read("app/(auth)/forgot-password/page.tsx");
   const reset = read("app/(auth)/reset-password/page.tsx");
   assert("password reset routes exist", forgot.length > 0 && reset.length > 0);

@@ -13,7 +13,7 @@ export type HelpInlinePart =
 const INLINE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^)]+)\)/g;
 
 const ALLOWED_HREF =
-  /^(?:\/help(?:\/[a-z0-9-]+)?|\/login|\/forgot-password|mailto:hello@get-quotr\.com)$/;
+  /^(?:\/help(?:\/[a-z0-9-]+(?:#[a-z0-9-]+)?)?|\/login|\/forgot-password|mailto:hello@get-quotr\.com)$/;
 
 export function helpVisibleText(value: string): string {
   return value

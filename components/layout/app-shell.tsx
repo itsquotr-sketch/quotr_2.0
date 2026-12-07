@@ -15,6 +15,7 @@ import { KeyboardInsetWatcher } from "@/components/layout/keyboard-inset-watcher
 import { mobileNavPaddingClass } from "@/components/layout/mobile-nav-metrics";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { NotificationProvider } from "@/components/layout/notification-context";
+import { HelpPanelProvider } from "@/components/help/help-panel";
 import { QuotrLogo } from "@/components/layout/quotr-logo";
 import {
   trialNoticeVisibleOnPath,
@@ -90,6 +91,7 @@ export function AppShell({
         <LogoutFailureNotice />
       </Suspense>
       <NotificationProvider>
+      <HelpPanelProvider>
       <div className="hidden" aria-hidden="true">
         <Link href="/app/profile" prefetch tabIndex={-1} />
         <Link href="/app/settings/billing" prefetch tabIndex={-1} />
@@ -146,6 +148,7 @@ export function AppShell({
           {showMobileNav ? <MobileNav /> : null}
         </div>
       </div>
+      </HelpPanelProvider>
       </NotificationProvider>
     </AppUserProvider>
   );
