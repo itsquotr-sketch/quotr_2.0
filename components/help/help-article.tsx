@@ -33,6 +33,8 @@ import {
   type HelpMedia,
 } from "@/lib/help/content";
 import { helpQuickAnswer, type HelpQuickAnswer } from "@/lib/help/context";
+import { helpQuickAnswerForSurface } from "@/lib/help/surface";
+import type { AppStoreSurfaceKind } from "@/lib/app-store/surface";
 
 const GROUP_ICONS: Record<HelpGroupId, LucideIcon> = {
   setup: CircleCheck,
@@ -410,13 +412,17 @@ export function HelpTopicGrid() {
 export function HelpQuickAnswers({
   ids,
   openFirst = true,
+  surface = null,
 }: {
   ids: readonly string[];
   openFirst?: boolean;
+  /** Inside the iPhone or Android app: no plan prices or purchase steps. */
+  surface?: AppStoreSurfaceKind | null;
 }) {
   const answers = ids
     .map((id) => helpQuickAnswer(id))
-    .filter((answer): answer is HelpQuickAnswer => answer != null);
+    .filter((answer): answer is HelpQuickAnswer => answer != null)
+    .map((answer) => helpQuickAnswerForSurface(answer, surface));
   return (
     <div className="overflow-hidden rounded-2xl border border-black/10 bg-white" data-help-quick-answers>
       {answers.map((answer, index) => (

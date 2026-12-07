@@ -1277,7 +1277,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     slug: "plans-and-billing",
     title: "Plans and billing",
     summary:
-      "The trial, Builder and Business plans, the billing portal, late payments and cancelling.",
+      "The trial, Builder and Business plans, and late payments.",
     group: "account",
     appLink: { href: "/app/settings/billing", label: "Plan & billing" },
     keywords: [

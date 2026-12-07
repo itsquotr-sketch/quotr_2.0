@@ -3,6 +3,7 @@ import { HelpQuickAnswers, HelpTopicGrid } from "@/components/help/help-article"
 import { helpLinkClass, HelpSupport } from "@/components/help/help-frame";
 import { HelpSearch } from "@/components/help/help-search";
 import { getHelpArticle, type HelpArticle } from "@/lib/help/content";
+import { appStoreSurfaceRequestKind } from "@/lib/app-store/surface.server";
 import {
   HELP_HOME_QUICK_ANSWER_IDS,
   HELP_POPULAR_SEARCHES,
@@ -15,6 +16,7 @@ export default async function HelpPage({
   searchParams: Promise<{ from?: string | string[]; q?: string | string[] }>;
 }) {
   const params = await searchParams;
+  const surface = await appStoreSurfaceRequestKind();
   const from = typeof params.from === "string" ? helpContextById(params.from) : null;
   const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";
   const fromGuides = from
@@ -70,7 +72,7 @@ export default async function HelpPage({
           <h2 id="help-quick-heading" className="mb-3.5 text-xl font-semibold tracking-tight">
             Quick answers
           </h2>
-          <HelpQuickAnswers ids={HELP_HOME_QUICK_ANSWER_IDS} />
+          <HelpQuickAnswers ids={HELP_HOME_QUICK_ANSWER_IDS} surface={surface} />
         </section>
         <HelpSupport className="min-w-0 flex-[1_1_300px] lg:mt-11" />
       </div>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { helpFocusRing, helpLinkClass } from "@/components/help/help-frame";
 import { searchHelp } from "@/lib/help/search";
+import { helpArticlesForSurface } from "@/lib/help/surface";
+import { useAppStoreSurface } from "@/components/app-store/AppStoreSurfaceProvider";
 
 const rowClass = `flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-black/[0.03] ${helpFocusRing()}`;
 
@@ -28,7 +30,11 @@ export function HelpSearch({
   const inputId = useId();
   const [query, setQuery] = useState(initialQuery);
   const trimmed = query.trim();
-  const hits = useMemo(() => searchHelp(trimmed).slice(0, 8), [trimmed]);
+  const surface = useAppStoreSurface();
+  const hits = useMemo(
+    () => searchHelp(trimmed, helpArticlesForSurface(surface)).slice(0, 8),
+    [trimmed, surface]
+  );
   const showResults = trimmed.length > 0;
   const hero = size === "hero";
 
