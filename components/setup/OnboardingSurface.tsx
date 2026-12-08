@@ -106,7 +106,9 @@ export function OnboardingActions({
   return (
     <div
       data-onboarding-actions
-      className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center justify-between gap-3 border-t border-border bg-[#f6f5f2] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0"
+      // Phone: pinned to the bottom edge like the app menu, with the same trimmed
+      // home-indicator space (the full inset left a tall bar and a gap under it).
+      className="fixed inset-x-0 bottom-0 z-10 mt-6 flex items-center justify-between gap-3 border-t border-border bg-[#f6f5f2] px-4 pt-3 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))] sm:static sm:border-0 sm:bg-transparent sm:px-0 sm:pb-0"
     >
       {backHref ? (
         <Link
