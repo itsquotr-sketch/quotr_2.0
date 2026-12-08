@@ -24,7 +24,7 @@
             android:resource="@string/asset_statements" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:name=".QuotrLauncherActivity"
             android:exported="true"
             android:launchMode="singleTask">
 
@@ -48,6 +48,30 @@
                 <data
                     android:scheme="https"
                     android:host="${twaHost}" />
+            </intent-filter>
+
+            <!-- Email links to the website (confirm email, reset password, invites,
+                 job notices) open in the app. Customer quote and subbie links do not. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="app.get-quotr.com" />
+                <data android:path="/auth" />
+                <data android:pathPrefix="/auth/" />
+                <data android:path="/invite" />
+                <data android:pathPrefix="/invite/" />
+                <data android:path="/app" />
+                <data android:pathPrefix="/app/" />
+                <data android:path="/login" />
+                <data android:pathPrefix="/login/" />
+                <data android:path="/signup" />
+                <data android:pathPrefix="/signup/" />
+                <data android:path="/forgot-password" />
+                <data android:pathPrefix="/forgot-password/" />
+                <data android:path="/reset-password" />
+                <data android:pathPrefix="/reset-password/" />
             </intent-filter>
         </activity>
 
