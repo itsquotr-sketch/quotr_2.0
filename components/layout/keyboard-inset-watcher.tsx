@@ -60,6 +60,22 @@ export function KeyboardInsetWatcher() {
     const viewport = window.visualViewport;
     let closeTimer: number | undefined;
     let settleTimer: number | undefined;
+    // iPhone app: show the keyboard bar with Done (the plugin hides it by
+    // default), so people can close the keyboard without tapping the page.
+    try {
+      const cap = (window as unknown as {
+        Capacitor?: {
+          isNativePlatform?: () => boolean;
+          getPlatform?: () => string;
+          Plugins?: { Keyboard?: { setAccessoryBarVisible?: (o: { isVisible: boolean }) => Promise<void> } };
+        };
+      }).Capacitor;
+      if (cap?.isNativePlatform?.() && cap.getPlatform?.() === "ios") {
+        void cap.Plugins?.Keyboard?.setAccessoryBarVisible?.({ isVisible: true })?.catch?.(() => {});
+      }
+    } catch {
+      // Not in the app, or an older app build: nothing to do.
+    }
     // iPhone app: the keyboard plugin reports its height (the web view does
     // not shrink with Keyboard resize "none", so the visual viewport may not).
     let nativeKeyboard = 0;
