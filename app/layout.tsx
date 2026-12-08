@@ -6,6 +6,7 @@ import {
   QUOTR_PRODUCT_LINE,
 } from "@/lib/branding/assets";
 import { AppStoreSurfaceProvider } from "@/components/app-store/AppStoreSurfaceProvider";
+import { AppLinkHandler } from "@/components/app-store/AppLinkHandler";
 import { appStoreSurfaceRequestKind } from "@/lib/app-store/surface.server";
 
 // Brand typeface (matches get-quotr.com). UI v5 Phase 1.
@@ -52,6 +53,8 @@ export default async function RootLayout({
               'document.addEventListener("click",function(event){if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;var node=event.target;if(!node||!node.closest)return;var link=node.closest("a[href]");if(!link||link.getAttribute("aria-current")==="page")return;var path=(link.getAttribute("href")||"").split("?")[0];if(path==="/app/contacts/subcontractors"){document.documentElement.setAttribute("data-contacts-nav","list");}else if(path.indexOf("/app/contacts/subcontractors/")===0){document.documentElement.setAttribute("data-contacts-nav","record");}else if(path==="/app/contacts"){document.documentElement.setAttribute("data-contacts-nav","customers");}else if(/^\\/app\\/projects\\/[^/]+\\/requests\\/new$/.test(path)){document.documentElement.setAttribute("data-rfq-nav","new");}},true);',
           }}
         />
+        {/* iPhone app: open email links (confirm, reset, invite) on the right page. */}
+        {appStoreSurface === "ios" ? <AppLinkHandler /> : null}
         <AppStoreSurfaceProvider kind={appStoreSurface}>{children}</AppStoreSurfaceProvider>
       </body>
     </html>
