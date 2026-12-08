@@ -486,6 +486,12 @@ html[data-rfq-nav="new"] .rfq-nav-hide-new {
   html[data-keyboard="open"] [data-mobile-nav-pad] {
     padding-bottom: 0 !important;
   }
+  /* Sign in, sign up and password pages scroll inside a full-screen panel:
+     fit it above the keyboard so the box being typed in can scroll into view. */
+  html[data-keyboard="open"] [data-auth-scroll] {
+    bottom: auto !important;
+    height: var(--app-vvh, 100%) !important;
+  }
   /* A centred dialog (New job) sat half under the keyboard: fit it to the
      space above the keyboard so its fields can scroll into view. */
   html[data-keyboard="open"] [data-slot="dialog-content"] {
