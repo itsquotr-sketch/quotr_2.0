@@ -27,23 +27,29 @@ function parseDimensionedPlasterboardKey(itemKey: string): {
   };
 }
 
+/**
+ * Rates → Materials headings are material types, not work areas. A deck
+ * joist, a fence paling and a retaining face board are all Timber; the
+ * work area stays on each row as "Used in" and as a filter.
+ */
 export type MaterialCategoryId =
   | "plasterboard"
   | "other_sheet"
-  | "timber_framing"
-  | "steel_framing"
-  | "ceiling_systems"
+  | "timber"
+  | "steel_metal"
+  | "cladding"
+  | "concrete_masonry"
   | "insulation"
+  | "ceiling_systems"
   | "fixings"
   | "paint_stopping"
   | "trim"
-  | "bathroom"
-  | "deck"
-  | "fence"
-  | "retaining"
   | "flooring"
   | "doors"
-  | "cladding";
+  | "bathroom"
+  | "drainage_aggregates"
+  | "fence_panels"
+  | "waste_disposal";
 
 export type MaterialVariantLayout = "sheet" | "framing" | "generic";
 
@@ -74,39 +80,41 @@ export type MaterialPresentation = {
 export const MATERIAL_CATEGORY_ORDER: readonly MaterialCategoryId[] = [
   "plasterboard",
   "other_sheet",
-  "timber_framing",
-  "steel_framing",
-  "ceiling_systems",
+  "timber",
+  "steel_metal",
+  "cladding",
+  "concrete_masonry",
   "insulation",
+  "ceiling_systems",
   "fixings",
   "paint_stopping",
   "trim",
-  "bathroom",
-  "deck",
-  "fence",
-  "retaining",
   "flooring",
   "doors",
-  "cladding",
+  "bathroom",
+  "drainage_aggregates",
+  "fence_panels",
+  "waste_disposal",
 ];
 
 export const MATERIAL_CATEGORY_NAMES: Record<MaterialCategoryId, string> = {
   plasterboard: "Plasterboard",
-  other_sheet: "Other sheet materials",
-  timber_framing: "Timber framing",
-  steel_framing: "Steel framing",
-  ceiling_systems: "Ceiling systems",
-  insulation: "Insulation",
-  fixings: "Fixings & consumables",
-  paint_stopping: "Paint & stopping",
-  trim: "Trim",
-  bathroom: "Bathroom finishes",
-  deck: "Deck",
-  fence: "Fence",
-  retaining: "Retaining walls",
-  flooring: "Flooring",
-  doors: "Doors",
+  other_sheet: "Fibre cement and other sheet",
+  timber: "Timber",
+  steel_metal: "Steel and metal",
   cladding: "Cladding",
+  concrete_masonry: "Concrete and masonry",
+  insulation: "Insulation",
+  ceiling_systems: "Ceiling systems",
+  fixings: "Fixings and consumables",
+  paint_stopping: "Paint and stopping",
+  trim: "Trim",
+  flooring: "Flooring finishes",
+  doors: "Doors and hardware",
+  bathroom: "Bathroom and wet-area finishes",
+  drainage_aggregates: "Drainage and aggregates",
+  fence_panels: "Fence panels",
+  waste_disposal: "Waste and disposal",
 };
 
 export const MATERIAL_WORK_AREA_LABELS: Record<string, string> = {
@@ -285,6 +293,42 @@ function base(
   };
 }
 
+/**
+ * Material-type heading for an identity no reviewed branch names. Reads the
+ * canonical key first and only falls back to the work area for finish trades
+ * whose heading is the material (paint, flooring, doors, bathroom, cladding).
+ */
+function materialTypeFallback(
+  key: string,
+  workAreaType: string | undefined
+): MaterialCategoryId {
+  const k = key.toLowerCase();
+  if (/waste|disposal|spoil|skip_bin/.test(k)) return "waste_disposal";
+  if (/drainage|backfill|aggregate|gravel|novacoil|\.sock\b/.test(k)) {
+    return "drainage_aggregates";
+  }
+  if (/concrete|premix|masonry|mortar/.test(k)) return "concrete_masonry";
+  if (/fixing|fastener|bracket/.test(k)) return "fixings";
+  if (/steel|alumin/.test(k)) return "steel_metal";
+  if (/timber|radiata|pine|hardwood|macrocarpa|cedar|kwila/.test(k)) {
+    return "timber";
+  }
+  switch (workAreaType) {
+    case "bathroom":
+      return "bathroom";
+    case "painting":
+      return "paint_stopping";
+    case "flooring":
+      return "flooring";
+    case "doors":
+      return "doors";
+    case "cladding":
+      return "cladding";
+    default:
+      return "other_sheet";
+  }
+}
+
 function fenceSpeciesFamily(species: string): { id: string; name: string } {
   const names: Record<string, string> = {
     radiata_pine: "Radiata pine palings",
@@ -454,12 +498,34 @@ export function classifyMaterialPresentation(
     });
   }
 
+  if (key === "bathroom.framing.90x45.h1.2.lm") {
+    // Legacy bathroom alias of the shared 90 × 45 framing identity: shown as
+    // Legacy / Advanced inside that Timber family, not under Bathroom.
+    return base({
+      categoryId: "timber",
+      familyId: "interior-framing-90x45",
+      familyName: "90 × 45 interior framing",
+      familyDescription:
+        "Shared physical interior framing. Not Deck H3.2 timber.",
+      variantLayout: "framing",
+      thickness: null,
+      sheetSize: null,
+      section: "90 × 45",
+      gradeTreatment: "H1.2",
+      colourType: null,
+      usedInWorkAreaTypes: ["bathroom"],
+      ordinary: true,
+      legacyKind: null,
+      aliasOfKey: null,
+    });
+  }
+
   if (key.startsWith("timber.framing.")) {
     const sectionMatch = key.match(/timber\.framing\.(\d+x\d+)\.([^.]+\.[^.]+)/);
     const section = sectionMatch ? sectionMatch[1]!.replace("x", " × ") : null;
     const treatment = sectionMatch ? sectionMatch[2]!.toUpperCase().replace(".", ".") : null;
     return base({
-      categoryId: "timber_framing",
+      categoryId: "timber",
       familyId: `interior-framing-${sectionMatch?.[1] ?? key}`,
       familyName: section
         ? `${section} interior framing`
@@ -502,7 +568,7 @@ export function classifyMaterialPresentation(
       key.includes("100x100") ||
       key.includes("125x125");
     return base({
-      categoryId: "deck",
+      categoryId: "timber",
       familyId: isPost ? "deck-posts" : "deck-framing-timber",
       familyName: isPost ? "Deck posts / piles" : "Deck framing timber",
       familyDescription: isPost
@@ -523,7 +589,7 @@ export function classifyMaterialPresentation(
 
   if (key.startsWith("steel.framing.")) {
     return base({
-      categoryId: "steel_framing",
+      categoryId: "steel_metal",
       familyId: "partition-steel",
       familyName: "Partition track & stud",
       familyDescription: "Ordinary 92 mm internal partition steel.",
@@ -542,7 +608,7 @@ export function classifyMaterialPresentation(
 
   if (key.startsWith("steel.ceiling.")) {
     return base({
-      categoryId: "ceiling_systems",
+      categoryId: "steel_metal",
       familyId: "ceiling-steel",
       familyName: "Ceiling steel",
       familyDescription:
@@ -562,7 +628,7 @@ export function classifyMaterialPresentation(
 
   if (key === "timber.lining.profile.lm") {
     return base({
-      categoryId: "ceiling_systems",
+      categoryId: "timber",
       familyId: "timber-lining",
       familyName: "Timber lining",
       familyDescription: "Decorative lining profile. Not structural framing.",
@@ -812,7 +878,11 @@ export function classifyMaterialPresentation(
     });
   }
 
-  if (key.includes("skirting") || key.endsWith(".skirting.lm") || key === "internal_walls.skirting.material.lm") {
+  // Deck skirting is deck screening timber, classified with the deck boards below.
+  if (
+    !key.startsWith("deck.") &&
+    (key.includes("skirting") || key.endsWith(".skirting.lm") || key === "internal_walls.skirting.material.lm")
+  ) {
     return base({
       categoryId: "trim",
       familyId: "wall-skirting",
@@ -843,6 +913,26 @@ export function classifyMaterialPresentation(
       sheetSize: "3600mm",
       section: null,
       gradeTreatment: "GIB-Cove® Classic",
+      colourType: entry.label,
+      usedInWorkAreaTypes: ["internal_walls"],
+      ordinary: true,
+      legacyKind: leftover ? "leftover" : null,
+      aliasOfKey: null,
+    });
+  }
+
+  if (key === "cornice.wall.scotia.pine.lm") {
+    return base({
+      categoryId: "timber",
+      familyId: "pine-scotia",
+      familyName: "Pine scotia",
+      familyDescription:
+        "Pine timber scotia. MDF scotia and plaster cornice stay under Trim.",
+      variantLayout: "generic",
+      thickness: null,
+      sheetSize: null,
+      section: null,
+      gradeTreatment: null,
       colourType: entry.label,
       usedInWorkAreaTypes: ["internal_walls"],
       ordinary: true,
@@ -934,7 +1024,7 @@ export function classifyMaterialPresentation(
             ? "Composite"
             : null;
     return base({
-      categoryId: "deck",
+      categoryId: "timber",
       familyId: family.id,
       familyName: family.name,
       familyDescription: family.desc,
@@ -952,6 +1042,7 @@ export function classifyMaterialPresentation(
   }
 
   if (key.startsWith("deck.concrete.") || key.includes("house.pile") || key.startsWith("deck.")) {
+    let categoryId = materialTypeFallback(key, entry.work_area_type?.trim());
     let familyId = "deck-other";
     let familyName = "Deck materials";
     let desc: string | null = null;
@@ -959,10 +1050,12 @@ export function classifyMaterialPresentation(
     let section: string | null = null;
     let grade: string | null = null;
     if (key.startsWith("deck.concrete.")) {
+      categoryId = "concrete_masonry";
       familyId = "deck-concrete";
       familyName = "Deck post-hole concrete";
       desc = "20 kg premix bags.";
     } else if (key.includes("125") || key.toLowerCase().includes("pile") || key.includes("100x100") || key.includes("h5")) {
+      categoryId = "timber";
       familyId = "deck-posts";
       familyName = "Deck posts / piles";
       desc = "Exact pile/post identities.";
@@ -972,7 +1065,7 @@ export function classifyMaterialPresentation(
       grade = key.toLowerCase().includes("h5") ? "H5" : null;
     }
     return base({
-      categoryId: "deck",
+      categoryId,
       familyId,
       familyName,
       familyDescription: desc,
@@ -998,7 +1091,7 @@ export function classifyMaterialPresentation(
     const fam = fenceSpeciesFamily(species);
     const thick = key.match(/150x(\d+)/);
     return base({
-      categoryId: "fence",
+      categoryId: "timber",
       familyId: fam.id,
       familyName: fam.name,
       familyDescription: "Fence palings by species. Thickness is the exact variant.",
@@ -1022,7 +1115,7 @@ export function classifyMaterialPresentation(
     else if (key.includes("hardwood")) species = "hardwood";
     const fam = fenceCappingFamily(species);
     return base({
-      categoryId: "fence",
+      categoryId: "timber",
       familyId: fam.id,
       familyName: fam.name,
       familyDescription: "Fence capping 65 × 40 by species.",
@@ -1042,7 +1135,7 @@ export function classifyMaterialPresentation(
   if (key.startsWith("fence.rail.")) {
     const sectionMatch = key.match(/fence\.rail\.(\d+x\d+)/);
     return base({
-      categoryId: "fence",
+      categoryId: "timber",
       familyId: "fence-rails",
       familyName: "Fence rails",
       familyDescription: "H4 fence rails by section.",
@@ -1061,7 +1154,7 @@ export function classifyMaterialPresentation(
 
   if (key === "fence.timber.post.100x100.h4") {
     return base({
-      categoryId: "fence",
+      categoryId: "timber",
       familyId: "fence-timber-posts",
       familyName: "Timber fence posts",
       familyDescription: "H4 100 × 100 posts. Not retaining-wall piles.",
@@ -1080,7 +1173,7 @@ export function classifyMaterialPresentation(
 
   if (key.startsWith("fence.gate.frame") || key === "fence.gate.frame.75x50.h4") {
     return base({
-      categoryId: "fence",
+      categoryId: "timber",
       familyId: "fence-gate",
       familyName: "Fence gate framing",
       familyDescription: "Timber gate frame identity.",
@@ -1099,7 +1192,7 @@ export function classifyMaterialPresentation(
 
   if (key.startsWith("fence.concrete.")) {
     return base({
-      categoryId: "fence",
+      categoryId: "concrete_masonry",
       familyId: "fence-concrete",
       familyName: "Fence post-hole concrete",
       familyDescription: "20 kg premix for fence holes. Distinct key from Deck/RW.",
@@ -1134,7 +1227,7 @@ export function classifyMaterialPresentation(
           ? "fence-modular-sections-steel"
           : "fence-modular-sections-aluminium";
     return base({
-      categoryId: "fence",
+      categoryId: plastic ? "fence_panels" : "steel_metal",
       familyId,
       familyName: isPost ? "Modular fence posts" : "Modular fence sections",
       familyDescription: "Manufactured section/post identities. Not timber palings.",
@@ -1159,7 +1252,7 @@ export function classifyMaterialPresentation(
 
   if (key.startsWith("fence.")) {
     return base({
-      categoryId: "fence",
+      categoryId: materialTypeFallback(key, entry.work_area_type?.trim()),
       familyId: "fence-other",
       familyName: "Fence materials",
       familyDescription: null,
@@ -1183,7 +1276,9 @@ export function classifyMaterialPresentation(
     let section: string | null = null;
     let grade: string | null = null;
     let ordinary = !leftover;
+    let categoryId = materialTypeFallback(key, entry.work_area_type?.trim());
     if (key.includes("face_board")) {
+      categoryId = "timber";
       familyId = "rw-face-boards";
       familyName = "Retaining face boards";
       layout = "framing";
@@ -1191,6 +1286,7 @@ export function classifyMaterialPresentation(
       section = sec ? sec[1]!.replace("x", " × ") : null;
       grade = "H4 No.2 / retaining";
     } else if (key.includes("h5_sed")) {
+      categoryId = "timber";
       familyId = "rw-h5-poles";
       familyName = "H5 SED poles";
       layout = "framing";
@@ -1198,25 +1294,40 @@ export function classifyMaterialPresentation(
       const len = key.match(/(\d+_\d+m|\d+m)/);
       section = len ? len[1]!.replace("_", ".") : null;
       grade = "H5 SED 150–175 mm";
-    } else if (key.includes("sleeper") || key.includes("precast")) {
-      familyId = "rw-sleepers";
-      familyName = "Precast sleepers";
-    } else if (key.includes("h-section") || key.includes("h_section") || key.includes("steel.post")) {
+    } else if (
+      key.includes("h-section") ||
+      key.includes("h_section") ||
+      key.includes("steel.post") ||
+      key.includes("steel_post")
+    ) {
+      // Checked before "sleeper": the H-post key is retaining_wall.sleeper.steel_post.
+      categoryId = "steel_metal";
       familyId = "rw-h-posts";
       familyName = "H-section posts";
       layout = "framing";
+    } else if (key.includes("sleeper") || key.includes("precast")) {
+      categoryId = "concrete_masonry";
+      familyId = "rw-sleepers";
+      familyName = "Precast sleepers";
     } else if (key.includes("novacoil") || key.includes("drainage") || key.includes("backfill") || key.includes("sock")) {
+      categoryId = "drainage_aggregates";
       familyId = "rw-drainage";
       familyName = "Drainage & backfill";
     } else if (key.includes("masonry")) {
+      categoryId = "concrete_masonry";
       familyId = "rw-masonry";
       familyName = "Masonry retaining";
     } else if (key.includes("premix") || key.includes("concrete")) {
+      categoryId = "concrete_masonry";
       familyId = "rw-concrete";
       familyName = "Retaining post-hole concrete";
+    } else if (key.includes("fixings")) {
+      categoryId = "fixings";
+      familyId = "rw-fixings";
+      familyName = "Retaining wall fixings";
     }
     return base({
-      categoryId: "retaining",
+      categoryId,
       familyId,
       familyName,
       familyDescription: "Retaining-wall identities. Face-m² packages are leftover fallbacks.",
@@ -1275,6 +1386,26 @@ export function classifyMaterialPresentation(
       colourType,
       usedInWorkAreaTypes: ["doors"],
       ordinary: !leftover,
+      legacyKind: leftover ? "leftover" : null,
+      aliasOfKey: null,
+    });
+  }
+
+  if (key === "flooring.hardwood.supply.lm") {
+    return base({
+      categoryId: "timber",
+      familyId: "hardwood-flooring-supply",
+      familyName: "Hardwood flooring supply",
+      familyDescription:
+        "Company cost for hardwood flooring boards supplied separately. No Quotr benchmark. Adhesive and fixings stay under Flooring finishes.",
+      variantLayout: "generic",
+      thickness: null,
+      sheetSize: null,
+      section: null,
+      gradeTreatment: null,
+      colourType: entry.label,
+      usedInWorkAreaTypes: ["flooring"],
+      ordinary: true,
       legacyKind: leftover ? "leftover" : null,
       aliasOfKey: null,
     });
@@ -1404,24 +1535,7 @@ export function classifyMaterialPresentation(
   }
 
   const wa = entry.work_area_type?.trim();
-  const fallbackCategory: MaterialCategoryId =
-    wa === "deck"
-      ? "deck"
-      : wa === "fence"
-        ? "fence"
-        : wa === "retaining_wall"
-          ? "retaining"
-          : wa === "bathroom"
-            ? "bathroom"
-            : wa === "painting"
-              ? "paint_stopping"
-              : wa === "flooring"
-                ? "flooring"
-                : wa === "doors"
-                  ? "doors"
-                  : wa === "cladding"
-                    ? "cladding"
-                    : "other_sheet";
+  const fallbackCategory = materialTypeFallback(key, wa);
   return base({
     categoryId: fallbackCategory,
     familyId: `reviewed-fallback-${(entry.workAreaLabel ?? entry.item_key)
