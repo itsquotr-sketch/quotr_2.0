@@ -23,6 +23,7 @@ import {
 import { RatesEmpty, RatesGroupHeader, RatesSectionHeader, RatesToolbar, ratesGroupCardClass } from "./rates-section-chrome";
 import {
   MATERIAL_CATEGORY_NAMES,
+  MATERIAL_CATEGORY_ORDER,
   type MaterialCategoryId,
 } from "@/lib/rates/material-presentation-map";
 import {
@@ -118,6 +119,12 @@ export function MaterialsByProductFamily({
       }),
     [allCategories, query, status, categoryFilter, workAreaFilter]
   );
+
+  // Material-group headings in their fixed order; groups with no rows are left out.
+  const categoryOptions = useMemo<MaterialCategoryId[]>(() => {
+    const present = new Set(allCategories.map((category) => category.categoryId));
+    return MATERIAL_CATEGORY_ORDER.filter((id) => present.has(id));
+  }, [allCategories]);
 
   const workAreaOptions = useMemo(
     () => listMaterialWorkAreaFilterOptions(allItems),
@@ -242,7 +249,7 @@ export function MaterialsByProductFamily({
             className={ratesFilterControlClass}
           >
             <option value="all">All categories</option>
-            {(Object.keys(MATERIAL_CATEGORY_NAMES) as MaterialCategoryId[]).map((id) => (
+            {categoryOptions.map((id) => (
               <option key={id} value={id}>
                 {MATERIAL_CATEGORY_NAMES[id]}
               </option>

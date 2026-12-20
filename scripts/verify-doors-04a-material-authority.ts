@@ -646,7 +646,7 @@ const registry = buildMaterialRegistry({ rates: [], editable: true });
 const doorsCategory = registry.categories.find((row) => row.categoryId === "doors");
 check(
   "46. Doors category is visible",
-  doorsCategory?.categoryName === "Doors" &&
+  doorsCategory?.categoryName === "Doors and hardware" &&
     registry.items.some((item) => item.categoryId === "doors")
 );
 
